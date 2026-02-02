@@ -1,0 +1,1616 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"sd_diskio.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/sd_diskio.c"
+  20              		.section	.text.SD_CheckStatus,"ax",%progbits
+  21              		.align	1
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	SD_CheckStatus:
+  27              	.LVL0:
+  28              	.LFB150:
+   1:Src/sd_diskio.c **** /* USER CODE BEGIN Header */
+   2:Src/sd_diskio.c **** /**
+   3:Src/sd_diskio.c ****   ******************************************************************************
+   4:Src/sd_diskio.c ****   * @file    sd_diskio.c
+   5:Src/sd_diskio.c ****   * @brief   SD Disk I/O driver
+   6:Src/sd_diskio.c ****   ******************************************************************************
+   7:Src/sd_diskio.c ****   * @attention
+   8:Src/sd_diskio.c ****   *
+   9:Src/sd_diskio.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Src/sd_diskio.c ****   * All rights reserved.
+  11:Src/sd_diskio.c ****   *
+  12:Src/sd_diskio.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Src/sd_diskio.c ****   * in the root directory of this software component.
+  14:Src/sd_diskio.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Src/sd_diskio.c ****   *
+  16:Src/sd_diskio.c ****   ******************************************************************************
+  17:Src/sd_diskio.c ****   */
+  18:Src/sd_diskio.c **** /* USER CODE END Header */
+  19:Src/sd_diskio.c **** 
+  20:Src/sd_diskio.c **** /* Note: code generation based on sd_diskio_dma_rtos_template_bspv1.c v2.1.4
+  21:Src/sd_diskio.c ****    as FreeRTOS is enabled. */
+  22:Src/sd_diskio.c **** 
+  23:Src/sd_diskio.c **** /* USER CODE BEGIN firstSection */
+  24:Src/sd_diskio.c **** /* can be used to modify / undefine following code or add new definitions */
+  25:Src/sd_diskio.c **** /* USER CODE END firstSection*/
+  26:Src/sd_diskio.c **** 
+  27:Src/sd_diskio.c **** /* Includes ------------------------------------------------------------------*/
+  28:Src/sd_diskio.c **** #include "ff_gen_drv.h"
+  29:Src/sd_diskio.c **** #include "sd_diskio.h"
+  30:Src/sd_diskio.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 2
+
+
+  31:Src/sd_diskio.c **** #include <string.h>
+  32:Src/sd_diskio.c **** #include <stdio.h>
+  33:Src/sd_diskio.c **** 
+  34:Src/sd_diskio.c **** /* Private typedef -----------------------------------------------------------*/
+  35:Src/sd_diskio.c **** /* Private define ------------------------------------------------------------*/
+  36:Src/sd_diskio.c **** 
+  37:Src/sd_diskio.c **** #define QUEUE_SIZE         (uint32_t) 10
+  38:Src/sd_diskio.c **** #define READ_CPLT_MSG      (uint32_t) 1
+  39:Src/sd_diskio.c **** #define WRITE_CPLT_MSG     (uint32_t) 2
+  40:Src/sd_diskio.c **** /*
+  41:Src/sd_diskio.c **** ==================================================================
+  42:Src/sd_diskio.c **** enable the defines below to send custom rtos messages
+  43:Src/sd_diskio.c **** when an error or an abort occurs.
+  44:Src/sd_diskio.c **** Notice: depending on the HAL/SD driver the HAL_SD_ErrorCallback()
+  45:Src/sd_diskio.c **** may not be available.
+  46:Src/sd_diskio.c **** See BSP_SD_ErrorCallback() and BSP_SD_AbortCallback() below
+  47:Src/sd_diskio.c **** ==================================================================
+  48:Src/sd_diskio.c **** 
+  49:Src/sd_diskio.c **** #define RW_ERROR_MSG       (uint32_t) 3
+  50:Src/sd_diskio.c **** #define RW_ABORT_MSG       (uint32_t) 4
+  51:Src/sd_diskio.c **** */
+  52:Src/sd_diskio.c **** /*
+  53:Src/sd_diskio.c ****  * the following Timeout is useful to give the control back to the applications
+  54:Src/sd_diskio.c ****  * in case of errors in either BSP_SD_ReadCpltCallback() or BSP_SD_WriteCpltCallback()
+  55:Src/sd_diskio.c ****  * the value by default is as defined in the BSP platform driver otherwise 30 secs
+  56:Src/sd_diskio.c ****  */
+  57:Src/sd_diskio.c **** #define SD_TIMEOUT 30 * 1000
+  58:Src/sd_diskio.c **** 
+  59:Src/sd_diskio.c **** #define SD_DEFAULT_BLOCK_SIZE 512
+  60:Src/sd_diskio.c **** 
+  61:Src/sd_diskio.c **** /*
+  62:Src/sd_diskio.c ****  * Depending on the use case, the SD card initialization could be done at the
+  63:Src/sd_diskio.c ****  * application level: if it is the case define the flag below to disable
+  64:Src/sd_diskio.c ****  * the BSP_SD_Init() call in the SD_Initialize() and add a call to
+  65:Src/sd_diskio.c ****  * BSP_SD_Init() elsewhere in the application.
+  66:Src/sd_diskio.c ****  */
+  67:Src/sd_diskio.c **** /* USER CODE BEGIN disableSDInit */
+  68:Src/sd_diskio.c **** /* #define DISABLE_SD_INIT */
+  69:Src/sd_diskio.c **** /* USER CODE END disableSDInit */
+  70:Src/sd_diskio.c **** 
+  71:Src/sd_diskio.c **** /*
+  72:Src/sd_diskio.c ****  * when using cacheable memory region, it may be needed to maintain the cache
+  73:Src/sd_diskio.c ****  * validity. Enable the define below to activate a cache maintenance at each
+  74:Src/sd_diskio.c ****  * read and write operation.
+  75:Src/sd_diskio.c ****  * Notice: This is applicable only for cortex M7 based platform.
+  76:Src/sd_diskio.c ****  */
+  77:Src/sd_diskio.c **** /* USER CODE BEGIN enableSDDmaCacheMaintenance */
+  78:Src/sd_diskio.c **** /* #define ENABLE_SD_DMA_CACHE_MAINTENANCE  1 */
+  79:Src/sd_diskio.c **** /* USER CODE END enableSDDmaCacheMaintenance */
+  80:Src/sd_diskio.c **** 
+  81:Src/sd_diskio.c **** /*
+  82:Src/sd_diskio.c **** * Some DMA requires 4-Byte aligned address buffer to correctly read/write data,
+  83:Src/sd_diskio.c **** * in FatFs some accesses aren't thus we need a 4-byte aligned scratch buffer to correctly
+  84:Src/sd_diskio.c **** * transfer data
+  85:Src/sd_diskio.c **** */
+  86:Src/sd_diskio.c **** /* USER CODE BEGIN enableScratchBuffer */
+  87:Src/sd_diskio.c **** /* #define ENABLE_SCRATCH_BUFFER */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 3
+
+
+  88:Src/sd_diskio.c **** /* USER CODE END enableScratchBuffer */
+  89:Src/sd_diskio.c **** 
+  90:Src/sd_diskio.c **** /* Private variables ---------------------------------------------------------*/
+  91:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+  92:Src/sd_diskio.c **** #if defined (ENABLE_SD_DMA_CACHE_MAINTENANCE)
+  93:Src/sd_diskio.c **** ALIGN_32BYTES(static uint8_t scratch[BLOCKSIZE]); // 32-Byte aligned for cache maintenance
+  94:Src/sd_diskio.c **** #else
+  95:Src/sd_diskio.c **** __ALIGN_BEGIN static uint8_t scratch[BLOCKSIZE] __ALIGN_END;
+  96:Src/sd_diskio.c **** #endif
+  97:Src/sd_diskio.c **** #endif
+  98:Src/sd_diskio.c **** /* Disk status */
+  99:Src/sd_diskio.c **** static volatile DSTATUS Stat = STA_NOINIT;
+ 100:Src/sd_diskio.c **** 
+ 101:Src/sd_diskio.c **** #if (osCMSIS <= 0x20000U)
+ 102:Src/sd_diskio.c **** static osMessageQId SDQueueID = NULL;
+ 103:Src/sd_diskio.c **** #else
+ 104:Src/sd_diskio.c **** static osMessageQueueId_t SDQueueID = NULL;
+ 105:Src/sd_diskio.c **** #endif
+ 106:Src/sd_diskio.c **** /* Private function prototypes -----------------------------------------------*/
+ 107:Src/sd_diskio.c **** static DSTATUS SD_CheckStatus(BYTE lun);
+ 108:Src/sd_diskio.c **** DSTATUS SD_initialize (BYTE);
+ 109:Src/sd_diskio.c **** DSTATUS SD_status (BYTE);
+ 110:Src/sd_diskio.c **** DRESULT SD_read (BYTE, BYTE*, DWORD, UINT);
+ 111:Src/sd_diskio.c **** #if _USE_WRITE == 1
+ 112:Src/sd_diskio.c **** DRESULT SD_write (BYTE, const BYTE*, DWORD, UINT);
+ 113:Src/sd_diskio.c **** #endif /* _USE_WRITE == 1 */
+ 114:Src/sd_diskio.c **** #if _USE_IOCTL == 1
+ 115:Src/sd_diskio.c **** DRESULT SD_ioctl (BYTE, BYTE, void*);
+ 116:Src/sd_diskio.c **** #endif  /* _USE_IOCTL == 1 */
+ 117:Src/sd_diskio.c **** 
+ 118:Src/sd_diskio.c **** const Diskio_drvTypeDef  SD_Driver =
+ 119:Src/sd_diskio.c **** {
+ 120:Src/sd_diskio.c ****   SD_initialize,
+ 121:Src/sd_diskio.c ****   SD_status,
+ 122:Src/sd_diskio.c ****   SD_read,
+ 123:Src/sd_diskio.c **** #if  _USE_WRITE == 1
+ 124:Src/sd_diskio.c ****   SD_write,
+ 125:Src/sd_diskio.c **** #endif /* _USE_WRITE == 1 */
+ 126:Src/sd_diskio.c **** 
+ 127:Src/sd_diskio.c **** #if  _USE_IOCTL == 1
+ 128:Src/sd_diskio.c ****   SD_ioctl,
+ 129:Src/sd_diskio.c **** #endif /* _USE_IOCTL == 1 */
+ 130:Src/sd_diskio.c **** };
+ 131:Src/sd_diskio.c **** 
+ 132:Src/sd_diskio.c **** /* USER CODE BEGIN beforeFunctionSection */
+ 133:Src/sd_diskio.c **** /* can be used to modify / undefine following code or add new code */
+ 134:Src/sd_diskio.c **** /* USER CODE END beforeFunctionSection */
+ 135:Src/sd_diskio.c **** 
+ 136:Src/sd_diskio.c **** /* Private functions ---------------------------------------------------------*/
+ 137:Src/sd_diskio.c **** 
+ 138:Src/sd_diskio.c **** static int SD_CheckStatusWithTimeout(uint32_t timeout)
+ 139:Src/sd_diskio.c **** {
+ 140:Src/sd_diskio.c ****   uint32_t timer;
+ 141:Src/sd_diskio.c ****   /* block until SDIO peripheral is ready again or a timeout occur */
+ 142:Src/sd_diskio.c **** #if (osCMSIS <= 0x20000U)
+ 143:Src/sd_diskio.c ****   timer = osKernelSysTick();
+ 144:Src/sd_diskio.c ****   while( osKernelSysTick() - timer < timeout)
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 4
+
+
+ 145:Src/sd_diskio.c **** #else
+ 146:Src/sd_diskio.c ****   timer = osKernelGetTickCount();
+ 147:Src/sd_diskio.c ****   while( osKernelGetTickCount() - timer < timeout)
+ 148:Src/sd_diskio.c **** #endif
+ 149:Src/sd_diskio.c ****   {
+ 150:Src/sd_diskio.c ****     if (BSP_SD_GetCardState() == SD_TRANSFER_OK)
+ 151:Src/sd_diskio.c ****     {
+ 152:Src/sd_diskio.c ****       return 0;
+ 153:Src/sd_diskio.c ****     }
+ 154:Src/sd_diskio.c ****   }
+ 155:Src/sd_diskio.c **** 
+ 156:Src/sd_diskio.c ****   return -1;
+ 157:Src/sd_diskio.c **** }
+ 158:Src/sd_diskio.c **** 
+ 159:Src/sd_diskio.c **** static DSTATUS SD_CheckStatus(BYTE lun)
+ 160:Src/sd_diskio.c **** {
+  29              		.loc 1 160 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 160 1 is_stmt 0 view .LVU1
+  34 0000 08B5     		push	{r3, lr}
+  35              	.LCFI0:
+  36              		.cfi_def_cfa_offset 8
+  37              		.cfi_offset 3, -8
+  38              		.cfi_offset 14, -4
+ 161:Src/sd_diskio.c ****   Stat = STA_NOINIT;
+  39              		.loc 1 161 3 is_stmt 1 view .LVU2
+  40              		.loc 1 161 8 is_stmt 0 view .LVU3
+  41 0002 074B     		ldr	r3, .L4
+  42 0004 0122     		movs	r2, #1
+  43 0006 1A70     		strb	r2, [r3]
+ 162:Src/sd_diskio.c **** 
+ 163:Src/sd_diskio.c ****   if(BSP_SD_GetCardState() == SD_TRANSFER_OK)
+  44              		.loc 1 163 3 is_stmt 1 view .LVU4
+  45              		.loc 1 163 6 is_stmt 0 view .LVU5
+  46 0008 FFF7FEFF 		bl	BSP_SD_GetCardState
+  47              	.LVL1:
+  48              		.loc 1 163 5 discriminator 1 view .LVU6
+  49 000c 20B9     		cbnz	r0, .L2
+ 164:Src/sd_diskio.c ****   {
+ 165:Src/sd_diskio.c ****     Stat &= ~STA_NOINIT;
+  50              		.loc 1 165 5 is_stmt 1 view .LVU7
+  51              		.loc 1 165 10 is_stmt 0 view .LVU8
+  52 000e 044A     		ldr	r2, .L4
+  53 0010 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+  54 0012 03F0FE03 		and	r3, r3, #254
+  55 0016 1370     		strb	r3, [r2]
+  56              	.L2:
+ 166:Src/sd_diskio.c ****   }
+ 167:Src/sd_diskio.c **** 
+ 168:Src/sd_diskio.c ****   return Stat;
+  57              		.loc 1 168 3 is_stmt 1 view .LVU9
+  58              		.loc 1 168 10 is_stmt 0 view .LVU10
+  59 0018 014B     		ldr	r3, .L4
+  60 001a 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 169:Src/sd_diskio.c **** }
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 5
+
+
+  61              		.loc 1 169 1 view .LVU11
+  62 001c 08BD     		pop	{r3, pc}
+  63              	.L5:
+  64 001e 00BF     		.align	2
+  65              	.L4:
+  66 0020 00000000 		.word	Stat
+  67              		.cfi_endproc
+  68              	.LFE150:
+  70              		.section	.text.SD_initialize,"ax",%progbits
+  71              		.align	1
+  72              		.global	SD_initialize
+  73              		.syntax unified
+  74              		.thumb
+  75              		.thumb_func
+  77              	SD_initialize:
+  78              	.LVL2:
+  79              	.LFB151:
+ 170:Src/sd_diskio.c **** 
+ 171:Src/sd_diskio.c **** /**
+ 172:Src/sd_diskio.c ****   * @brief  Initializes a Drive
+ 173:Src/sd_diskio.c ****   * @param  lun : not used
+ 174:Src/sd_diskio.c ****   * @retval DSTATUS: Operation status
+ 175:Src/sd_diskio.c ****   */
+ 176:Src/sd_diskio.c **** DSTATUS SD_initialize(BYTE lun)
+ 177:Src/sd_diskio.c **** {
+  80              		.loc 1 177 1 is_stmt 1 view -0
+  81              		.cfi_startproc
+  82              		@ args = 0, pretend = 0, frame = 16
+  83              		@ frame_needed = 0, uses_anonymous_args = 0
+  84              		.loc 1 177 1 is_stmt 0 view .LVU13
+  85 0000 10B5     		push	{r4, lr}
+  86              	.LCFI1:
+  87              		.cfi_def_cfa_offset 8
+  88              		.cfi_offset 4, -8
+  89              		.cfi_offset 14, -4
+  90 0002 84B0     		sub	sp, sp, #16
+  91              	.LCFI2:
+  92              		.cfi_def_cfa_offset 24
+  93 0004 0446     		mov	r4, r0
+ 178:Src/sd_diskio.c **** Stat = STA_NOINIT;
+  94              		.loc 1 178 1 is_stmt 1 view .LVU14
+  95              		.loc 1 178 6 is_stmt 0 view .LVU15
+  96 0006 174B     		ldr	r3, .L14
+  97 0008 0122     		movs	r2, #1
+  98 000a 1A70     		strb	r2, [r3]
+ 179:Src/sd_diskio.c **** 
+ 180:Src/sd_diskio.c ****   /*
+ 181:Src/sd_diskio.c ****    * check that the kernel has been started before continuing
+ 182:Src/sd_diskio.c ****    * as the osMessage API will fail otherwise
+ 183:Src/sd_diskio.c ****    */
+ 184:Src/sd_diskio.c **** #if (osCMSIS <= 0x20000U)
+ 185:Src/sd_diskio.c ****   if(osKernelRunning())
+  99              		.loc 1 185 3 is_stmt 1 view .LVU16
+ 100              		.loc 1 185 6 is_stmt 0 view .LVU17
+ 101 000c FFF7FEFF 		bl	osKernelRunning
+ 102              	.LVL3:
+ 103              		.loc 1 185 5 discriminator 1 view .LVU18
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 6
+
+
+ 104 0010 18B9     		cbnz	r0, .L11
+ 105              	.L7:
+ 186:Src/sd_diskio.c **** #else
+ 187:Src/sd_diskio.c ****   if(osKernelGetState() == osKernelRunning)
+ 188:Src/sd_diskio.c **** #endif
+ 189:Src/sd_diskio.c ****   {
+ 190:Src/sd_diskio.c **** #if !defined(DISABLE_SD_INIT)
+ 191:Src/sd_diskio.c **** 
+ 192:Src/sd_diskio.c ****     if(BSP_SD_Init() == MSD_OK)
+ 193:Src/sd_diskio.c ****     {
+ 194:Src/sd_diskio.c ****       Stat = SD_CheckStatus(lun);
+ 195:Src/sd_diskio.c ****     }
+ 196:Src/sd_diskio.c **** 
+ 197:Src/sd_diskio.c **** #else
+ 198:Src/sd_diskio.c ****     Stat = SD_CheckStatus(lun);
+ 199:Src/sd_diskio.c **** #endif
+ 200:Src/sd_diskio.c **** 
+ 201:Src/sd_diskio.c ****     /*
+ 202:Src/sd_diskio.c ****     * if the SD is correctly initialized, create the operation queue
+ 203:Src/sd_diskio.c ****     * if not already created
+ 204:Src/sd_diskio.c ****     */
+ 205:Src/sd_diskio.c **** 
+ 206:Src/sd_diskio.c ****     if (Stat != STA_NOINIT)
+ 207:Src/sd_diskio.c ****     {
+ 208:Src/sd_diskio.c ****       if (SDQueueID == NULL)
+ 209:Src/sd_diskio.c ****       {
+ 210:Src/sd_diskio.c ****  #if (osCMSIS <= 0x20000U)
+ 211:Src/sd_diskio.c ****       osMessageQDef(SD_Queue, QUEUE_SIZE, uint16_t);
+ 212:Src/sd_diskio.c ****       SDQueueID = osMessageCreate (osMessageQ(SD_Queue), NULL);
+ 213:Src/sd_diskio.c **** #else
+ 214:Src/sd_diskio.c ****       SDQueueID = osMessageQueueNew(QUEUE_SIZE, 2, NULL);
+ 215:Src/sd_diskio.c **** #endif
+ 216:Src/sd_diskio.c ****       }
+ 217:Src/sd_diskio.c **** 
+ 218:Src/sd_diskio.c ****       if (SDQueueID == NULL)
+ 219:Src/sd_diskio.c ****       {
+ 220:Src/sd_diskio.c ****         Stat |= STA_NOINIT;
+ 221:Src/sd_diskio.c ****       }
+ 222:Src/sd_diskio.c ****     }
+ 223:Src/sd_diskio.c ****   }
+ 224:Src/sd_diskio.c **** 
+ 225:Src/sd_diskio.c ****   return Stat;
+ 106              		.loc 1 225 3 is_stmt 1 view .LVU19
+ 107              		.loc 1 225 10 is_stmt 0 view .LVU20
+ 108 0012 144B     		ldr	r3, .L14
+ 109 0014 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 226:Src/sd_diskio.c **** }
+ 110              		.loc 1 226 1 view .LVU21
+ 111 0016 04B0     		add	sp, sp, #16
+ 112              	.LCFI3:
+ 113              		.cfi_remember_state
+ 114              		.cfi_def_cfa_offset 8
+ 115              		@ sp needed
+ 116 0018 10BD     		pop	{r4, pc}
+ 117              	.LVL4:
+ 118              	.L11:
+ 119              	.LCFI4:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 7
+
+
+ 120              		.cfi_restore_state
+ 192:Src/sd_diskio.c ****     {
+ 121              		.loc 1 192 5 is_stmt 1 view .LVU22
+ 192:Src/sd_diskio.c ****     {
+ 122              		.loc 1 192 8 is_stmt 0 view .LVU23
+ 123 001a FFF7FEFF 		bl	BSP_SD_Init
+ 124              	.LVL5:
+ 192:Src/sd_diskio.c ****     {
+ 125              		.loc 1 192 7 discriminator 1 view .LVU24
+ 126 001e 80B1     		cbz	r0, .L12
+ 127              	.L8:
+ 206:Src/sd_diskio.c ****     {
+ 128              		.loc 1 206 5 is_stmt 1 view .LVU25
+ 206:Src/sd_diskio.c ****     {
+ 129              		.loc 1 206 14 is_stmt 0 view .LVU26
+ 130 0020 104B     		ldr	r3, .L14
+ 131 0022 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 206:Src/sd_diskio.c ****     {
+ 132              		.loc 1 206 8 view .LVU27
+ 133 0024 012B     		cmp	r3, #1
+ 134 0026 F4D0     		beq	.L7
+ 208:Src/sd_diskio.c ****       {
+ 135              		.loc 1 208 7 is_stmt 1 view .LVU28
+ 208:Src/sd_diskio.c ****       {
+ 136              		.loc 1 208 21 is_stmt 0 view .LVU29
+ 137 0028 0F4B     		ldr	r3, .L14+4
+ 138 002a 1B68     		ldr	r3, [r3]
+ 208:Src/sd_diskio.c ****       {
+ 139              		.loc 1 208 10 view .LVU30
+ 140 002c 7BB1     		cbz	r3, .L13
+ 141              	.L9:
+ 218:Src/sd_diskio.c ****       {
+ 142              		.loc 1 218 7 is_stmt 1 view .LVU31
+ 218:Src/sd_diskio.c ****       {
+ 143              		.loc 1 218 21 is_stmt 0 view .LVU32
+ 144 002e 0E4B     		ldr	r3, .L14+4
+ 145 0030 1B68     		ldr	r3, [r3]
+ 218:Src/sd_diskio.c ****       {
+ 146              		.loc 1 218 10 view .LVU33
+ 147 0032 002B     		cmp	r3, #0
+ 148 0034 EDD1     		bne	.L7
+ 220:Src/sd_diskio.c ****       }
+ 149              		.loc 1 220 9 is_stmt 1 view .LVU34
+ 220:Src/sd_diskio.c ****       }
+ 150              		.loc 1 220 14 is_stmt 0 view .LVU35
+ 151 0036 0B4A     		ldr	r2, .L14
+ 152 0038 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 153 003a 43F00103 		orr	r3, r3, #1
+ 154 003e 1370     		strb	r3, [r2]
+ 155 0040 E7E7     		b	.L7
+ 156              	.L12:
+ 194:Src/sd_diskio.c ****     }
+ 157              		.loc 1 194 7 is_stmt 1 view .LVU36
+ 194:Src/sd_diskio.c ****     }
+ 158              		.loc 1 194 14 is_stmt 0 view .LVU37
+ 159 0042 2046     		mov	r0, r4
+ 160 0044 FFF7FEFF 		bl	SD_CheckStatus
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 8
+
+
+ 161              	.LVL6:
+ 194:Src/sd_diskio.c ****     }
+ 162              		.loc 1 194 12 discriminator 1 view .LVU38
+ 163 0048 064B     		ldr	r3, .L14
+ 164 004a 1870     		strb	r0, [r3]
+ 165 004c E8E7     		b	.L8
+ 166              	.L13:
+ 167              	.LBB2:
+ 211:Src/sd_diskio.c ****       SDQueueID = osMessageCreate (osMessageQ(SD_Queue), NULL);
+ 168              		.loc 1 211 7 is_stmt 1 view .LVU39
+ 169 004e 074B     		ldr	r3, .L14+8
+ 170 0050 0FCB     		ldm	r3, {r0, r1, r2, r3}
+ 171 0052 8DE80F00 		stm	sp, {r0, r1, r2, r3}
+ 212:Src/sd_diskio.c **** #else
+ 172              		.loc 1 212 7 view .LVU40
+ 212:Src/sd_diskio.c **** #else
+ 173              		.loc 1 212 19 is_stmt 0 view .LVU41
+ 174 0056 0021     		movs	r1, #0
+ 175 0058 6846     		mov	r0, sp
+ 176 005a FFF7FEFF 		bl	osMessageCreate
+ 177              	.LVL7:
+ 212:Src/sd_diskio.c **** #else
+ 178              		.loc 1 212 17 discriminator 1 view .LVU42
+ 179 005e 024B     		ldr	r3, .L14+4
+ 180 0060 1860     		str	r0, [r3]
+ 181 0062 E4E7     		b	.L9
+ 182              	.L15:
+ 183              		.align	2
+ 184              	.L14:
+ 185 0064 00000000 		.word	Stat
+ 186 0068 00000000 		.word	SDQueueID
+ 187 006c 00000000 		.word	.LANCHOR0
+ 188              	.LBE2:
+ 189              		.cfi_endproc
+ 190              	.LFE151:
+ 192              		.section	.text.SD_status,"ax",%progbits
+ 193              		.align	1
+ 194              		.global	SD_status
+ 195              		.syntax unified
+ 196              		.thumb
+ 197              		.thumb_func
+ 199              	SD_status:
+ 200              	.LVL8:
+ 201              	.LFB152:
+ 227:Src/sd_diskio.c **** 
+ 228:Src/sd_diskio.c **** /**
+ 229:Src/sd_diskio.c ****   * @brief  Gets Disk Status
+ 230:Src/sd_diskio.c ****   * @param  lun : not used
+ 231:Src/sd_diskio.c ****   * @retval DSTATUS: Operation status
+ 232:Src/sd_diskio.c ****   */
+ 233:Src/sd_diskio.c **** DSTATUS SD_status(BYTE lun)
+ 234:Src/sd_diskio.c **** {
+ 202              		.loc 1 234 1 is_stmt 1 view -0
+ 203              		.cfi_startproc
+ 204              		@ args = 0, pretend = 0, frame = 0
+ 205              		@ frame_needed = 0, uses_anonymous_args = 0
+ 206              		.loc 1 234 1 is_stmt 0 view .LVU44
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 9
+
+
+ 207 0000 08B5     		push	{r3, lr}
+ 208              	.LCFI5:
+ 209              		.cfi_def_cfa_offset 8
+ 210              		.cfi_offset 3, -8
+ 211              		.cfi_offset 14, -4
+ 235:Src/sd_diskio.c ****   return SD_CheckStatus(lun);
+ 212              		.loc 1 235 3 is_stmt 1 view .LVU45
+ 213              		.loc 1 235 10 is_stmt 0 view .LVU46
+ 214 0002 FFF7FEFF 		bl	SD_CheckStatus
+ 215              	.LVL9:
+ 236:Src/sd_diskio.c **** }
+ 216              		.loc 1 236 1 view .LVU47
+ 217 0006 08BD     		pop	{r3, pc}
+ 218              		.cfi_endproc
+ 219              	.LFE152:
+ 221              		.section	.text.SD_CheckStatusWithTimeout,"ax",%progbits
+ 222              		.align	1
+ 223              		.syntax unified
+ 224              		.thumb
+ 225              		.thumb_func
+ 227              	SD_CheckStatusWithTimeout:
+ 228              	.LVL10:
+ 229              	.LFB149:
+ 139:Src/sd_diskio.c ****   uint32_t timer;
+ 230              		.loc 1 139 1 is_stmt 1 view -0
+ 231              		.cfi_startproc
+ 232              		@ args = 0, pretend = 0, frame = 0
+ 233              		@ frame_needed = 0, uses_anonymous_args = 0
+ 139:Src/sd_diskio.c ****   uint32_t timer;
+ 234              		.loc 1 139 1 is_stmt 0 view .LVU49
+ 235 0000 38B5     		push	{r3, r4, r5, lr}
+ 236              	.LCFI6:
+ 237              		.cfi_def_cfa_offset 16
+ 238              		.cfi_offset 3, -16
+ 239              		.cfi_offset 4, -12
+ 240              		.cfi_offset 5, -8
+ 241              		.cfi_offset 14, -4
+ 242 0002 0546     		mov	r5, r0
+ 140:Src/sd_diskio.c ****   /* block until SDIO peripheral is ready again or a timeout occur */
+ 243              		.loc 1 140 3 is_stmt 1 view .LVU50
+ 143:Src/sd_diskio.c ****   while( osKernelSysTick() - timer < timeout)
+ 244              		.loc 1 143 3 view .LVU51
+ 143:Src/sd_diskio.c ****   while( osKernelSysTick() - timer < timeout)
+ 245              		.loc 1 143 11 is_stmt 0 view .LVU52
+ 246 0004 FFF7FEFF 		bl	osKernelSysTick
+ 247              	.LVL11:
+ 143:Src/sd_diskio.c ****   while( osKernelSysTick() - timer < timeout)
+ 248              		.loc 1 143 11 view .LVU53
+ 249 0008 0446     		mov	r4, r0
+ 250              	.LVL12:
+ 144:Src/sd_diskio.c **** #else
+ 251              		.loc 1 144 3 is_stmt 1 view .LVU54
+ 252              	.L19:
+ 144:Src/sd_diskio.c **** #else
+ 253              		.loc 1 144 36 view .LVU55
+ 144:Src/sd_diskio.c **** #else
+ 254              		.loc 1 144 10 is_stmt 0 view .LVU56
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 10
+
+
+ 255 000a FFF7FEFF 		bl	osKernelSysTick
+ 256              	.LVL13:
+ 144:Src/sd_diskio.c **** #else
+ 257              		.loc 1 144 28 discriminator 1 view .LVU57
+ 258 000e 001B     		subs	r0, r0, r4
+ 144:Src/sd_diskio.c **** #else
+ 259              		.loc 1 144 36 discriminator 1 view .LVU58
+ 260 0010 A842     		cmp	r0, r5
+ 261 0012 05D2     		bcs	.L24
+ 150:Src/sd_diskio.c ****     {
+ 262              		.loc 1 150 5 is_stmt 1 view .LVU59
+ 150:Src/sd_diskio.c ****     {
+ 263              		.loc 1 150 9 is_stmt 0 view .LVU60
+ 264 0014 FFF7FEFF 		bl	BSP_SD_GetCardState
+ 265              	.LVL14:
+ 150:Src/sd_diskio.c ****     {
+ 266              		.loc 1 150 8 discriminator 1 view .LVU61
+ 267 0018 0028     		cmp	r0, #0
+ 268 001a F6D1     		bne	.L19
+ 152:Src/sd_diskio.c ****     }
+ 269              		.loc 1 152 14 view .LVU62
+ 270 001c 0020     		movs	r0, #0
+ 271 001e 01E0     		b	.L18
+ 272              	.L24:
+ 156:Src/sd_diskio.c **** }
+ 273              		.loc 1 156 10 view .LVU63
+ 274 0020 4FF0FF30 		mov	r0, #-1
+ 275              	.L18:
+ 157:Src/sd_diskio.c **** 
+ 276              		.loc 1 157 1 view .LVU64
+ 277 0024 38BD     		pop	{r3, r4, r5, pc}
+ 157:Src/sd_diskio.c **** 
+ 278              		.loc 1 157 1 view .LVU65
+ 279              		.cfi_endproc
+ 280              	.LFE149:
+ 282              		.section	.text.SD_read,"ax",%progbits
+ 283              		.align	1
+ 284              		.global	SD_read
+ 285              		.syntax unified
+ 286              		.thumb
+ 287              		.thumb_func
+ 289              	SD_read:
+ 290              	.LVL15:
+ 291              	.LFB153:
+ 237:Src/sd_diskio.c **** 
+ 238:Src/sd_diskio.c **** /* USER CODE BEGIN beforeReadSection */
+ 239:Src/sd_diskio.c **** /* can be used to modify previous code / undefine following code / add new code */
+ 240:Src/sd_diskio.c **** /* USER CODE END beforeReadSection */
+ 241:Src/sd_diskio.c **** /**
+ 242:Src/sd_diskio.c ****   * @brief  Reads Sector(s)
+ 243:Src/sd_diskio.c ****   * @param  lun : not used
+ 244:Src/sd_diskio.c ****   * @param  *buff: Data buffer to store read data
+ 245:Src/sd_diskio.c ****   * @param  sector: Sector address (LBA)
+ 246:Src/sd_diskio.c ****   * @param  count: Number of sectors to read (1..128)
+ 247:Src/sd_diskio.c ****   * @retval DRESULT: Operation result
+ 248:Src/sd_diskio.c ****   */
+ 249:Src/sd_diskio.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 11
+
+
+ 250:Src/sd_diskio.c **** DRESULT SD_read(BYTE lun, BYTE *buff, DWORD sector, UINT count)
+ 251:Src/sd_diskio.c **** {
+ 292              		.loc 1 251 1 is_stmt 1 view -0
+ 293              		.cfi_startproc
+ 294              		@ args = 0, pretend = 0, frame = 16
+ 295              		@ frame_needed = 0, uses_anonymous_args = 0
+ 296              		.loc 1 251 1 is_stmt 0 view .LVU67
+ 297 0000 70B5     		push	{r4, r5, r6, lr}
+ 298              	.LCFI7:
+ 299              		.cfi_def_cfa_offset 16
+ 300              		.cfi_offset 4, -16
+ 301              		.cfi_offset 5, -12
+ 302              		.cfi_offset 6, -8
+ 303              		.cfi_offset 14, -4
+ 304 0002 84B0     		sub	sp, sp, #16
+ 305              	.LCFI8:
+ 306              		.cfi_def_cfa_offset 32
+ 307 0004 0C46     		mov	r4, r1
+ 308 0006 1546     		mov	r5, r2
+ 309 0008 1E46     		mov	r6, r3
+ 252:Src/sd_diskio.c ****   uint8_t ret;
+ 310              		.loc 1 252 3 is_stmt 1 view .LVU68
+ 253:Src/sd_diskio.c ****   DRESULT res = RES_ERROR;
+ 311              		.loc 1 253 3 view .LVU69
+ 312              	.LVL16:
+ 254:Src/sd_diskio.c ****   uint32_t timer;
+ 313              		.loc 1 254 3 view .LVU70
+ 255:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 256:Src/sd_diskio.c ****   osEvent event;
+ 314              		.loc 1 256 3 view .LVU71
+ 257:Src/sd_diskio.c **** #else
+ 258:Src/sd_diskio.c ****   uint16_t event;
+ 259:Src/sd_diskio.c ****   osStatus_t status;
+ 260:Src/sd_diskio.c **** #endif
+ 261:Src/sd_diskio.c **** #if (ENABLE_SD_DMA_CACHE_MAINTENANCE == 1)
+ 262:Src/sd_diskio.c ****   uint32_t alignedAddr;
+ 263:Src/sd_diskio.c **** #endif
+ 264:Src/sd_diskio.c ****   /*
+ 265:Src/sd_diskio.c ****   * ensure the SDCard is ready for a new operation
+ 266:Src/sd_diskio.c ****   */
+ 267:Src/sd_diskio.c **** 
+ 268:Src/sd_diskio.c ****   if (SD_CheckStatusWithTimeout(SD_TIMEOUT) < 0)
+ 315              		.loc 1 268 3 view .LVU72
+ 316              		.loc 1 268 7 is_stmt 0 view .LVU73
+ 317 000a 47F23050 		movw	r0, #30000
+ 318              	.LVL17:
+ 319              		.loc 1 268 7 view .LVU74
+ 320 000e FFF7FEFF 		bl	SD_CheckStatusWithTimeout
+ 321              	.LVL18:
+ 322              		.loc 1 268 6 discriminator 1 view .LVU75
+ 323 0012 0028     		cmp	r0, #0
+ 324 0014 29DB     		blt	.L29
+ 269:Src/sd_diskio.c ****   {
+ 270:Src/sd_diskio.c ****     return res;
+ 271:Src/sd_diskio.c ****   }
+ 272:Src/sd_diskio.c **** 
+ 273:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 12
+
+
+ 274:Src/sd_diskio.c ****   if (!((uint32_t)buff & 0x3))
+ 275:Src/sd_diskio.c ****   {
+ 276:Src/sd_diskio.c **** #endif
+ 277:Src/sd_diskio.c ****     /* Fast path cause destination buffer is correctly aligned */
+ 278:Src/sd_diskio.c ****     ret = BSP_SD_ReadBlocks_DMA((uint32_t*)buff, (uint32_t)(sector), count);
+ 325              		.loc 1 278 5 is_stmt 1 view .LVU76
+ 326              		.loc 1 278 11 is_stmt 0 view .LVU77
+ 327 0016 3246     		mov	r2, r6
+ 328 0018 2946     		mov	r1, r5
+ 329 001a 2046     		mov	r0, r4
+ 330 001c FFF7FEFF 		bl	BSP_SD_ReadBlocks_DMA
+ 331              	.LVL19:
+ 279:Src/sd_diskio.c **** 
+ 280:Src/sd_diskio.c ****     if (ret == MSD_OK) {
+ 332              		.loc 1 280 5 is_stmt 1 view .LVU78
+ 333              		.loc 1 280 8 is_stmt 0 view .LVU79
+ 334 0020 08B1     		cbz	r0, .L34
+ 253:Src/sd_diskio.c ****   uint32_t timer;
+ 335              		.loc 1 253 11 view .LVU80
+ 336 0022 0120     		movs	r0, #1
+ 337              	.LVL20:
+ 253:Src/sd_diskio.c ****   uint32_t timer;
+ 338              		.loc 1 253 11 view .LVU81
+ 339 0024 22E0     		b	.L26
+ 340              	.LVL21:
+ 341              	.L34:
+ 281:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 282:Src/sd_diskio.c ****     /* wait for a message from the queue or a timeout */
+ 283:Src/sd_diskio.c ****     event = osMessageGet(SDQueueID, SD_TIMEOUT);
+ 342              		.loc 1 283 5 is_stmt 1 view .LVU82
+ 343              		.loc 1 283 13 is_stmt 0 view .LVU83
+ 344 0026 47F23052 		movw	r2, #30000
+ 345 002a 114B     		ldr	r3, .L38
+ 346 002c 1968     		ldr	r1, [r3]
+ 347 002e 01A8     		add	r0, sp, #4
+ 348              	.LVL22:
+ 349              		.loc 1 283 13 view .LVU84
+ 350 0030 FFF7FEFF 		bl	osMessageGet
+ 351              	.LVL23:
+ 284:Src/sd_diskio.c **** 
+ 285:Src/sd_diskio.c ****     if (event.status == osEventMessage)
+ 352              		.loc 1 285 5 is_stmt 1 view .LVU85
+ 353              		.loc 1 285 14 is_stmt 0 view .LVU86
+ 354 0034 019B     		ldr	r3, [sp, #4]
+ 355              		.loc 1 285 8 view .LVU87
+ 356 0036 102B     		cmp	r3, #16
+ 357 0038 01D0     		beq	.L35
+ 253:Src/sd_diskio.c ****   uint32_t timer;
+ 358              		.loc 1 253 11 view .LVU88
+ 359 003a 0120     		movs	r0, #1
+ 360 003c 16E0     		b	.L26
+ 361              	.L35:
+ 286:Src/sd_diskio.c ****     {
+ 287:Src/sd_diskio.c ****       if (event.value.v == READ_CPLT_MSG)
+ 362              		.loc 1 287 7 is_stmt 1 view .LVU89
+ 363              		.loc 1 287 22 is_stmt 0 view .LVU90
+ 364 003e 029B     		ldr	r3, [sp, #8]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 13
+
+
+ 365              		.loc 1 287 10 view .LVU91
+ 366 0040 012B     		cmp	r3, #1
+ 367 0042 01D0     		beq	.L36
+ 253:Src/sd_diskio.c ****   uint32_t timer;
+ 368              		.loc 1 253 11 view .LVU92
+ 369 0044 0120     		movs	r0, #1
+ 370 0046 11E0     		b	.L26
+ 371              	.L36:
+ 288:Src/sd_diskio.c ****       {
+ 289:Src/sd_diskio.c ****         timer = osKernelSysTick();
+ 372              		.loc 1 289 9 is_stmt 1 view .LVU93
+ 373              		.loc 1 289 17 is_stmt 0 view .LVU94
+ 374 0048 FFF7FEFF 		bl	osKernelSysTick
+ 375              	.LVL24:
+ 376 004c 0446     		mov	r4, r0
+ 377              	.LVL25:
+ 290:Src/sd_diskio.c ****         /* block until SDIO IP is ready or a timeout occur */
+ 291:Src/sd_diskio.c ****         while(osKernelSysTick() - timer <SD_TIMEOUT)
+ 378              		.loc 1 291 9 is_stmt 1 view .LVU95
+ 379              	.L27:
+ 380              		.loc 1 291 41 view .LVU96
+ 381              		.loc 1 291 15 is_stmt 0 view .LVU97
+ 382 004e FFF7FEFF 		bl	osKernelSysTick
+ 383              	.LVL26:
+ 384              		.loc 1 291 33 discriminator 1 view .LVU98
+ 385 0052 001B     		subs	r0, r0, r4
+ 386              		.loc 1 291 41 discriminator 1 view .LVU99
+ 387 0054 47F22F53 		movw	r3, #29999
+ 388 0058 9842     		cmp	r0, r3
+ 389 005a 04D8     		bhi	.L37
+ 292:Src/sd_diskio.c **** #else
+ 293:Src/sd_diskio.c ****           status = osMessageQueueGet(SDQueueID, (void *)&event, NULL, SD_TIMEOUT);
+ 294:Src/sd_diskio.c ****           if ((status == osOK) && (event == READ_CPLT_MSG))
+ 295:Src/sd_diskio.c ****           {
+ 296:Src/sd_diskio.c ****             timer = osKernelGetTickCount();
+ 297:Src/sd_diskio.c ****             /* block until SDIO IP is ready or a timeout occur */
+ 298:Src/sd_diskio.c ****             while(osKernelGetTickCount() - timer <SD_TIMEOUT)
+ 299:Src/sd_diskio.c **** #endif
+ 300:Src/sd_diskio.c ****             {
+ 301:Src/sd_diskio.c ****               if (BSP_SD_GetCardState() == SD_TRANSFER_OK)
+ 390              		.loc 1 301 15 is_stmt 1 view .LVU100
+ 391              		.loc 1 301 19 is_stmt 0 view .LVU101
+ 392 005c FFF7FEFF 		bl	BSP_SD_GetCardState
+ 393              	.LVL27:
+ 394              		.loc 1 301 18 discriminator 1 view .LVU102
+ 395 0060 0028     		cmp	r0, #0
+ 396 0062 F4D1     		bne	.L27
+ 397 0064 02E0     		b	.L26
+ 398              	.L37:
+ 253:Src/sd_diskio.c ****   uint32_t timer;
+ 399              		.loc 1 253 11 view .LVU103
+ 400 0066 0120     		movs	r0, #1
+ 401 0068 00E0     		b	.L26
+ 402              	.LVL28:
+ 403              	.L29:
+ 270:Src/sd_diskio.c ****   }
+ 404              		.loc 1 270 12 view .LVU104
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 14
+
+
+ 405 006a 0120     		movs	r0, #1
+ 406              	.LVL29:
+ 407              	.L26:
+ 302:Src/sd_diskio.c ****               {
+ 303:Src/sd_diskio.c ****                 res = RES_OK;
+ 304:Src/sd_diskio.c **** #if (ENABLE_SD_DMA_CACHE_MAINTENANCE == 1)
+ 305:Src/sd_diskio.c ****                 /*
+ 306:Src/sd_diskio.c ****                 the SCB_InvalidateDCache_by_Addr() requires a 32-Byte aligned address,
+ 307:Src/sd_diskio.c ****                 adjust the address and the D-Cache size to invalidate accordingly.
+ 308:Src/sd_diskio.c ****                 */
+ 309:Src/sd_diskio.c ****                 alignedAddr = (uint32_t)buff & ~0x1F;
+ 310:Src/sd_diskio.c ****                 SCB_InvalidateDCache_by_Addr((uint32_t*)alignedAddr, count*BLOCKSIZE + ((uint32_t)b
+ 311:Src/sd_diskio.c **** #endif
+ 312:Src/sd_diskio.c ****                 break;
+ 313:Src/sd_diskio.c ****               }
+ 314:Src/sd_diskio.c ****             }
+ 315:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 316:Src/sd_diskio.c ****           }
+ 317:Src/sd_diskio.c ****         }
+ 318:Src/sd_diskio.c **** #else
+ 319:Src/sd_diskio.c ****       }
+ 320:Src/sd_diskio.c **** #endif
+ 321:Src/sd_diskio.c ****     }
+ 322:Src/sd_diskio.c **** 
+ 323:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+ 324:Src/sd_diskio.c ****     }
+ 325:Src/sd_diskio.c ****     else
+ 326:Src/sd_diskio.c ****     {
+ 327:Src/sd_diskio.c ****       /* Slow path, fetch each sector a part and memcpy to destination buffer */
+ 328:Src/sd_diskio.c ****       int i;
+ 329:Src/sd_diskio.c **** 
+ 330:Src/sd_diskio.c ****       for (i = 0; i < count; i++)
+ 331:Src/sd_diskio.c ****       {
+ 332:Src/sd_diskio.c ****         ret = BSP_SD_ReadBlocks_DMA((uint32_t*)scratch, (uint32_t)sector++, 1);
+ 333:Src/sd_diskio.c ****         if (ret == MSD_OK )
+ 334:Src/sd_diskio.c ****         {
+ 335:Src/sd_diskio.c ****           /* wait until the read is successful or a timeout occurs */
+ 336:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 337:Src/sd_diskio.c ****           /* wait for a message from the queue or a timeout */
+ 338:Src/sd_diskio.c ****           event = osMessageGet(SDQueueID, SD_TIMEOUT);
+ 339:Src/sd_diskio.c **** 
+ 340:Src/sd_diskio.c ****           if (event.status == osEventMessage)
+ 341:Src/sd_diskio.c ****           {
+ 342:Src/sd_diskio.c ****             if (event.value.v == READ_CPLT_MSG)
+ 343:Src/sd_diskio.c ****             {
+ 344:Src/sd_diskio.c ****               timer = osKernelSysTick();
+ 345:Src/sd_diskio.c ****               /* block until SDIO IP is ready or a timeout occur */
+ 346:Src/sd_diskio.c ****               while(osKernelSysTick() - timer <SD_TIMEOUT)
+ 347:Src/sd_diskio.c **** #else
+ 348:Src/sd_diskio.c ****                 status = osMessageQueueGet(SDQueueID, (void *)&event, NULL, SD_TIMEOUT);
+ 349:Src/sd_diskio.c ****               if ((status == osOK) && (event == READ_CPLT_MSG))
+ 350:Src/sd_diskio.c ****               {
+ 351:Src/sd_diskio.c ****                 timer = osKernelGetTickCount();
+ 352:Src/sd_diskio.c ****                 /* block until SDIO IP is ready or a timeout occur */
+ 353:Src/sd_diskio.c ****                 ret = MSD_ERROR;
+ 354:Src/sd_diskio.c ****                 while(osKernelGetTickCount() - timer < SD_TIMEOUT)
+ 355:Src/sd_diskio.c **** #endif
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 15
+
+
+ 356:Src/sd_diskio.c ****                 {
+ 357:Src/sd_diskio.c ****                   ret = BSP_SD_GetCardState();
+ 358:Src/sd_diskio.c **** 
+ 359:Src/sd_diskio.c ****                   if (ret == MSD_OK)
+ 360:Src/sd_diskio.c ****                   {
+ 361:Src/sd_diskio.c ****                     break;
+ 362:Src/sd_diskio.c ****                   }
+ 363:Src/sd_diskio.c ****                 }
+ 364:Src/sd_diskio.c **** 
+ 365:Src/sd_diskio.c ****                 if (ret != MSD_OK)
+ 366:Src/sd_diskio.c ****                 {
+ 367:Src/sd_diskio.c ****                   break;
+ 368:Src/sd_diskio.c ****                 }
+ 369:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 370:Src/sd_diskio.c ****               }
+ 371:Src/sd_diskio.c ****             }
+ 372:Src/sd_diskio.c **** #else
+ 373:Src/sd_diskio.c ****           }
+ 374:Src/sd_diskio.c **** #endif
+ 375:Src/sd_diskio.c **** #if (ENABLE_SD_DMA_CACHE_MAINTENANCE == 1)
+ 376:Src/sd_diskio.c ****           /*
+ 377:Src/sd_diskio.c ****           *
+ 378:Src/sd_diskio.c ****           * invalidate the scratch buffer before the next read to get the actual data instead of th
+ 379:Src/sd_diskio.c ****           */
+ 380:Src/sd_diskio.c ****           SCB_InvalidateDCache_by_Addr((uint32_t*)scratch, BLOCKSIZE);
+ 381:Src/sd_diskio.c **** #endif
+ 382:Src/sd_diskio.c ****           memcpy(buff, scratch, BLOCKSIZE);
+ 383:Src/sd_diskio.c ****           buff += BLOCKSIZE;
+ 384:Src/sd_diskio.c ****         }
+ 385:Src/sd_diskio.c ****         else
+ 386:Src/sd_diskio.c ****         {
+ 387:Src/sd_diskio.c ****           break;
+ 388:Src/sd_diskio.c ****         }
+ 389:Src/sd_diskio.c ****       }
+ 390:Src/sd_diskio.c **** 
+ 391:Src/sd_diskio.c ****       if ((i == count) && (ret == MSD_OK ))
+ 392:Src/sd_diskio.c ****         res = RES_OK;
+ 393:Src/sd_diskio.c ****     }
+ 394:Src/sd_diskio.c **** #endif
+ 395:Src/sd_diskio.c ****   return res;
+ 396:Src/sd_diskio.c **** }
+ 408              		.loc 1 396 1 view .LVU105
+ 409 006c 04B0     		add	sp, sp, #16
+ 410              	.LCFI9:
+ 411              		.cfi_def_cfa_offset 16
+ 412              		@ sp needed
+ 413 006e 70BD     		pop	{r4, r5, r6, pc}
+ 414              	.LVL30:
+ 415              	.L39:
+ 416              		.loc 1 396 1 view .LVU106
+ 417              		.align	2
+ 418              	.L38:
+ 419 0070 00000000 		.word	SDQueueID
+ 420              		.cfi_endproc
+ 421              	.LFE153:
+ 423              		.section	.text.SD_write,"ax",%progbits
+ 424              		.align	1
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 16
+
+
+ 425              		.global	SD_write
+ 426              		.syntax unified
+ 427              		.thumb
+ 428              		.thumb_func
+ 430              	SD_write:
+ 431              	.LVL31:
+ 432              	.LFB154:
+ 397:Src/sd_diskio.c **** 
+ 398:Src/sd_diskio.c **** /* USER CODE BEGIN beforeWriteSection */
+ 399:Src/sd_diskio.c **** /* can be used to modify previous code / undefine following code / add new code */
+ 400:Src/sd_diskio.c **** /* USER CODE END beforeWriteSection */
+ 401:Src/sd_diskio.c **** /**
+ 402:Src/sd_diskio.c ****   * @brief  Writes Sector(s)
+ 403:Src/sd_diskio.c ****   * @param  lun : not used
+ 404:Src/sd_diskio.c ****   * @param  *buff: Data to be written
+ 405:Src/sd_diskio.c ****   * @param  sector: Sector address (LBA)
+ 406:Src/sd_diskio.c ****   * @param  count: Number of sectors to write (1..128)
+ 407:Src/sd_diskio.c ****   * @retval DRESULT: Operation result
+ 408:Src/sd_diskio.c ****   */
+ 409:Src/sd_diskio.c **** #if _USE_WRITE == 1
+ 410:Src/sd_diskio.c **** 
+ 411:Src/sd_diskio.c **** DRESULT SD_write(BYTE lun, const BYTE *buff, DWORD sector, UINT count)
+ 412:Src/sd_diskio.c **** {
+ 433              		.loc 1 412 1 is_stmt 1 view -0
+ 434              		.cfi_startproc
+ 435              		@ args = 0, pretend = 0, frame = 16
+ 436              		@ frame_needed = 0, uses_anonymous_args = 0
+ 437              		.loc 1 412 1 is_stmt 0 view .LVU108
+ 438 0000 70B5     		push	{r4, r5, r6, lr}
+ 439              	.LCFI10:
+ 440              		.cfi_def_cfa_offset 16
+ 441              		.cfi_offset 4, -16
+ 442              		.cfi_offset 5, -12
+ 443              		.cfi_offset 6, -8
+ 444              		.cfi_offset 14, -4
+ 445 0002 84B0     		sub	sp, sp, #16
+ 446              	.LCFI11:
+ 447              		.cfi_def_cfa_offset 32
+ 448 0004 0C46     		mov	r4, r1
+ 449 0006 1546     		mov	r5, r2
+ 450 0008 1E46     		mov	r6, r3
+ 413:Src/sd_diskio.c ****   DRESULT res = RES_ERROR;
+ 451              		.loc 1 413 3 is_stmt 1 view .LVU109
+ 452              	.LVL32:
+ 414:Src/sd_diskio.c ****   uint32_t timer;
+ 453              		.loc 1 414 3 view .LVU110
+ 415:Src/sd_diskio.c **** 
+ 416:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 417:Src/sd_diskio.c ****   osEvent event;
+ 454              		.loc 1 417 3 view .LVU111
+ 418:Src/sd_diskio.c **** #else
+ 419:Src/sd_diskio.c ****   uint16_t event;
+ 420:Src/sd_diskio.c ****   osStatus_t status;
+ 421:Src/sd_diskio.c **** #endif
+ 422:Src/sd_diskio.c **** 
+ 423:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+ 424:Src/sd_diskio.c ****   int32_t ret;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 17
+
+
+ 425:Src/sd_diskio.c **** #endif
+ 426:Src/sd_diskio.c **** 
+ 427:Src/sd_diskio.c ****   /*
+ 428:Src/sd_diskio.c ****   * ensure the SDCard is ready for a new operation
+ 429:Src/sd_diskio.c ****   */
+ 430:Src/sd_diskio.c **** 
+ 431:Src/sd_diskio.c ****   if (SD_CheckStatusWithTimeout(SD_TIMEOUT) < 0)
+ 455              		.loc 1 431 3 view .LVU112
+ 456              		.loc 1 431 7 is_stmt 0 view .LVU113
+ 457 000a 47F23050 		movw	r0, #30000
+ 458              	.LVL33:
+ 459              		.loc 1 431 7 view .LVU114
+ 460 000e FFF7FEFF 		bl	SD_CheckStatusWithTimeout
+ 461              	.LVL34:
+ 462              		.loc 1 431 6 discriminator 1 view .LVU115
+ 463 0012 0028     		cmp	r0, #0
+ 464 0014 29DB     		blt	.L44
+ 432:Src/sd_diskio.c ****   {
+ 433:Src/sd_diskio.c ****     return res;
+ 434:Src/sd_diskio.c ****   }
+ 435:Src/sd_diskio.c **** 
+ 436:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+ 437:Src/sd_diskio.c ****   if (!((uint32_t)buff & 0x3))
+ 438:Src/sd_diskio.c ****   {
+ 439:Src/sd_diskio.c **** #endif
+ 440:Src/sd_diskio.c **** #if (ENABLE_SD_DMA_CACHE_MAINTENANCE == 1)
+ 441:Src/sd_diskio.c ****   uint32_t alignedAddr;
+ 442:Src/sd_diskio.c ****   /*
+ 443:Src/sd_diskio.c ****     the SCB_CleanDCache_by_Addr() requires a 32-Byte aligned address
+ 444:Src/sd_diskio.c ****     adjust the address and the D-Cache size to clean accordingly.
+ 445:Src/sd_diskio.c ****   */
+ 446:Src/sd_diskio.c ****   alignedAddr = (uint32_t)buff & ~0x1F;
+ 447:Src/sd_diskio.c ****   SCB_CleanDCache_by_Addr((uint32_t*)alignedAddr, count*BLOCKSIZE + ((uint32_t)buff - alignedAddr))
+ 448:Src/sd_diskio.c **** #endif
+ 449:Src/sd_diskio.c **** 
+ 450:Src/sd_diskio.c ****   if(BSP_SD_WriteBlocks_DMA((uint32_t*)buff,
+ 465              		.loc 1 450 3 is_stmt 1 view .LVU116
+ 466              		.loc 1 450 6 is_stmt 0 view .LVU117
+ 467 0016 3246     		mov	r2, r6
+ 468 0018 2946     		mov	r1, r5
+ 469 001a 2046     		mov	r0, r4
+ 470 001c FFF7FEFF 		bl	BSP_SD_WriteBlocks_DMA
+ 471              	.LVL35:
+ 472              		.loc 1 450 5 discriminator 1 view .LVU118
+ 473 0020 08B1     		cbz	r0, .L49
+ 413:Src/sd_diskio.c ****   uint32_t timer;
+ 474              		.loc 1 413 11 view .LVU119
+ 475 0022 0120     		movs	r0, #1
+ 476 0024 22E0     		b	.L41
+ 477              	.L49:
+ 451:Src/sd_diskio.c ****                            (uint32_t) (sector),
+ 452:Src/sd_diskio.c ****                            count) == MSD_OK)
+ 453:Src/sd_diskio.c ****   {
+ 454:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 455:Src/sd_diskio.c ****     /* Get the message from the queue */
+ 456:Src/sd_diskio.c ****     event = osMessageGet(SDQueueID, SD_TIMEOUT);
+ 478              		.loc 1 456 5 is_stmt 1 view .LVU120
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 18
+
+
+ 479              		.loc 1 456 13 is_stmt 0 view .LVU121
+ 480 0026 47F23052 		movw	r2, #30000
+ 481 002a 114B     		ldr	r3, .L53
+ 482 002c 1968     		ldr	r1, [r3]
+ 483 002e 01A8     		add	r0, sp, #4
+ 484 0030 FFF7FEFF 		bl	osMessageGet
+ 485              	.LVL36:
+ 457:Src/sd_diskio.c **** 
+ 458:Src/sd_diskio.c ****     if (event.status == osEventMessage)
+ 486              		.loc 1 458 5 is_stmt 1 view .LVU122
+ 487              		.loc 1 458 14 is_stmt 0 view .LVU123
+ 488 0034 019B     		ldr	r3, [sp, #4]
+ 489              		.loc 1 458 8 view .LVU124
+ 490 0036 102B     		cmp	r3, #16
+ 491 0038 01D0     		beq	.L50
+ 413:Src/sd_diskio.c ****   uint32_t timer;
+ 492              		.loc 1 413 11 view .LVU125
+ 493 003a 0120     		movs	r0, #1
+ 494 003c 16E0     		b	.L41
+ 495              	.L50:
+ 459:Src/sd_diskio.c ****     {
+ 460:Src/sd_diskio.c ****       if (event.value.v == WRITE_CPLT_MSG)
+ 496              		.loc 1 460 7 is_stmt 1 view .LVU126
+ 497              		.loc 1 460 22 is_stmt 0 view .LVU127
+ 498 003e 029B     		ldr	r3, [sp, #8]
+ 499              		.loc 1 460 10 view .LVU128
+ 500 0040 022B     		cmp	r3, #2
+ 501 0042 01D0     		beq	.L51
+ 413:Src/sd_diskio.c ****   uint32_t timer;
+ 502              		.loc 1 413 11 view .LVU129
+ 503 0044 0120     		movs	r0, #1
+ 504 0046 11E0     		b	.L41
+ 505              	.L51:
+ 461:Src/sd_diskio.c ****       {
+ 462:Src/sd_diskio.c **** #else
+ 463:Src/sd_diskio.c ****     status = osMessageQueueGet(SDQueueID, (void *)&event, NULL, SD_TIMEOUT);
+ 464:Src/sd_diskio.c ****     if ((status == osOK) && (event == WRITE_CPLT_MSG))
+ 465:Src/sd_diskio.c ****     {
+ 466:Src/sd_diskio.c **** #endif
+ 467:Src/sd_diskio.c ****  #if (osCMSIS < 0x20000U)
+ 468:Src/sd_diskio.c ****         timer = osKernelSysTick();
+ 506              		.loc 1 468 9 is_stmt 1 view .LVU130
+ 507              		.loc 1 468 17 is_stmt 0 view .LVU131
+ 508 0048 FFF7FEFF 		bl	osKernelSysTick
+ 509              	.LVL37:
+ 510 004c 0446     		mov	r4, r0
+ 511              	.LVL38:
+ 469:Src/sd_diskio.c ****         /* block until SDIO IP is ready or a timeout occur */
+ 470:Src/sd_diskio.c ****         while(osKernelSysTick() - timer  < SD_TIMEOUT)
+ 512              		.loc 1 470 9 is_stmt 1 view .LVU132
+ 513              	.L42:
+ 514              		.loc 1 470 42 view .LVU133
+ 515              		.loc 1 470 15 is_stmt 0 view .LVU134
+ 516 004e FFF7FEFF 		bl	osKernelSysTick
+ 517              	.LVL39:
+ 518              		.loc 1 470 33 discriminator 1 view .LVU135
+ 519 0052 001B     		subs	r0, r0, r4
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 19
+
+
+ 520              		.loc 1 470 42 discriminator 1 view .LVU136
+ 521 0054 47F22F53 		movw	r3, #29999
+ 522 0058 9842     		cmp	r0, r3
+ 523 005a 04D8     		bhi	.L52
+ 471:Src/sd_diskio.c **** #else
+ 472:Src/sd_diskio.c ****         timer = osKernelGetTickCount();
+ 473:Src/sd_diskio.c ****         /* block until SDIO IP is ready or a timeout occur */
+ 474:Src/sd_diskio.c ****         while(osKernelGetTickCount() - timer  < SD_TIMEOUT)
+ 475:Src/sd_diskio.c **** #endif
+ 476:Src/sd_diskio.c ****         {
+ 477:Src/sd_diskio.c ****           if (BSP_SD_GetCardState() == SD_TRANSFER_OK)
+ 524              		.loc 1 477 11 is_stmt 1 view .LVU137
+ 525              		.loc 1 477 15 is_stmt 0 view .LVU138
+ 526 005c FFF7FEFF 		bl	BSP_SD_GetCardState
+ 527              	.LVL40:
+ 528              		.loc 1 477 14 discriminator 1 view .LVU139
+ 529 0060 0028     		cmp	r0, #0
+ 530 0062 F4D1     		bne	.L42
+ 531 0064 02E0     		b	.L41
+ 532              	.L52:
+ 413:Src/sd_diskio.c ****   uint32_t timer;
+ 533              		.loc 1 413 11 view .LVU140
+ 534 0066 0120     		movs	r0, #1
+ 535 0068 00E0     		b	.L41
+ 536              	.LVL41:
+ 537              	.L44:
+ 433:Src/sd_diskio.c ****   }
+ 538              		.loc 1 433 12 view .LVU141
+ 539 006a 0120     		movs	r0, #1
+ 540              	.LVL42:
+ 541              	.L41:
+ 478:Src/sd_diskio.c ****           {
+ 479:Src/sd_diskio.c ****             res = RES_OK;
+ 480:Src/sd_diskio.c ****             break;
+ 481:Src/sd_diskio.c ****           }
+ 482:Src/sd_diskio.c ****         }
+ 483:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 484:Src/sd_diskio.c ****       }
+ 485:Src/sd_diskio.c ****     }
+ 486:Src/sd_diskio.c **** #else
+ 487:Src/sd_diskio.c ****     }
+ 488:Src/sd_diskio.c **** #endif
+ 489:Src/sd_diskio.c ****   }
+ 490:Src/sd_diskio.c **** #if defined(ENABLE_SCRATCH_BUFFER)
+ 491:Src/sd_diskio.c ****   }
+ 492:Src/sd_diskio.c ****   else {
+ 493:Src/sd_diskio.c ****     /* Slow path, fetch each sector a part and memcpy to destination buffer */
+ 494:Src/sd_diskio.c ****     int i;
+ 495:Src/sd_diskio.c **** 
+ 496:Src/sd_diskio.c **** #if (ENABLE_SD_DMA_CACHE_MAINTENANCE == 1)
+ 497:Src/sd_diskio.c ****     /*
+ 498:Src/sd_diskio.c ****      * invalidate the scratch buffer before the next write to get the actual data instead of the ca
+ 499:Src/sd_diskio.c ****      */
+ 500:Src/sd_diskio.c ****      SCB_InvalidateDCache_by_Addr((uint32_t*)scratch, BLOCKSIZE);
+ 501:Src/sd_diskio.c **** #endif
+ 502:Src/sd_diskio.c ****       for (i = 0; i < count; i++)
+ 503:Src/sd_diskio.c ****       {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 20
+
+
+ 504:Src/sd_diskio.c ****         memcpy((void *)scratch, buff, BLOCKSIZE);
+ 505:Src/sd_diskio.c ****         buff += BLOCKSIZE;
+ 506:Src/sd_diskio.c **** 
+ 507:Src/sd_diskio.c ****         ret = BSP_SD_WriteBlocks_DMA((uint32_t*)scratch, (uint32_t)sector++, 1);
+ 508:Src/sd_diskio.c ****         if (ret == MSD_OK )
+ 509:Src/sd_diskio.c ****         {
+ 510:Src/sd_diskio.c ****           /* wait until the read is successful or a timeout occurs */
+ 511:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 512:Src/sd_diskio.c ****           /* wait for a message from the queue or a timeout */
+ 513:Src/sd_diskio.c ****           event = osMessageGet(SDQueueID, SD_TIMEOUT);
+ 514:Src/sd_diskio.c **** 
+ 515:Src/sd_diskio.c ****           if (event.status == osEventMessage)
+ 516:Src/sd_diskio.c ****           {
+ 517:Src/sd_diskio.c ****             if (event.value.v == READ_CPLT_MSG)
+ 518:Src/sd_diskio.c ****             {
+ 519:Src/sd_diskio.c ****               timer = osKernelSysTick();
+ 520:Src/sd_diskio.c ****               /* block until SDIO IP is ready or a timeout occur */
+ 521:Src/sd_diskio.c ****               while(osKernelSysTick() - timer <SD_TIMEOUT)
+ 522:Src/sd_diskio.c **** #else
+ 523:Src/sd_diskio.c ****                 status = osMessageQueueGet(SDQueueID, (void *)&event, NULL, SD_TIMEOUT);
+ 524:Src/sd_diskio.c ****               if ((status == osOK) && (event == READ_CPLT_MSG))
+ 525:Src/sd_diskio.c ****               {
+ 526:Src/sd_diskio.c ****                 timer = osKernelGetTickCount();
+ 527:Src/sd_diskio.c ****                 /* block until SDIO IP is ready or a timeout occur */
+ 528:Src/sd_diskio.c ****                 ret = MSD_ERROR;
+ 529:Src/sd_diskio.c ****                 while(osKernelGetTickCount() - timer < SD_TIMEOUT)
+ 530:Src/sd_diskio.c **** #endif
+ 531:Src/sd_diskio.c ****                 {
+ 532:Src/sd_diskio.c ****                   ret = BSP_SD_GetCardState();
+ 533:Src/sd_diskio.c **** 
+ 534:Src/sd_diskio.c ****                   if (ret == MSD_OK)
+ 535:Src/sd_diskio.c ****                   {
+ 536:Src/sd_diskio.c ****                     break;
+ 537:Src/sd_diskio.c ****                   }
+ 538:Src/sd_diskio.c ****                 }
+ 539:Src/sd_diskio.c **** 
+ 540:Src/sd_diskio.c ****                 if (ret != MSD_OK)
+ 541:Src/sd_diskio.c ****                 {
+ 542:Src/sd_diskio.c ****                   break;
+ 543:Src/sd_diskio.c ****                 }
+ 544:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 545:Src/sd_diskio.c ****               }
+ 546:Src/sd_diskio.c ****             }
+ 547:Src/sd_diskio.c **** #else
+ 548:Src/sd_diskio.c ****           }
+ 549:Src/sd_diskio.c **** #endif
+ 550:Src/sd_diskio.c ****         }
+ 551:Src/sd_diskio.c ****         else
+ 552:Src/sd_diskio.c ****         {
+ 553:Src/sd_diskio.c ****           break;
+ 554:Src/sd_diskio.c ****         }
+ 555:Src/sd_diskio.c ****       }
+ 556:Src/sd_diskio.c **** 
+ 557:Src/sd_diskio.c ****       if ((i == count) && (ret == MSD_OK ))
+ 558:Src/sd_diskio.c ****         res = RES_OK;
+ 559:Src/sd_diskio.c ****     }
+ 560:Src/sd_diskio.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 21
+
+
+ 561:Src/sd_diskio.c **** #endif
+ 562:Src/sd_diskio.c **** 
+ 563:Src/sd_diskio.c ****   return res;
+ 564:Src/sd_diskio.c **** }
+ 542              		.loc 1 564 1 view .LVU142
+ 543 006c 04B0     		add	sp, sp, #16
+ 544              	.LCFI12:
+ 545              		.cfi_def_cfa_offset 16
+ 546              		@ sp needed
+ 547 006e 70BD     		pop	{r4, r5, r6, pc}
+ 548              	.LVL43:
+ 549              	.L54:
+ 550              		.loc 1 564 1 view .LVU143
+ 551              		.align	2
+ 552              	.L53:
+ 553 0070 00000000 		.word	SDQueueID
+ 554              		.cfi_endproc
+ 555              	.LFE154:
+ 557              		.section	.text.SD_ioctl,"ax",%progbits
+ 558              		.align	1
+ 559              		.global	SD_ioctl
+ 560              		.syntax unified
+ 561              		.thumb
+ 562              		.thumb_func
+ 564              	SD_ioctl:
+ 565              	.LVL44:
+ 566              	.LFB155:
+ 565:Src/sd_diskio.c ****  #endif /* _USE_WRITE == 1 */
+ 566:Src/sd_diskio.c **** 
+ 567:Src/sd_diskio.c **** /* USER CODE BEGIN beforeIoctlSection */
+ 568:Src/sd_diskio.c **** /* can be used to modify previous code / undefine following code / add new code */
+ 569:Src/sd_diskio.c **** /* USER CODE END beforeIoctlSection */
+ 570:Src/sd_diskio.c **** /**
+ 571:Src/sd_diskio.c ****   * @brief  I/O control operation
+ 572:Src/sd_diskio.c ****   * @param  lun : not used
+ 573:Src/sd_diskio.c ****   * @param  cmd: Control code
+ 574:Src/sd_diskio.c ****   * @param  *buff: Buffer to send/receive control data
+ 575:Src/sd_diskio.c ****   * @retval DRESULT: Operation result
+ 576:Src/sd_diskio.c ****   */
+ 577:Src/sd_diskio.c **** #if _USE_IOCTL == 1
+ 578:Src/sd_diskio.c **** DRESULT SD_ioctl(BYTE lun, BYTE cmd, void *buff)
+ 579:Src/sd_diskio.c **** {
+ 567              		.loc 1 579 1 is_stmt 1 view -0
+ 568              		.cfi_startproc
+ 569              		@ args = 0, pretend = 0, frame = 32
+ 570              		@ frame_needed = 0, uses_anonymous_args = 0
+ 571              		.loc 1 579 1 is_stmt 0 view .LVU145
+ 572 0000 30B5     		push	{r4, r5, lr}
+ 573              	.LCFI13:
+ 574              		.cfi_def_cfa_offset 12
+ 575              		.cfi_offset 4, -12
+ 576              		.cfi_offset 5, -8
+ 577              		.cfi_offset 14, -4
+ 578 0002 89B0     		sub	sp, sp, #36
+ 579              	.LCFI14:
+ 580              		.cfi_def_cfa_offset 48
+ 580:Src/sd_diskio.c ****   DRESULT res = RES_ERROR;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 22
+
+
+ 581              		.loc 1 580 3 is_stmt 1 view .LVU146
+ 582              	.LVL45:
+ 581:Src/sd_diskio.c ****   BSP_SD_CardInfo CardInfo;
+ 583              		.loc 1 581 3 view .LVU147
+ 582:Src/sd_diskio.c **** 
+ 583:Src/sd_diskio.c ****   if (Stat & STA_NOINIT) return RES_NOTRDY;
+ 584              		.loc 1 583 3 view .LVU148
+ 585              		.loc 1 583 12 is_stmt 0 view .LVU149
+ 586 0004 134B     		ldr	r3, .L65
+ 587 0006 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 588              	.LVL46:
+ 589              		.loc 1 583 6 view .LVU150
+ 590 0008 10F00104 		ands	r4, r0, #1
+ 591 000c 1BD1     		bne	.L62
+ 592 000e 1546     		mov	r5, r2
+ 584:Src/sd_diskio.c **** 
+ 585:Src/sd_diskio.c ****   switch (cmd)
+ 593              		.loc 1 585 3 is_stmt 1 view .LVU151
+ 594 0010 0329     		cmp	r1, #3
+ 595 0012 1CD8     		bhi	.L63
+ 596 0014 DFE801F0 		tbb	[pc, r1]
+ 597              	.L58:
+ 598 0018 02       		.byte	(.L61-.L58)/2
+ 599 0019 04       		.byte	(.L60-.L58)/2
+ 600 001a 0A       		.byte	(.L59-.L58)/2
+ 601 001b 10       		.byte	(.L57-.L58)/2
+ 602              		.p2align 1
+ 603              	.L61:
+ 604 001c 0C46     		mov	r4, r1
+ 605 001e 13E0     		b	.L56
+ 606              	.L60:
+ 586:Src/sd_diskio.c ****   {
+ 587:Src/sd_diskio.c ****   /* Make sure that no pending write process */
+ 588:Src/sd_diskio.c ****   case CTRL_SYNC :
+ 589:Src/sd_diskio.c ****     res = RES_OK;
+ 590:Src/sd_diskio.c ****     break;
+ 591:Src/sd_diskio.c **** 
+ 592:Src/sd_diskio.c ****   /* Get number of sectors on the disk (DWORD) */
+ 593:Src/sd_diskio.c ****   case GET_SECTOR_COUNT :
+ 594:Src/sd_diskio.c ****     BSP_SD_GetCardInfo(&CardInfo);
+ 607              		.loc 1 594 5 view .LVU152
+ 608 0020 6846     		mov	r0, sp
+ 609 0022 FFF7FEFF 		bl	BSP_SD_GetCardInfo
+ 610              	.LVL47:
+ 595:Src/sd_diskio.c ****     *(DWORD*)buff = CardInfo.LogBlockNbr;
+ 611              		.loc 1 595 5 view .LVU153
+ 612              		.loc 1 595 29 is_stmt 0 view .LVU154
+ 613 0026 069B     		ldr	r3, [sp, #24]
+ 614              		.loc 1 595 19 view .LVU155
+ 615 0028 2B60     		str	r3, [r5]
+ 596:Src/sd_diskio.c ****     res = RES_OK;
+ 616              		.loc 1 596 5 is_stmt 1 view .LVU156
+ 617              	.LVL48:
+ 597:Src/sd_diskio.c ****     break;
+ 618              		.loc 1 597 5 view .LVU157
+ 619 002a 0DE0     		b	.L56
+ 620              	.LVL49:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 23
+
+
+ 621              	.L59:
+ 598:Src/sd_diskio.c **** 
+ 599:Src/sd_diskio.c ****   /* Get R/W sector size (WORD) */
+ 600:Src/sd_diskio.c ****   case GET_SECTOR_SIZE :
+ 601:Src/sd_diskio.c ****     BSP_SD_GetCardInfo(&CardInfo);
+ 622              		.loc 1 601 5 view .LVU158
+ 623 002c 6846     		mov	r0, sp
+ 624 002e FFF7FEFF 		bl	BSP_SD_GetCardInfo
+ 625              	.LVL50:
+ 602:Src/sd_diskio.c ****     *(WORD*)buff = CardInfo.LogBlockSize;
+ 626              		.loc 1 602 5 view .LVU159
+ 627              		.loc 1 602 28 is_stmt 0 view .LVU160
+ 628 0032 079B     		ldr	r3, [sp, #28]
+ 629              		.loc 1 602 18 view .LVU161
+ 630 0034 2B80     		strh	r3, [r5]	@ movhi
+ 603:Src/sd_diskio.c ****     res = RES_OK;
+ 631              		.loc 1 603 5 is_stmt 1 view .LVU162
+ 632              	.LVL51:
+ 604:Src/sd_diskio.c ****     break;
+ 633              		.loc 1 604 5 view .LVU163
+ 634 0036 07E0     		b	.L56
+ 635              	.LVL52:
+ 636              	.L57:
+ 605:Src/sd_diskio.c **** 
+ 606:Src/sd_diskio.c ****   /* Get erase block size in unit of sector (DWORD) */
+ 607:Src/sd_diskio.c ****   case GET_BLOCK_SIZE :
+ 608:Src/sd_diskio.c ****     BSP_SD_GetCardInfo(&CardInfo);
+ 637              		.loc 1 608 5 view .LVU164
+ 638 0038 6846     		mov	r0, sp
+ 639 003a FFF7FEFF 		bl	BSP_SD_GetCardInfo
+ 640              	.LVL53:
+ 609:Src/sd_diskio.c ****     *(DWORD*)buff = CardInfo.LogBlockSize / SD_DEFAULT_BLOCK_SIZE;
+ 641              		.loc 1 609 5 view .LVU165
+ 642              		.loc 1 609 29 is_stmt 0 view .LVU166
+ 643 003e 079B     		ldr	r3, [sp, #28]
+ 644              		.loc 1 609 43 view .LVU167
+ 645 0040 5B0A     		lsrs	r3, r3, #9
+ 646              		.loc 1 609 19 view .LVU168
+ 647 0042 2B60     		str	r3, [r5]
+ 610:Src/sd_diskio.c ****     res = RES_OK;
+ 648              		.loc 1 610 5 is_stmt 1 view .LVU169
+ 649              	.LVL54:
+ 611:Src/sd_diskio.c ****     break;
+ 650              		.loc 1 611 5 view .LVU170
+ 651 0044 00E0     		b	.L56
+ 652              	.LVL55:
+ 653              	.L62:
+ 583:Src/sd_diskio.c **** 
+ 654              		.loc 1 583 33 is_stmt 0 discriminator 1 view .LVU171
+ 655 0046 0324     		movs	r4, #3
+ 656              	.LVL56:
+ 657              	.L56:
+ 612:Src/sd_diskio.c **** 
+ 613:Src/sd_diskio.c ****   default:
+ 614:Src/sd_diskio.c ****     res = RES_PARERR;
+ 615:Src/sd_diskio.c ****   }
+ 616:Src/sd_diskio.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 24
+
+
+ 617:Src/sd_diskio.c ****   return res;
+ 618:Src/sd_diskio.c **** }
+ 658              		.loc 1 618 1 view .LVU172
+ 659 0048 2046     		mov	r0, r4
+ 660 004a 09B0     		add	sp, sp, #36
+ 661              	.LCFI15:
+ 662              		.cfi_remember_state
+ 663              		.cfi_def_cfa_offset 12
+ 664              		@ sp needed
+ 665 004c 30BD     		pop	{r4, r5, pc}
+ 666              	.LVL57:
+ 667              	.L63:
+ 668              	.LCFI16:
+ 669              		.cfi_restore_state
+ 614:Src/sd_diskio.c ****   }
+ 670              		.loc 1 614 9 view .LVU173
+ 671 004e 0424     		movs	r4, #4
+ 672 0050 FAE7     		b	.L56
+ 673              	.L66:
+ 674 0052 00BF     		.align	2
+ 675              	.L65:
+ 676 0054 00000000 		.word	Stat
+ 677              		.cfi_endproc
+ 678              	.LFE155:
+ 680              		.section	.text.BSP_SD_WriteCpltCallback,"ax",%progbits
+ 681              		.align	1
+ 682              		.global	BSP_SD_WriteCpltCallback
+ 683              		.syntax unified
+ 684              		.thumb
+ 685              		.thumb_func
+ 687              	BSP_SD_WriteCpltCallback:
+ 688              	.LFB156:
+ 619:Src/sd_diskio.c **** #endif /* _USE_IOCTL == 1 */
+ 620:Src/sd_diskio.c **** 
+ 621:Src/sd_diskio.c **** /* USER CODE BEGIN afterIoctlSection */
+ 622:Src/sd_diskio.c **** /* can be used to modify previous code / undefine following code / add new code */
+ 623:Src/sd_diskio.c **** /* USER CODE END afterIoctlSection */
+ 624:Src/sd_diskio.c **** 
+ 625:Src/sd_diskio.c **** /* USER CODE BEGIN callbackSection */
+ 626:Src/sd_diskio.c **** /* can be used to modify / following code or add new code */
+ 627:Src/sd_diskio.c **** /* USER CODE END callbackSection */
+ 628:Src/sd_diskio.c **** /**
+ 629:Src/sd_diskio.c ****   * @brief Tx Transfer completed callbacks
+ 630:Src/sd_diskio.c ****   * @param hsd: SD handle
+ 631:Src/sd_diskio.c ****   * @retval None
+ 632:Src/sd_diskio.c ****   */
+ 633:Src/sd_diskio.c **** void BSP_SD_WriteCpltCallback(void)
+ 634:Src/sd_diskio.c **** {
+ 689              		.loc 1 634 1 is_stmt 1 view -0
+ 690              		.cfi_startproc
+ 691              		@ args = 0, pretend = 0, frame = 0
+ 692              		@ frame_needed = 0, uses_anonymous_args = 0
+ 693 0000 08B5     		push	{r3, lr}
+ 694              	.LCFI17:
+ 695              		.cfi_def_cfa_offset 8
+ 696              		.cfi_offset 3, -8
+ 697              		.cfi_offset 14, -4
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 25
+
+
+ 635:Src/sd_diskio.c **** 
+ 636:Src/sd_diskio.c ****   /*
+ 637:Src/sd_diskio.c ****    * No need to add an "osKernelRunning()" check here, as the SD_initialize()
+ 638:Src/sd_diskio.c ****    * is always called before any SD_Read()/SD_Write() call
+ 639:Src/sd_diskio.c ****    */
+ 640:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ 641:Src/sd_diskio.c ****    osMessagePut(SDQueueID, WRITE_CPLT_MSG, 0);
+ 698              		.loc 1 641 4 view .LVU175
+ 699 0002 0022     		movs	r2, #0
+ 700 0004 0221     		movs	r1, #2
+ 701 0006 024B     		ldr	r3, .L69
+ 702 0008 1868     		ldr	r0, [r3]
+ 703 000a FFF7FEFF 		bl	osMessagePut
+ 704              	.LVL58:
+ 642:Src/sd_diskio.c **** #else
+ 643:Src/sd_diskio.c ****    const uint16_t msg = WRITE_CPLT_MSG;
+ 644:Src/sd_diskio.c ****    osMessageQueuePut(SDQueueID, (const void *)&msg, 0, 0);
+ 645:Src/sd_diskio.c **** #endif
+ 646:Src/sd_diskio.c **** }
+ 705              		.loc 1 646 1 is_stmt 0 view .LVU176
+ 706 000e 08BD     		pop	{r3, pc}
+ 707              	.L70:
+ 708              		.align	2
+ 709              	.L69:
+ 710 0010 00000000 		.word	SDQueueID
+ 711              		.cfi_endproc
+ 712              	.LFE156:
+ 714              		.section	.text.BSP_SD_ReadCpltCallback,"ax",%progbits
+ 715              		.align	1
+ 716              		.global	BSP_SD_ReadCpltCallback
+ 717              		.syntax unified
+ 718              		.thumb
+ 719              		.thumb_func
+ 721              	BSP_SD_ReadCpltCallback:
+ 722              	.LFB157:
+ 647:Src/sd_diskio.c **** 
+ 648:Src/sd_diskio.c **** /**
+ 649:Src/sd_diskio.c ****   * @brief Rx Transfer completed callbacks
+ 650:Src/sd_diskio.c ****   * @param hsd: SD handle
+ 651:Src/sd_diskio.c ****   * @retval None
+ 652:Src/sd_diskio.c ****   */
+ 653:Src/sd_diskio.c **** void BSP_SD_ReadCpltCallback(void)
+ 654:Src/sd_diskio.c **** {
+ 723              		.loc 1 654 1 is_stmt 1 view -0
+ 724              		.cfi_startproc
+ 725              		@ args = 0, pretend = 0, frame = 0
+ 726              		@ frame_needed = 0, uses_anonymous_args = 0
+ 727 0000 08B5     		push	{r3, lr}
+ 728              	.LCFI18:
+ 729              		.cfi_def_cfa_offset 8
+ 730              		.cfi_offset 3, -8
+ 731              		.cfi_offset 14, -4
+ 655:Src/sd_diskio.c ****   /*
+ 656:Src/sd_diskio.c ****    * No need to add an "osKernelRunning()" check here, as the SD_initialize()
+ 657:Src/sd_diskio.c ****    * is always called before any SD_Read()/SD_Write() call
+ 658:Src/sd_diskio.c ****    */
+ 659:Src/sd_diskio.c **** #if (osCMSIS < 0x20000U)
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 26
+
+
+ 660:Src/sd_diskio.c ****    osMessagePut(SDQueueID, READ_CPLT_MSG, 0);
+ 732              		.loc 1 660 4 view .LVU178
+ 733 0002 0022     		movs	r2, #0
+ 734 0004 0121     		movs	r1, #1
+ 735 0006 024B     		ldr	r3, .L73
+ 736 0008 1868     		ldr	r0, [r3]
+ 737 000a FFF7FEFF 		bl	osMessagePut
+ 738              	.LVL59:
+ 661:Src/sd_diskio.c **** #else
+ 662:Src/sd_diskio.c ****    const uint16_t msg = READ_CPLT_MSG;
+ 663:Src/sd_diskio.c ****    osMessageQueuePut(SDQueueID, (const void *)&msg, 0, 0);
+ 664:Src/sd_diskio.c **** #endif
+ 665:Src/sd_diskio.c **** }
+ 739              		.loc 1 665 1 is_stmt 0 view .LVU179
+ 740 000e 08BD     		pop	{r3, pc}
+ 741              	.L74:
+ 742              		.align	2
+ 743              	.L73:
+ 744 0010 00000000 		.word	SDQueueID
+ 745              		.cfi_endproc
+ 746              	.LFE157:
+ 748              		.global	SD_Driver
+ 749              		.section	.rodata.SD_Driver,"a"
+ 750              		.align	2
+ 753              	SD_Driver:
+ 754 0000 00000000 		.word	SD_initialize
+ 755 0004 00000000 		.word	SD_status
+ 756 0008 00000000 		.word	SD_read
+ 757 000c 00000000 		.word	SD_write
+ 758 0010 00000000 		.word	SD_ioctl
+ 759              		.section	.bss.SDQueueID,"aw",%nobits
+ 760              		.align	2
+ 763              	SDQueueID:
+ 764 0000 00000000 		.space	4
+ 765              		.section	.data.Stat,"aw"
+ 768              	Stat:
+ 769 0000 01       		.byte	1
+ 770              		.section	.rodata
+ 771              		.align	2
+ 772              		.set	.LANCHOR0,. + 0
+ 773              	.LC0:
+ 774 0000 0A000000 		.word	10
+ 775 0004 02000000 		.word	2
+ 776 0008 00000000 		.word	0
+ 777 000c 00000000 		.word	0
+ 778              		.text
+ 779              	.Letext0:
+ 780              		.file 2 "Middlewares/Third_Party/FatFs/src/integer.h"
+ 781              		.file 3 "Middlewares/Third_Party/FatFs/src/diskio.h"
+ 782              		.file 4 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 783              		.file 5 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 784              		.file 6 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_sd.h"
+ 785              		.file 7 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/portmacro.h"
+ 786              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
+ 787              		.file 9 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ 788              		.file 10 "Middlewares/Third_Party/FreeRTOS/Source/include/queue.h"
+ 789              		.file 11 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS/cmsis_os.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 27
+
+
+ 790              		.file 12 "Middlewares/Third_Party/FatFs/src/ff_gen_drv.h"
+ 791              		.file 13 "Inc/bsp_driver_sd.h"
+ 792              		.file 14 "Inc/sd_diskio.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s 			page 28
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 sd_diskio.c
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:21     .text.SD_CheckStatus:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:26     .text.SD_CheckStatus:00000000 SD_CheckStatus
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:66     .text.SD_CheckStatus:00000020 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:768    .data.Stat:00000000 Stat
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:71     .text.SD_initialize:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:77     .text.SD_initialize:00000000 SD_initialize
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:185    .text.SD_initialize:00000064 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:763    .bss.SDQueueID:00000000 SDQueueID
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:193    .text.SD_status:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:199    .text.SD_status:00000000 SD_status
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:222    .text.SD_CheckStatusWithTimeout:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:227    .text.SD_CheckStatusWithTimeout:00000000 SD_CheckStatusWithTimeout
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:283    .text.SD_read:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:289    .text.SD_read:00000000 SD_read
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:419    .text.SD_read:00000070 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:424    .text.SD_write:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:430    .text.SD_write:00000000 SD_write
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:553    .text.SD_write:00000070 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:558    .text.SD_ioctl:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:564    .text.SD_ioctl:00000000 SD_ioctl
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:598    .text.SD_ioctl:00000018 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:602    .text.SD_ioctl:0000001c $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:676    .text.SD_ioctl:00000054 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:681    .text.BSP_SD_WriteCpltCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:687    .text.BSP_SD_WriteCpltCallback:00000000 BSP_SD_WriteCpltCallback
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:710    .text.BSP_SD_WriteCpltCallback:00000010 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:715    .text.BSP_SD_ReadCpltCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:721    .text.BSP_SD_ReadCpltCallback:00000000 BSP_SD_ReadCpltCallback
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:744    .text.BSP_SD_ReadCpltCallback:00000010 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:753    .rodata.SD_Driver:00000000 SD_Driver
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:750    .rodata.SD_Driver:00000000 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:760    .bss.SDQueueID:00000000 $d
+C:\Users\jason\AppData\Local\Temp\cc0cxpL2.s:771    .rodata:00000000 $d
+
+UNDEFINED SYMBOLS
+BSP_SD_GetCardState
+osKernelRunning
+BSP_SD_Init
+osMessageCreate
+osKernelSysTick
+BSP_SD_ReadBlocks_DMA
+osMessageGet
+BSP_SD_WriteBlocks_DMA
+BSP_SD_GetCardInfo
+osMessagePut

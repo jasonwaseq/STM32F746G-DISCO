@@ -1,0 +1,479 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stm32f7xx_hal_timebase_tim.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/stm32f7xx_hal_timebase_tim.c"
+  20              		.section	.text.HAL_InitTick,"ax",%progbits
+  21              		.align	1
+  22              		.global	HAL_InitTick
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	HAL_InitTick:
+  28              	.LVL0:
+  29              	.LFB141:
+   1:Src/stm32f7xx_hal_timebase_tim.c **** /* USER CODE BEGIN Header */
+   2:Src/stm32f7xx_hal_timebase_tim.c **** /**
+   3:Src/stm32f7xx_hal_timebase_tim.c ****   ******************************************************************************
+   4:Src/stm32f7xx_hal_timebase_tim.c ****   * @file    stm32f7xx_hal_timebase_tim.c
+   5:Src/stm32f7xx_hal_timebase_tim.c ****   * @brief   HAL time base based on the hardware TIM.
+   6:Src/stm32f7xx_hal_timebase_tim.c ****   ******************************************************************************
+   7:Src/stm32f7xx_hal_timebase_tim.c ****   * @attention
+   8:Src/stm32f7xx_hal_timebase_tim.c ****   *
+   9:Src/stm32f7xx_hal_timebase_tim.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Src/stm32f7xx_hal_timebase_tim.c ****   * All rights reserved.
+  11:Src/stm32f7xx_hal_timebase_tim.c ****   *
+  12:Src/stm32f7xx_hal_timebase_tim.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Src/stm32f7xx_hal_timebase_tim.c ****   * in the root directory of this software component.
+  14:Src/stm32f7xx_hal_timebase_tim.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Src/stm32f7xx_hal_timebase_tim.c ****   *
+  16:Src/stm32f7xx_hal_timebase_tim.c ****   ******************************************************************************
+  17:Src/stm32f7xx_hal_timebase_tim.c ****   */
+  18:Src/stm32f7xx_hal_timebase_tim.c **** /* USER CODE END Header */
+  19:Src/stm32f7xx_hal_timebase_tim.c **** 
+  20:Src/stm32f7xx_hal_timebase_tim.c **** /* Includes ------------------------------------------------------------------*/
+  21:Src/stm32f7xx_hal_timebase_tim.c **** #include "stm32f7xx_hal.h"
+  22:Src/stm32f7xx_hal_timebase_tim.c **** #include "stm32f7xx_hal_tim.h"
+  23:Src/stm32f7xx_hal_timebase_tim.c **** 
+  24:Src/stm32f7xx_hal_timebase_tim.c **** /* Private typedef -----------------------------------------------------------*/
+  25:Src/stm32f7xx_hal_timebase_tim.c **** /* Private define ------------------------------------------------------------*/
+  26:Src/stm32f7xx_hal_timebase_tim.c **** /* Private macro -------------------------------------------------------------*/
+  27:Src/stm32f7xx_hal_timebase_tim.c **** /* Private variables ---------------------------------------------------------*/
+  28:Src/stm32f7xx_hal_timebase_tim.c **** TIM_HandleTypeDef        htim6;
+  29:Src/stm32f7xx_hal_timebase_tim.c **** /* Private function prototypes -----------------------------------------------*/
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 2
+
+
+  30:Src/stm32f7xx_hal_timebase_tim.c **** /* Private functions ---------------------------------------------------------*/
+  31:Src/stm32f7xx_hal_timebase_tim.c **** 
+  32:Src/stm32f7xx_hal_timebase_tim.c **** /**
+  33:Src/stm32f7xx_hal_timebase_tim.c ****   * @brief  This function configures the TIM6 as a time base source.
+  34:Src/stm32f7xx_hal_timebase_tim.c ****   *         The time source is configured  to have 1ms time base with a dedicated
+  35:Src/stm32f7xx_hal_timebase_tim.c ****   *         Tick interrupt priority.
+  36:Src/stm32f7xx_hal_timebase_tim.c ****   * @note   This function is called  automatically at the beginning of program after
+  37:Src/stm32f7xx_hal_timebase_tim.c ****   *         reset by HAL_Init() or at any time when clock is configured, by HAL_RCC_ClockConfig().
+  38:Src/stm32f7xx_hal_timebase_tim.c ****   * @param  TickPriority: Tick interrupt priority.
+  39:Src/stm32f7xx_hal_timebase_tim.c ****   * @retval HAL status
+  40:Src/stm32f7xx_hal_timebase_tim.c ****   */
+  41:Src/stm32f7xx_hal_timebase_tim.c **** HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority)
+  42:Src/stm32f7xx_hal_timebase_tim.c **** {
+  30              		.loc 1 42 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 32
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 42 1 is_stmt 0 view .LVU1
+  35 0000 30B5     		push	{r4, r5, lr}
+  36              	.LCFI0:
+  37              		.cfi_def_cfa_offset 12
+  38              		.cfi_offset 4, -12
+  39              		.cfi_offset 5, -8
+  40              		.cfi_offset 14, -4
+  41 0002 89B0     		sub	sp, sp, #36
+  42              	.LCFI1:
+  43              		.cfi_def_cfa_offset 48
+  44 0004 0446     		mov	r4, r0
+  43:Src/stm32f7xx_hal_timebase_tim.c ****   RCC_ClkInitTypeDef    clkconfig;
+  45              		.loc 1 43 3 is_stmt 1 view .LVU2
+  44:Src/stm32f7xx_hal_timebase_tim.c ****   uint32_t              uwTimclock, uwAPB1Prescaler = 0U;
+  46              		.loc 1 44 3 view .LVU3
+  47              	.LVL1:
+  45:Src/stm32f7xx_hal_timebase_tim.c **** 
+  46:Src/stm32f7xx_hal_timebase_tim.c ****   uint32_t              uwPrescalerValue = 0U;
+  48              		.loc 1 46 3 view .LVU4
+  47:Src/stm32f7xx_hal_timebase_tim.c ****   uint32_t              pFLatency;
+  49              		.loc 1 47 3 view .LVU5
+  48:Src/stm32f7xx_hal_timebase_tim.c **** 
+  49:Src/stm32f7xx_hal_timebase_tim.c ****   HAL_StatusTypeDef     status;
+  50              		.loc 1 49 3 view .LVU6
+  50:Src/stm32f7xx_hal_timebase_tim.c **** 
+  51:Src/stm32f7xx_hal_timebase_tim.c ****   /* Enable TIM6 clock */
+  52:Src/stm32f7xx_hal_timebase_tim.c ****   __HAL_RCC_TIM6_CLK_ENABLE();
+  51              		.loc 1 52 3 view .LVU7
+  52              	.LBB2:
+  53              		.loc 1 52 3 view .LVU8
+  54              		.loc 1 52 3 view .LVU9
+  55 0006 214B     		ldr	r3, .L9
+  56 0008 1A6C     		ldr	r2, [r3, #64]
+  57 000a 42F01002 		orr	r2, r2, #16
+  58 000e 1A64     		str	r2, [r3, #64]
+  59              		.loc 1 52 3 view .LVU10
+  60 0010 1B6C     		ldr	r3, [r3, #64]
+  61 0012 03F01003 		and	r3, r3, #16
+  62 0016 0193     		str	r3, [sp, #4]
+  63              		.loc 1 52 3 view .LVU11
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 3
+
+
+  64 0018 019B     		ldr	r3, [sp, #4]
+  65              	.LBE2:
+  66              		.loc 1 52 3 view .LVU12
+  53:Src/stm32f7xx_hal_timebase_tim.c **** 
+  54:Src/stm32f7xx_hal_timebase_tim.c ****   /* Get clock configuration */
+  55:Src/stm32f7xx_hal_timebase_tim.c ****   HAL_RCC_GetClockConfig(&clkconfig, &pFLatency);
+  67              		.loc 1 55 3 view .LVU13
+  68 001a 02A9     		add	r1, sp, #8
+  69 001c 03A8     		add	r0, sp, #12
+  70              	.LVL2:
+  71              		.loc 1 55 3 is_stmt 0 view .LVU14
+  72 001e FFF7FEFF 		bl	HAL_RCC_GetClockConfig
+  73              	.LVL3:
+  56:Src/stm32f7xx_hal_timebase_tim.c **** 
+  57:Src/stm32f7xx_hal_timebase_tim.c ****   /* Get APB1 prescaler */
+  58:Src/stm32f7xx_hal_timebase_tim.c ****   uwAPB1Prescaler = clkconfig.APB1CLKDivider;
+  74              		.loc 1 58 3 is_stmt 1 view .LVU15
+  75              		.loc 1 58 19 is_stmt 0 view .LVU16
+  76 0022 069B     		ldr	r3, [sp, #24]
+  77              	.LVL4:
+  59:Src/stm32f7xx_hal_timebase_tim.c ****   /* Compute TIM6 clock */
+  60:Src/stm32f7xx_hal_timebase_tim.c ****   if (uwAPB1Prescaler == RCC_HCLK_DIV1)
+  78              		.loc 1 60 3 is_stmt 1 view .LVU17
+  79              		.loc 1 60 6 is_stmt 0 view .LVU18
+  80 0024 CBB9     		cbnz	r3, .L2
+  61:Src/stm32f7xx_hal_timebase_tim.c ****   {
+  62:Src/stm32f7xx_hal_timebase_tim.c ****     uwTimclock = HAL_RCC_GetPCLK1Freq();
+  81              		.loc 1 62 5 is_stmt 1 view .LVU19
+  82              		.loc 1 62 18 is_stmt 0 view .LVU20
+  83 0026 FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
+  84              	.LVL5:
+  85              		.loc 1 62 18 view .LVU21
+  86 002a 0346     		mov	r3, r0
+  87              	.LVL6:
+  88              	.L3:
+  63:Src/stm32f7xx_hal_timebase_tim.c ****   }
+  64:Src/stm32f7xx_hal_timebase_tim.c ****   else
+  65:Src/stm32f7xx_hal_timebase_tim.c ****   {
+  66:Src/stm32f7xx_hal_timebase_tim.c ****     uwTimclock = 2UL * HAL_RCC_GetPCLK1Freq();
+  67:Src/stm32f7xx_hal_timebase_tim.c ****   }
+  68:Src/stm32f7xx_hal_timebase_tim.c **** 
+  69:Src/stm32f7xx_hal_timebase_tim.c ****   /* Compute the prescaler value to have TIM6 counter clock equal to 1MHz */
+  70:Src/stm32f7xx_hal_timebase_tim.c ****   uwPrescalerValue = (uint32_t) ((uwTimclock / 1000000U) - 1U);
+  89              		.loc 1 70 3 is_stmt 1 view .LVU22
+  90              		.loc 1 70 46 is_stmt 0 view .LVU23
+  91 002c 184A     		ldr	r2, .L9+4
+  92 002e A2FB0323 		umull	r2, r3, r2, r3
+  93              	.LVL7:
+  94              		.loc 1 70 46 view .LVU24
+  95 0032 9B0C     		lsrs	r3, r3, #18
+  96              		.loc 1 70 20 view .LVU25
+  97 0034 013B     		subs	r3, r3, #1
+  98              	.LVL8:
+  71:Src/stm32f7xx_hal_timebase_tim.c **** 
+  72:Src/stm32f7xx_hal_timebase_tim.c ****   /* Initialize TIM6 */
+  73:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Instance = TIM6;
+  99              		.loc 1 73 3 is_stmt 1 view .LVU26
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 4
+
+
+ 100              		.loc 1 73 18 is_stmt 0 view .LVU27
+ 101 0036 1748     		ldr	r0, .L9+8
+ 102 0038 174A     		ldr	r2, .L9+12
+ 103 003a 0260     		str	r2, [r0]
+  74:Src/stm32f7xx_hal_timebase_tim.c **** 
+  75:Src/stm32f7xx_hal_timebase_tim.c ****   /* Initialize TIMx peripheral as follow:
+  76:Src/stm32f7xx_hal_timebase_tim.c ****    * Period = [(TIM6CLK/1000) - 1]. to have a (1/1000) s time base.
+  77:Src/stm32f7xx_hal_timebase_tim.c ****    * Prescaler = (uwTimclock/1000000 - 1) to have a 1MHz counter clock.
+  78:Src/stm32f7xx_hal_timebase_tim.c ****    * ClockDivision = 0
+  79:Src/stm32f7xx_hal_timebase_tim.c ****    * Counter direction = Up
+  80:Src/stm32f7xx_hal_timebase_tim.c ****    */
+  81:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Init.Period = (1000000U / 1000U) - 1U;
+ 104              		.loc 1 81 3 is_stmt 1 view .LVU28
+ 105              		.loc 1 81 21 is_stmt 0 view .LVU29
+ 106 003c 40F2E732 		movw	r2, #999
+ 107 0040 C260     		str	r2, [r0, #12]
+  82:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Init.Prescaler = uwPrescalerValue;
+ 108              		.loc 1 82 3 is_stmt 1 view .LVU30
+ 109              		.loc 1 82 24 is_stmt 0 view .LVU31
+ 110 0042 4360     		str	r3, [r0, #4]
+  83:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Init.ClockDivision = 0;
+ 111              		.loc 1 83 3 is_stmt 1 view .LVU32
+ 112              		.loc 1 83 28 is_stmt 0 view .LVU33
+ 113 0044 0023     		movs	r3, #0
+ 114              	.LVL9:
+ 115              		.loc 1 83 28 view .LVU34
+ 116 0046 0361     		str	r3, [r0, #16]
+  84:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Init.CounterMode = TIM_COUNTERMODE_UP;
+ 117              		.loc 1 84 3 is_stmt 1 view .LVU35
+ 118              		.loc 1 84 26 is_stmt 0 view .LVU36
+ 119 0048 8360     		str	r3, [r0, #8]
+  85:Src/stm32f7xx_hal_timebase_tim.c ****   htim6.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+ 120              		.loc 1 85 3 is_stmt 1 view .LVU37
+ 121              		.loc 1 85 32 is_stmt 0 view .LVU38
+ 122 004a 8361     		str	r3, [r0, #24]
+  86:Src/stm32f7xx_hal_timebase_tim.c **** 
+  87:Src/stm32f7xx_hal_timebase_tim.c ****   status = HAL_TIM_Base_Init(&htim6);
+ 123              		.loc 1 87 3 is_stmt 1 view .LVU39
+ 124              		.loc 1 87 12 is_stmt 0 view .LVU40
+ 125 004c FFF7FEFF 		bl	HAL_TIM_Base_Init
+ 126              	.LVL10:
+  88:Src/stm32f7xx_hal_timebase_tim.c ****   if (status == HAL_OK)
+ 127              		.loc 1 88 3 is_stmt 1 view .LVU41
+ 128              		.loc 1 88 6 is_stmt 0 view .LVU42
+ 129 0050 0546     		mov	r5, r0
+ 130 0052 30B1     		cbz	r0, .L7
+ 131              	.LVL11:
+ 132              	.L4:
+  89:Src/stm32f7xx_hal_timebase_tim.c ****   {
+  90:Src/stm32f7xx_hal_timebase_tim.c ****     /* Start the TIM time Base generation in interrupt mode */
+  91:Src/stm32f7xx_hal_timebase_tim.c ****     status = HAL_TIM_Base_Start_IT(&htim6);
+  92:Src/stm32f7xx_hal_timebase_tim.c ****     if (status == HAL_OK)
+  93:Src/stm32f7xx_hal_timebase_tim.c ****     {
+  94:Src/stm32f7xx_hal_timebase_tim.c ****     /* Enable the TIM6 global Interrupt */
+  95:Src/stm32f7xx_hal_timebase_tim.c ****         HAL_NVIC_EnableIRQ(TIM6_DAC_IRQn);
+  96:Src/stm32f7xx_hal_timebase_tim.c ****       /* Configure the SysTick IRQ priority */
+  97:Src/stm32f7xx_hal_timebase_tim.c ****       if (TickPriority < (1UL << __NVIC_PRIO_BITS))
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 5
+
+
+  98:Src/stm32f7xx_hal_timebase_tim.c ****       {
+  99:Src/stm32f7xx_hal_timebase_tim.c ****         /* Configure the TIM IRQ priority */
+ 100:Src/stm32f7xx_hal_timebase_tim.c ****         HAL_NVIC_SetPriority(TIM6_DAC_IRQn, TickPriority, 0U);
+ 101:Src/stm32f7xx_hal_timebase_tim.c ****         uwTickPrio = TickPriority;
+ 102:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 103:Src/stm32f7xx_hal_timebase_tim.c ****       else
+ 104:Src/stm32f7xx_hal_timebase_tim.c ****       {
+ 105:Src/stm32f7xx_hal_timebase_tim.c ****         status = HAL_ERROR;
+ 106:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 107:Src/stm32f7xx_hal_timebase_tim.c ****     }
+ 108:Src/stm32f7xx_hal_timebase_tim.c ****   }
+ 109:Src/stm32f7xx_hal_timebase_tim.c **** 
+ 110:Src/stm32f7xx_hal_timebase_tim.c ****  /* Return function status */
+ 111:Src/stm32f7xx_hal_timebase_tim.c ****   return status;
+ 133              		.loc 1 111 3 is_stmt 1 view .LVU43
+ 112:Src/stm32f7xx_hal_timebase_tim.c **** }
+ 134              		.loc 1 112 1 is_stmt 0 view .LVU44
+ 135 0054 2846     		mov	r0, r5
+ 136 0056 09B0     		add	sp, sp, #36
+ 137              	.LCFI2:
+ 138              		.cfi_remember_state
+ 139              		.cfi_def_cfa_offset 12
+ 140              		@ sp needed
+ 141 0058 30BD     		pop	{r4, r5, pc}
+ 142              	.LVL12:
+ 143              	.L2:
+ 144              	.LCFI3:
+ 145              		.cfi_restore_state
+  66:Src/stm32f7xx_hal_timebase_tim.c ****   }
+ 146              		.loc 1 66 5 is_stmt 1 view .LVU45
+  66:Src/stm32f7xx_hal_timebase_tim.c ****   }
+ 147              		.loc 1 66 24 is_stmt 0 view .LVU46
+ 148 005a FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
+ 149              	.LVL13:
+  66:Src/stm32f7xx_hal_timebase_tim.c ****   }
+ 150              		.loc 1 66 16 discriminator 1 view .LVU47
+ 151 005e 4300     		lsls	r3, r0, #1
+ 152 0060 E4E7     		b	.L3
+ 153              	.LVL14:
+ 154              	.L7:
+  91:Src/stm32f7xx_hal_timebase_tim.c ****     if (status == HAL_OK)
+ 155              		.loc 1 91 5 is_stmt 1 view .LVU48
+  91:Src/stm32f7xx_hal_timebase_tim.c ****     if (status == HAL_OK)
+ 156              		.loc 1 91 14 is_stmt 0 view .LVU49
+ 157 0062 0C48     		ldr	r0, .L9+8
+ 158              	.LVL15:
+  91:Src/stm32f7xx_hal_timebase_tim.c ****     if (status == HAL_OK)
+ 159              		.loc 1 91 14 view .LVU50
+ 160 0064 FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ 161              	.LVL16:
+  92:Src/stm32f7xx_hal_timebase_tim.c ****     {
+ 162              		.loc 1 92 5 is_stmt 1 view .LVU51
+  92:Src/stm32f7xx_hal_timebase_tim.c ****     {
+ 163              		.loc 1 92 8 is_stmt 0 view .LVU52
+ 164 0068 0546     		mov	r5, r0
+ 165 006a 0028     		cmp	r0, #0
+ 166 006c F2D1     		bne	.L4
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 6
+
+
+  95:Src/stm32f7xx_hal_timebase_tim.c ****       /* Configure the SysTick IRQ priority */
+ 167              		.loc 1 95 9 is_stmt 1 view .LVU53
+ 168 006e 3620     		movs	r0, #54
+ 169              	.LVL17:
+  95:Src/stm32f7xx_hal_timebase_tim.c ****       /* Configure the SysTick IRQ priority */
+ 170              		.loc 1 95 9 is_stmt 0 view .LVU54
+ 171 0070 FFF7FEFF 		bl	HAL_NVIC_EnableIRQ
+ 172              	.LVL18:
+  97:Src/stm32f7xx_hal_timebase_tim.c ****       {
+ 173              		.loc 1 97 7 is_stmt 1 view .LVU55
+  97:Src/stm32f7xx_hal_timebase_tim.c ****       {
+ 174              		.loc 1 97 10 is_stmt 0 view .LVU56
+ 175 0074 0F2C     		cmp	r4, #15
+ 176 0076 01D9     		bls	.L8
+ 105:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 177              		.loc 1 105 16 view .LVU57
+ 178 0078 0125     		movs	r5, #1
+ 179              	.LVL19:
+ 105:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 180              		.loc 1 105 16 view .LVU58
+ 181 007a EBE7     		b	.L4
+ 182              	.LVL20:
+ 183              	.L8:
+ 100:Src/stm32f7xx_hal_timebase_tim.c ****         uwTickPrio = TickPriority;
+ 184              		.loc 1 100 9 is_stmt 1 view .LVU59
+ 185 007c 0022     		movs	r2, #0
+ 186 007e 2146     		mov	r1, r4
+ 187 0080 3620     		movs	r0, #54
+ 188 0082 FFF7FEFF 		bl	HAL_NVIC_SetPriority
+ 189              	.LVL21:
+ 101:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 190              		.loc 1 101 9 view .LVU60
+ 101:Src/stm32f7xx_hal_timebase_tim.c ****       }
+ 191              		.loc 1 101 20 is_stmt 0 view .LVU61
+ 192 0086 054B     		ldr	r3, .L9+16
+ 193 0088 1C60     		str	r4, [r3]
+ 194 008a E3E7     		b	.L4
+ 195              	.L10:
+ 196              		.align	2
+ 197              	.L9:
+ 198 008c 00380240 		.word	1073887232
+ 199 0090 83DE1B43 		.word	1125899907
+ 200 0094 00000000 		.word	htim6
+ 201 0098 00100040 		.word	1073745920
+ 202 009c 00000000 		.word	uwTickPrio
+ 203              		.cfi_endproc
+ 204              	.LFE141:
+ 206              		.section	.text.HAL_SuspendTick,"ax",%progbits
+ 207              		.align	1
+ 208              		.global	HAL_SuspendTick
+ 209              		.syntax unified
+ 210              		.thumb
+ 211              		.thumb_func
+ 213              	HAL_SuspendTick:
+ 214              	.LFB142:
+ 113:Src/stm32f7xx_hal_timebase_tim.c **** 
+ 114:Src/stm32f7xx_hal_timebase_tim.c **** /**
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 7
+
+
+ 115:Src/stm32f7xx_hal_timebase_tim.c ****   * @brief  Suspend Tick increment.
+ 116:Src/stm32f7xx_hal_timebase_tim.c ****   * @note   Disable the tick increment by disabling TIM6 update interrupt.
+ 117:Src/stm32f7xx_hal_timebase_tim.c ****   * @param  None
+ 118:Src/stm32f7xx_hal_timebase_tim.c ****   * @retval None
+ 119:Src/stm32f7xx_hal_timebase_tim.c ****   */
+ 120:Src/stm32f7xx_hal_timebase_tim.c **** void HAL_SuspendTick(void)
+ 121:Src/stm32f7xx_hal_timebase_tim.c **** {
+ 215              		.loc 1 121 1 is_stmt 1 view -0
+ 216              		.cfi_startproc
+ 217              		@ args = 0, pretend = 0, frame = 0
+ 218              		@ frame_needed = 0, uses_anonymous_args = 0
+ 219              		@ link register save eliminated.
+ 122:Src/stm32f7xx_hal_timebase_tim.c ****   /* Disable TIM6 update Interrupt */
+ 123:Src/stm32f7xx_hal_timebase_tim.c ****   __HAL_TIM_DISABLE_IT(&htim6, TIM_IT_UPDATE);
+ 220              		.loc 1 123 3 view .LVU63
+ 221 0000 034B     		ldr	r3, .L12
+ 222 0002 1A68     		ldr	r2, [r3]
+ 223 0004 D368     		ldr	r3, [r2, #12]
+ 224 0006 23F00103 		bic	r3, r3, #1
+ 225 000a D360     		str	r3, [r2, #12]
+ 124:Src/stm32f7xx_hal_timebase_tim.c **** }
+ 226              		.loc 1 124 1 is_stmt 0 view .LVU64
+ 227 000c 7047     		bx	lr
+ 228              	.L13:
+ 229 000e 00BF     		.align	2
+ 230              	.L12:
+ 231 0010 00000000 		.word	htim6
+ 232              		.cfi_endproc
+ 233              	.LFE142:
+ 235              		.section	.text.HAL_ResumeTick,"ax",%progbits
+ 236              		.align	1
+ 237              		.global	HAL_ResumeTick
+ 238              		.syntax unified
+ 239              		.thumb
+ 240              		.thumb_func
+ 242              	HAL_ResumeTick:
+ 243              	.LFB143:
+ 125:Src/stm32f7xx_hal_timebase_tim.c **** 
+ 126:Src/stm32f7xx_hal_timebase_tim.c **** /**
+ 127:Src/stm32f7xx_hal_timebase_tim.c ****   * @brief  Resume Tick increment.
+ 128:Src/stm32f7xx_hal_timebase_tim.c ****   * @note   Enable the tick increment by Enabling TIM6 update interrupt.
+ 129:Src/stm32f7xx_hal_timebase_tim.c ****   * @param  None
+ 130:Src/stm32f7xx_hal_timebase_tim.c ****   * @retval None
+ 131:Src/stm32f7xx_hal_timebase_tim.c ****   */
+ 132:Src/stm32f7xx_hal_timebase_tim.c **** void HAL_ResumeTick(void)
+ 133:Src/stm32f7xx_hal_timebase_tim.c **** {
+ 244              		.loc 1 133 1 is_stmt 1 view -0
+ 245              		.cfi_startproc
+ 246              		@ args = 0, pretend = 0, frame = 0
+ 247              		@ frame_needed = 0, uses_anonymous_args = 0
+ 248              		@ link register save eliminated.
+ 134:Src/stm32f7xx_hal_timebase_tim.c ****   /* Enable TIM6 Update interrupt */
+ 135:Src/stm32f7xx_hal_timebase_tim.c ****   __HAL_TIM_ENABLE_IT(&htim6, TIM_IT_UPDATE);
+ 249              		.loc 1 135 3 view .LVU66
+ 250 0000 034B     		ldr	r3, .L15
+ 251 0002 1A68     		ldr	r2, [r3]
+ 252 0004 D368     		ldr	r3, [r2, #12]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 8
+
+
+ 253 0006 43F00103 		orr	r3, r3, #1
+ 254 000a D360     		str	r3, [r2, #12]
+ 136:Src/stm32f7xx_hal_timebase_tim.c **** }
+ 255              		.loc 1 136 1 is_stmt 0 view .LVU67
+ 256 000c 7047     		bx	lr
+ 257              	.L16:
+ 258 000e 00BF     		.align	2
+ 259              	.L15:
+ 260 0010 00000000 		.word	htim6
+ 261              		.cfi_endproc
+ 262              	.LFE143:
+ 264              		.global	htim6
+ 265              		.section	.bss.htim6,"aw",%nobits
+ 266              		.align	2
+ 269              	htim6:
+ 270 0000 00000000 		.space	76
+ 270      00000000 
+ 270      00000000 
+ 270      00000000 
+ 270      00000000 
+ 271              		.text
+ 272              	.Letext0:
+ 273              		.file 2 "Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f746xx.h"
+ 274              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 275              		.file 4 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 276              		.file 5 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_def.h"
+ 277              		.file 6 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_rcc.h"
+ 278              		.file 7 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dma.h"
+ 279              		.file 8 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_tim.h"
+ 280              		.file 9 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h"
+ 281              		.file 10 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_cortex.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s 			page 9
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stm32f7xx_hal_timebase_tim.c
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:21     .text.HAL_InitTick:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:27     .text.HAL_InitTick:00000000 HAL_InitTick
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:198    .text.HAL_InitTick:0000008c $d
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:269    .bss.htim6:00000000 htim6
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:207    .text.HAL_SuspendTick:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:213    .text.HAL_SuspendTick:00000000 HAL_SuspendTick
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:231    .text.HAL_SuspendTick:00000010 $d
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:236    .text.HAL_ResumeTick:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:242    .text.HAL_ResumeTick:00000000 HAL_ResumeTick
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:260    .text.HAL_ResumeTick:00000010 $d
+C:\Users\jason\AppData\Local\Temp\cc3hBhFS.s:266    .bss.htim6:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_RCC_GetClockConfig
+HAL_RCC_GetPCLK1Freq
+HAL_TIM_Base_Init
+HAL_TIM_Base_Start_IT
+HAL_NVIC_EnableIRQ
+HAL_NVIC_SetPriority
+uwTickPrio

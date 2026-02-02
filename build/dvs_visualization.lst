@@ -1,0 +1,3366 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"dvs_visualization.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/dvs_visualization.c"
+  20              		.section	.text.DrawChar,"ax",%progbits
+  21              		.align	1
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	DrawChar:
+  27              	.LVL0:
+  28              	.LFB159:
+   1:Src/dvs_visualization.c **** /**
+   2:Src/dvs_visualization.c ****   ******************************************************************************
+   3:Src/dvs_visualization.c ****   * @file    dvs_visualization.c
+   4:Src/dvs_visualization.c ****   * @brief   DVS Event Visualization Module Implementation
+   5:Src/dvs_visualization.c ****   ******************************************************************************
+   6:Src/dvs_visualization.c ****   */
+   7:Src/dvs_visualization.c **** 
+   8:Src/dvs_visualization.c **** /* Includes ------------------------------------------------------------------*/
+   9:Src/dvs_visualization.c **** #include "dvs_visualization.h"
+  10:Src/dvs_visualization.c **** #include <string.h>
+  11:Src/dvs_visualization.c **** #include <stdio.h>
+  12:Src/dvs_visualization.c **** #include <stdlib.h>
+  13:Src/dvs_visualization.c **** 
+  14:Src/dvs_visualization.c **** /* Private defines -----------------------------------------------------------*/
+  15:Src/dvs_visualization.c **** #define MIN(a, b) ((a) < (b) ? (a) : (b))
+  16:Src/dvs_visualization.c **** #define MAX(a, b) ((a) > (b) ? (a) : (b))
+  17:Src/dvs_visualization.c **** 
+  18:Src/dvs_visualization.c **** /* Simple 5x7 font for statistics display */
+  19:Src/dvs_visualization.c **** #define FONT_WIDTH  5
+  20:Src/dvs_visualization.c **** #define FONT_HEIGHT 7
+  21:Src/dvs_visualization.c **** 
+  22:Src/dvs_visualization.c **** /* Private variables ---------------------------------------------------------*/
+  23:Src/dvs_visualization.c **** 
+  24:Src/dvs_visualization.c **** /* Simple 5x7 font data (ASCII 32-127) */
+  25:Src/dvs_visualization.c **** static const uint8_t font5x7[] = {
+  26:Src/dvs_visualization.c ****     0x00, 0x00, 0x00, 0x00, 0x00,  /* Space */
+  27:Src/dvs_visualization.c ****     0x00, 0x00, 0x5F, 0x00, 0x00,  /* ! */
+  28:Src/dvs_visualization.c ****     0x00, 0x07, 0x00, 0x07, 0x00,  /* " */
+  29:Src/dvs_visualization.c ****     0x14, 0x7F, 0x14, 0x7F, 0x14,  /* # */
+  30:Src/dvs_visualization.c ****     0x24, 0x2A, 0x7F, 0x2A, 0x12,  /* $ */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 2
+
+
+  31:Src/dvs_visualization.c ****     0x23, 0x13, 0x08, 0x64, 0x62,  /* % */
+  32:Src/dvs_visualization.c ****     0x36, 0x49, 0x55, 0x22, 0x50,  /* & */
+  33:Src/dvs_visualization.c ****     0x00, 0x05, 0x03, 0x00, 0x00,  /* ' */
+  34:Src/dvs_visualization.c ****     0x00, 0x1C, 0x22, 0x41, 0x00,  /* ( */
+  35:Src/dvs_visualization.c ****     0x00, 0x41, 0x22, 0x1C, 0x00,  /* ) */
+  36:Src/dvs_visualization.c ****     0x08, 0x2A, 0x1C, 0x2A, 0x08,  /* * */
+  37:Src/dvs_visualization.c ****     0x08, 0x08, 0x3E, 0x08, 0x08,  /* + */
+  38:Src/dvs_visualization.c ****     0x00, 0x50, 0x30, 0x00, 0x00,  /* , */
+  39:Src/dvs_visualization.c ****     0x08, 0x08, 0x08, 0x08, 0x08,  /* - */
+  40:Src/dvs_visualization.c ****     0x00, 0x60, 0x60, 0x00, 0x00,  /* . */
+  41:Src/dvs_visualization.c ****     0x20, 0x10, 0x08, 0x04, 0x02,  /* / */
+  42:Src/dvs_visualization.c ****     0x3E, 0x51, 0x49, 0x45, 0x3E,  /* 0 */
+  43:Src/dvs_visualization.c ****     0x00, 0x42, 0x7F, 0x40, 0x00,  /* 1 */
+  44:Src/dvs_visualization.c ****     0x42, 0x61, 0x51, 0x49, 0x46,  /* 2 */
+  45:Src/dvs_visualization.c ****     0x21, 0x41, 0x45, 0x4B, 0x31,  /* 3 */
+  46:Src/dvs_visualization.c ****     0x18, 0x14, 0x12, 0x7F, 0x10,  /* 4 */
+  47:Src/dvs_visualization.c ****     0x27, 0x45, 0x45, 0x45, 0x39,  /* 5 */
+  48:Src/dvs_visualization.c ****     0x3C, 0x4A, 0x49, 0x49, 0x30,  /* 6 */
+  49:Src/dvs_visualization.c ****     0x01, 0x71, 0x09, 0x05, 0x03,  /* 7 */
+  50:Src/dvs_visualization.c ****     0x36, 0x49, 0x49, 0x49, 0x36,  /* 8 */
+  51:Src/dvs_visualization.c ****     0x06, 0x49, 0x49, 0x29, 0x1E,  /* 9 */
+  52:Src/dvs_visualization.c ****     0x00, 0x36, 0x36, 0x00, 0x00,  /* : */
+  53:Src/dvs_visualization.c ****     0x00, 0x56, 0x36, 0x00, 0x00,  /* ; */
+  54:Src/dvs_visualization.c ****     0x00, 0x08, 0x14, 0x22, 0x41,  /* < */
+  55:Src/dvs_visualization.c ****     0x14, 0x14, 0x14, 0x14, 0x14,  /* = */
+  56:Src/dvs_visualization.c ****     0x41, 0x22, 0x14, 0x08, 0x00,  /* > */
+  57:Src/dvs_visualization.c ****     0x02, 0x01, 0x51, 0x09, 0x06,  /* ? */
+  58:Src/dvs_visualization.c ****     0x32, 0x49, 0x79, 0x41, 0x3E,  /* @ */
+  59:Src/dvs_visualization.c ****     0x7E, 0x11, 0x11, 0x11, 0x7E,  /* A */
+  60:Src/dvs_visualization.c ****     0x7F, 0x49, 0x49, 0x49, 0x36,  /* B */
+  61:Src/dvs_visualization.c ****     0x3E, 0x41, 0x41, 0x41, 0x22,  /* C */
+  62:Src/dvs_visualization.c ****     0x7F, 0x41, 0x41, 0x22, 0x1C,  /* D */
+  63:Src/dvs_visualization.c ****     0x7F, 0x49, 0x49, 0x49, 0x41,  /* E */
+  64:Src/dvs_visualization.c ****     0x7F, 0x09, 0x09, 0x01, 0x01,  /* F */
+  65:Src/dvs_visualization.c ****     0x3E, 0x41, 0x41, 0x51, 0x32,  /* G */
+  66:Src/dvs_visualization.c ****     0x7F, 0x08, 0x08, 0x08, 0x7F,  /* H */
+  67:Src/dvs_visualization.c ****     0x00, 0x41, 0x7F, 0x41, 0x00,  /* I */
+  68:Src/dvs_visualization.c ****     0x20, 0x40, 0x41, 0x3F, 0x01,  /* J */
+  69:Src/dvs_visualization.c ****     0x7F, 0x08, 0x14, 0x22, 0x41,  /* K */
+  70:Src/dvs_visualization.c ****     0x7F, 0x40, 0x40, 0x40, 0x40,  /* L */
+  71:Src/dvs_visualization.c ****     0x7F, 0x02, 0x04, 0x02, 0x7F,  /* M */
+  72:Src/dvs_visualization.c ****     0x7F, 0x04, 0x08, 0x10, 0x7F,  /* N */
+  73:Src/dvs_visualization.c ****     0x3E, 0x41, 0x41, 0x41, 0x3E,  /* O */
+  74:Src/dvs_visualization.c ****     0x7F, 0x09, 0x09, 0x09, 0x06,  /* P */
+  75:Src/dvs_visualization.c ****     0x3E, 0x41, 0x51, 0x21, 0x5E,  /* Q */
+  76:Src/dvs_visualization.c ****     0x7F, 0x09, 0x19, 0x29, 0x46,  /* R */
+  77:Src/dvs_visualization.c ****     0x46, 0x49, 0x49, 0x49, 0x31,  /* S */
+  78:Src/dvs_visualization.c ****     0x01, 0x01, 0x7F, 0x01, 0x01,  /* T */
+  79:Src/dvs_visualization.c ****     0x3F, 0x40, 0x40, 0x40, 0x3F,  /* U */
+  80:Src/dvs_visualization.c ****     0x1F, 0x20, 0x40, 0x20, 0x1F,  /* V */
+  81:Src/dvs_visualization.c ****     0x7F, 0x20, 0x18, 0x20, 0x7F,  /* W */
+  82:Src/dvs_visualization.c ****     0x63, 0x14, 0x08, 0x14, 0x63,  /* X */
+  83:Src/dvs_visualization.c ****     0x03, 0x04, 0x78, 0x04, 0x03,  /* Y */
+  84:Src/dvs_visualization.c ****     0x61, 0x51, 0x49, 0x45, 0x43,  /* Z */
+  85:Src/dvs_visualization.c **** };
+  86:Src/dvs_visualization.c **** 
+  87:Src/dvs_visualization.c **** /* Private function prototypes -----------------------------------------------*/
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 3
+
+
+  88:Src/dvs_visualization.c **** static void DrawChar(DVS_VisHandle_t *hvis, uint16_t x, uint16_t y, 
+  89:Src/dvs_visualization.c ****                      char c, uint16_t color);
+  90:Src/dvs_visualization.c **** 
+  91:Src/dvs_visualization.c **** /* Exported functions --------------------------------------------------------*/
+  92:Src/dvs_visualization.c **** 
+  93:Src/dvs_visualization.c **** /**
+  94:Src/dvs_visualization.c ****   * @brief  Initialize the visualization module
+  95:Src/dvs_visualization.c ****   */
+  96:Src/dvs_visualization.c **** HAL_StatusTypeDef DVS_Vis_Init(DVS_VisHandle_t *hvis,
+  97:Src/dvs_visualization.c ****                                 LTDC_HandleTypeDef *hltdc,
+  98:Src/dvs_visualization.c ****                                 DMA2D_HandleTypeDef *hdma2d,
+  99:Src/dvs_visualization.c ****                                 uint16_t *framebuffer)
+ 100:Src/dvs_visualization.c **** {
+ 101:Src/dvs_visualization.c ****     if (hvis == NULL || hltdc == NULL || framebuffer == NULL) {
+ 102:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 103:Src/dvs_visualization.c ****     }
+ 104:Src/dvs_visualization.c ****     
+ 105:Src/dvs_visualization.c ****     /* Store handles */
+ 106:Src/dvs_visualization.c ****     hvis->hltdc = hltdc;
+ 107:Src/dvs_visualization.c ****     hvis->hdma2d = hdma2d;
+ 108:Src/dvs_visualization.c ****     hvis->framebuffer = framebuffer;
+ 109:Src/dvs_visualization.c ****     hvis->rendering = false;
+ 110:Src/dvs_visualization.c ****     
+ 111:Src/dvs_visualization.c ****     /* Allocate intensity buffer (LCD_WIDTH x LCD_HEIGHT bytes) */
+ 112:Src/dvs_visualization.c ****     hvis->intensity_buffer = (uint8_t *)malloc(LCD_WIDTH * LCD_HEIGHT);
+ 113:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ 114:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 115:Src/dvs_visualization.c ****     }
+ 116:Src/dvs_visualization.c ****     
+ 117:Src/dvs_visualization.c ****     /* Allocate polarity buffer (LCD_WIDTH x LCD_HEIGHT bytes) */
+ 118:Src/dvs_visualization.c ****     hvis->polarity_buffer = (int8_t *)malloc(LCD_WIDTH * LCD_HEIGHT);
+ 119:Src/dvs_visualization.c ****     if (hvis->polarity_buffer == NULL) {
+ 120:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 121:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 122:Src/dvs_visualization.c ****     }
+ 123:Src/dvs_visualization.c ****     
+ 124:Src/dvs_visualization.c ****     /* Initialize buffers */
+ 125:Src/dvs_visualization.c ****     memset(hvis->intensity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 126:Src/dvs_visualization.c ****     memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 127:Src/dvs_visualization.c ****     
+ 128:Src/dvs_visualization.c ****     /* Set default configuration */
+ 129:Src/dvs_visualization.c ****     hvis->config.mode = DVS_VIS_MODE_POLARITY;
+ 130:Src/dvs_visualization.c ****     hvis->config.decay_rate = DVS_DECAY_RATE;
+ 131:Src/dvs_visualization.c ****     hvis->config.event_intensity = DVS_EVENT_INTENSITY;
+ 132:Src/dvs_visualization.c ****     hvis->config.show_stats = true;
+ 133:Src/dvs_visualization.c ****     hvis->config.auto_scale = true;
+ 134:Src/dvs_visualization.c ****     
+ 135:Src/dvs_visualization.c ****     /* Configure mapping for GenX320 (320x320) to LCD (480x272) */
+ 136:Src/dvs_visualization.c ****     DVS_Vis_ConfigureMapping(hvis, GENX320_WIDTH, GENX320_HEIGHT);
+ 137:Src/dvs_visualization.c ****     
+ 138:Src/dvs_visualization.c ****     /* Reset statistics */
+ 139:Src/dvs_visualization.c ****     DVS_Vis_ResetStats(hvis);
+ 140:Src/dvs_visualization.c ****     
+ 141:Src/dvs_visualization.c ****     /* Clear the display */
+ 142:Src/dvs_visualization.c ****     DVS_Vis_Clear(hvis);
+ 143:Src/dvs_visualization.c ****     
+ 144:Src/dvs_visualization.c ****     return HAL_OK;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 4
+
+
+ 145:Src/dvs_visualization.c **** }
+ 146:Src/dvs_visualization.c **** 
+ 147:Src/dvs_visualization.c **** /**
+ 148:Src/dvs_visualization.c ****   * @brief  De-initialize the visualization module
+ 149:Src/dvs_visualization.c ****   */
+ 150:Src/dvs_visualization.c **** void DVS_Vis_DeInit(DVS_VisHandle_t *hvis)
+ 151:Src/dvs_visualization.c **** {
+ 152:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 153:Src/dvs_visualization.c ****         return;
+ 154:Src/dvs_visualization.c ****     }
+ 155:Src/dvs_visualization.c ****     
+ 156:Src/dvs_visualization.c ****     if (hvis->intensity_buffer != NULL) {
+ 157:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 158:Src/dvs_visualization.c ****         hvis->intensity_buffer = NULL;
+ 159:Src/dvs_visualization.c ****     }
+ 160:Src/dvs_visualization.c ****     
+ 161:Src/dvs_visualization.c ****     if (hvis->polarity_buffer != NULL) {
+ 162:Src/dvs_visualization.c ****         free(hvis->polarity_buffer);
+ 163:Src/dvs_visualization.c ****         hvis->polarity_buffer = NULL;
+ 164:Src/dvs_visualization.c ****     }
+ 165:Src/dvs_visualization.c **** }
+ 166:Src/dvs_visualization.c **** 
+ 167:Src/dvs_visualization.c **** /**
+ 168:Src/dvs_visualization.c ****   * @brief  Set visualization mode
+ 169:Src/dvs_visualization.c ****   */
+ 170:Src/dvs_visualization.c **** void DVS_Vis_SetMode(DVS_VisHandle_t *hvis, DVS_VisMode_t mode)
+ 171:Src/dvs_visualization.c **** {
+ 172:Src/dvs_visualization.c ****     if (hvis != NULL) {
+ 173:Src/dvs_visualization.c ****         hvis->config.mode = mode;
+ 174:Src/dvs_visualization.c ****     }
+ 175:Src/dvs_visualization.c **** }
+ 176:Src/dvs_visualization.c **** 
+ 177:Src/dvs_visualization.c **** /**
+ 178:Src/dvs_visualization.c ****   * @brief  Configure scaling and offset for sensor-to-display mapping
+ 179:Src/dvs_visualization.c ****   */
+ 180:Src/dvs_visualization.c **** void DVS_Vis_ConfigureMapping(DVS_VisHandle_t *hvis,
+ 181:Src/dvs_visualization.c ****                               uint16_t sensor_width,
+ 182:Src/dvs_visualization.c ****                               uint16_t sensor_height)
+ 183:Src/dvs_visualization.c **** {
+ 184:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 185:Src/dvs_visualization.c ****         return;
+ 186:Src/dvs_visualization.c ****     }
+ 187:Src/dvs_visualization.c ****     
+ 188:Src/dvs_visualization.c ****     /* Calculate scaling to fit sensor image on LCD */
+ 189:Src/dvs_visualization.c ****     /* Use 8.8 fixed point for scaling factors */
+ 190:Src/dvs_visualization.c ****     uint16_t scale_x = (LCD_WIDTH << 8) / sensor_width;
+ 191:Src/dvs_visualization.c ****     uint16_t scale_y = (LCD_HEIGHT << 8) / sensor_height;
+ 192:Src/dvs_visualization.c ****     
+ 193:Src/dvs_visualization.c ****     /* Use the smaller scale to maintain aspect ratio */
+ 194:Src/dvs_visualization.c ****     uint16_t scale = MIN(scale_x, scale_y);
+ 195:Src/dvs_visualization.c ****     
+ 196:Src/dvs_visualization.c ****     hvis->config.scale_x = scale;
+ 197:Src/dvs_visualization.c ****     hvis->config.scale_y = scale;
+ 198:Src/dvs_visualization.c ****     
+ 199:Src/dvs_visualization.c ****     /* Calculate offset to center the image */
+ 200:Src/dvs_visualization.c ****     uint16_t scaled_width = (sensor_width * scale) >> 8;
+ 201:Src/dvs_visualization.c ****     uint16_t scaled_height = (sensor_height * scale) >> 8;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 5
+
+
+ 202:Src/dvs_visualization.c ****     
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_x = (LCD_WIDTH - scaled_width) / 2;
+ 204:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 205:Src/dvs_visualization.c **** }
+ 206:Src/dvs_visualization.c **** 
+ 207:Src/dvs_visualization.c **** /**
+ 208:Src/dvs_visualization.c ****   * @brief  Process events and update internal buffers
+ 209:Src/dvs_visualization.c ****   */
+ 210:Src/dvs_visualization.c **** void DVS_Vis_ProcessEvents(DVS_VisHandle_t *hvis,
+ 211:Src/dvs_visualization.c ****                            GenX320_CDEvent_t *events,
+ 212:Src/dvs_visualization.c ****                            uint32_t event_count)
+ 213:Src/dvs_visualization.c **** {
+ 214:Src/dvs_visualization.c ****     uint32_t i;
+ 215:Src/dvs_visualization.c ****     uint16_t lcd_x, lcd_y;
+ 216:Src/dvs_visualization.c ****     uint32_t pixel_idx;
+ 217:Src/dvs_visualization.c ****     
+ 218:Src/dvs_visualization.c ****     if (hvis == NULL || events == NULL || event_count == 0) {
+ 219:Src/dvs_visualization.c ****         return;
+ 220:Src/dvs_visualization.c ****     }
+ 221:Src/dvs_visualization.c ****     
+ 222:Src/dvs_visualization.c ****     for (i = 0; i < event_count; i++) {
+ 223:Src/dvs_visualization.c ****         /* Map sensor coordinates to LCD coordinates */
+ 224:Src/dvs_visualization.c ****         lcd_x = ((events[i].x * hvis->config.scale_x) >> 8) + hvis->config.offset_x;
+ 225:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 226:Src/dvs_visualization.c ****         
+ 227:Src/dvs_visualization.c ****         /* Bounds check */
+ 228:Src/dvs_visualization.c ****         if (lcd_x >= LCD_WIDTH || lcd_y >= LCD_HEIGHT) {
+ 229:Src/dvs_visualization.c ****             continue;
+ 230:Src/dvs_visualization.c ****         }
+ 231:Src/dvs_visualization.c ****         
+ 232:Src/dvs_visualization.c ****         pixel_idx = lcd_y * LCD_WIDTH + lcd_x;
+ 233:Src/dvs_visualization.c ****         
+ 234:Src/dvs_visualization.c ****         /* Update intensity buffer */
+ 235:Src/dvs_visualization.c ****         hvis->intensity_buffer[pixel_idx] = hvis->config.event_intensity;
+ 236:Src/dvs_visualization.c ****         
+ 237:Src/dvs_visualization.c ****         /* Update polarity buffer */
+ 238:Src/dvs_visualization.c ****         hvis->polarity_buffer[pixel_idx] = events[i].polarity ? 1 : -1;
+ 239:Src/dvs_visualization.c ****         
+ 240:Src/dvs_visualization.c ****         /* Update statistics */
+ 241:Src/dvs_visualization.c ****         hvis->stats.total_events++;
+ 242:Src/dvs_visualization.c ****         hvis->stats.event_accumulator++;
+ 243:Src/dvs_visualization.c ****         if (events[i].polarity) {
+ 244:Src/dvs_visualization.c ****             hvis->stats.on_events++;
+ 245:Src/dvs_visualization.c ****         } else {
+ 246:Src/dvs_visualization.c ****             hvis->stats.off_events++;
+ 247:Src/dvs_visualization.c ****         }
+ 248:Src/dvs_visualization.c ****     }
+ 249:Src/dvs_visualization.c **** }
+ 250:Src/dvs_visualization.c **** 
+ 251:Src/dvs_visualization.c **** /**
+ 252:Src/dvs_visualization.c ****   * @brief  Render frame to LCD framebuffer
+ 253:Src/dvs_visualization.c ****   */
+ 254:Src/dvs_visualization.c **** void DVS_Vis_RenderFrame(DVS_VisHandle_t *hvis)
+ 255:Src/dvs_visualization.c **** {
+ 256:Src/dvs_visualization.c ****     uint32_t i;
+ 257:Src/dvs_visualization.c ****     uint16_t color;
+ 258:Src/dvs_visualization.c ****     uint8_t intensity;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 6
+
+
+ 259:Src/dvs_visualization.c ****     int8_t polarity;
+ 260:Src/dvs_visualization.c ****     
+ 261:Src/dvs_visualization.c ****     if (hvis == NULL || hvis->framebuffer == NULL) {
+ 262:Src/dvs_visualization.c ****         return;
+ 263:Src/dvs_visualization.c ****     }
+ 264:Src/dvs_visualization.c ****     
+ 265:Src/dvs_visualization.c ****     hvis->rendering = true;
+ 266:Src/dvs_visualization.c ****     
+ 267:Src/dvs_visualization.c ****     /* Convert intensity/polarity buffers to RGB565 framebuffer */
+ 268:Src/dvs_visualization.c ****     for (i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++) {
+ 269:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 270:Src/dvs_visualization.c ****         polarity = hvis->polarity_buffer[i];
+ 271:Src/dvs_visualization.c ****         
+ 272:Src/dvs_visualization.c ****         color = DVS_Vis_IntensityToColor(hvis, intensity, polarity);
+ 273:Src/dvs_visualization.c ****         hvis->framebuffer[i] = color;
+ 274:Src/dvs_visualization.c ****     }
+ 275:Src/dvs_visualization.c ****     
+ 276:Src/dvs_visualization.c ****     /* Draw statistics overlay if enabled */
+ 277:Src/dvs_visualization.c ****     if (hvis->config.show_stats) {
+ 278:Src/dvs_visualization.c ****         char stats_text[64];
+ 279:Src/dvs_visualization.c ****         
+ 280:Src/dvs_visualization.c ****         /* Event rate */
+ 281:Src/dvs_visualization.c ****         snprintf(stats_text, sizeof(stats_text), "EPS: %lu", 
+ 282:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.events_per_second);
+ 283:Src/dvs_visualization.c ****         DVS_Vis_DrawText(hvis, 5, 5, stats_text, COLOR_WHITE);
+ 284:Src/dvs_visualization.c ****         
+ 285:Src/dvs_visualization.c ****         /* Total events */
+ 286:Src/dvs_visualization.c ****         snprintf(stats_text, sizeof(stats_text), "TOT: %lu", 
+ 287:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.total_events);
+ 288:Src/dvs_visualization.c ****         DVS_Vis_DrawText(hvis, 5, 15, stats_text, COLOR_WHITE);
+ 289:Src/dvs_visualization.c ****         
+ 290:Src/dvs_visualization.c ****         /* FPS */
+ 291:Src/dvs_visualization.c ****         snprintf(stats_text, sizeof(stats_text), "FPS: %lu", 
+ 292:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.fps);
+ 293:Src/dvs_visualization.c ****         DVS_Vis_DrawText(hvis, 5, 25, stats_text, COLOR_WHITE);
+ 294:Src/dvs_visualization.c ****         
+ 295:Src/dvs_visualization.c ****         /* ON/OFF ratio */
+ 296:Src/dvs_visualization.c ****         if (hvis->stats.total_events > 0) {
+ 297:Src/dvs_visualization.c ****             uint32_t on_percent = (hvis->stats.on_events * 100) / 
+ 298:Src/dvs_visualization.c ****                                   hvis->stats.total_events;
+ 299:Src/dvs_visualization.c ****             snprintf(stats_text, sizeof(stats_text), "ON: %lu%%", 
+ 300:Src/dvs_visualization.c ****                      (unsigned long)on_percent);
+ 301:Src/dvs_visualization.c ****             DVS_Vis_DrawText(hvis, 5, 35, stats_text, COLOR_GREEN);
+ 302:Src/dvs_visualization.c ****         }
+ 303:Src/dvs_visualization.c ****     }
+ 304:Src/dvs_visualization.c ****     
+ 305:Src/dvs_visualization.c ****     hvis->rendering = false;
+ 306:Src/dvs_visualization.c ****     hvis->stats.frame_count++;
+ 307:Src/dvs_visualization.c **** }
+ 308:Src/dvs_visualization.c **** 
+ 309:Src/dvs_visualization.c **** /**
+ 310:Src/dvs_visualization.c ****   * @brief  Apply decay to all pixels
+ 311:Src/dvs_visualization.c ****   */
+ 312:Src/dvs_visualization.c **** void DVS_Vis_ApplyDecay(DVS_VisHandle_t *hvis)
+ 313:Src/dvs_visualization.c **** {
+ 314:Src/dvs_visualization.c ****     uint32_t i;
+ 315:Src/dvs_visualization.c ****     uint8_t decay = hvis->config.decay_rate;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 7
+
+
+ 316:Src/dvs_visualization.c ****     
+ 317:Src/dvs_visualization.c ****     if (hvis == NULL || hvis->intensity_buffer == NULL || decay == 0) {
+ 318:Src/dvs_visualization.c ****         return;
+ 319:Src/dvs_visualization.c ****     }
+ 320:Src/dvs_visualization.c ****     
+ 321:Src/dvs_visualization.c ****     for (i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++) {
+ 322:Src/dvs_visualization.c ****         if (hvis->intensity_buffer[i] > decay) {
+ 323:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] -= decay;
+ 324:Src/dvs_visualization.c ****         } else {
+ 325:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] = 0;
+ 326:Src/dvs_visualization.c ****             hvis->polarity_buffer[i] = 0;
+ 327:Src/dvs_visualization.c ****         }
+ 328:Src/dvs_visualization.c ****     }
+ 329:Src/dvs_visualization.c **** }
+ 330:Src/dvs_visualization.c **** 
+ 331:Src/dvs_visualization.c **** /**
+ 332:Src/dvs_visualization.c ****   * @brief  Clear the display
+ 333:Src/dvs_visualization.c ****   */
+ 334:Src/dvs_visualization.c **** void DVS_Vis_Clear(DVS_VisHandle_t *hvis)
+ 335:Src/dvs_visualization.c **** {
+ 336:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 337:Src/dvs_visualization.c ****         return;
+ 338:Src/dvs_visualization.c ****     }
+ 339:Src/dvs_visualization.c ****     
+ 340:Src/dvs_visualization.c ****     /* Clear intensity and polarity buffers */
+ 341:Src/dvs_visualization.c ****     if (hvis->intensity_buffer != NULL) {
+ 342:Src/dvs_visualization.c ****         memset(hvis->intensity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 343:Src/dvs_visualization.c ****     }
+ 344:Src/dvs_visualization.c ****     if (hvis->polarity_buffer != NULL) {
+ 345:Src/dvs_visualization.c ****         memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 346:Src/dvs_visualization.c ****     }
+ 347:Src/dvs_visualization.c ****     
+ 348:Src/dvs_visualization.c ****     /* Clear framebuffer using DMA2D if available */
+ 349:Src/dvs_visualization.c ****     if (hvis->hdma2d != NULL && hvis->framebuffer != NULL) {
+ 350:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 351:Src/dvs_visualization.c ****     } else if (hvis->framebuffer != NULL) {
+ 352:Src/dvs_visualization.c ****         /* Manual clear */
+ 353:Src/dvs_visualization.c ****         for (uint32_t i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++) {
+ 354:Src/dvs_visualization.c ****             hvis->framebuffer[i] = COLOR_BACKGROUND;
+ 355:Src/dvs_visualization.c ****         }
+ 356:Src/dvs_visualization.c ****     }
+ 357:Src/dvs_visualization.c **** }
+ 358:Src/dvs_visualization.c **** 
+ 359:Src/dvs_visualization.c **** /**
+ 360:Src/dvs_visualization.c ****   * @brief  Get current statistics
+ 361:Src/dvs_visualization.c ****   */
+ 362:Src/dvs_visualization.c **** void DVS_Vis_GetStats(DVS_VisHandle_t *hvis, DVS_VisStats_t *stats)
+ 363:Src/dvs_visualization.c **** {
+ 364:Src/dvs_visualization.c ****     if (hvis != NULL && stats != NULL) {
+ 365:Src/dvs_visualization.c ****         memcpy(stats, &hvis->stats, sizeof(DVS_VisStats_t));
+ 366:Src/dvs_visualization.c ****     }
+ 367:Src/dvs_visualization.c **** }
+ 368:Src/dvs_visualization.c **** 
+ 369:Src/dvs_visualization.c **** /**
+ 370:Src/dvs_visualization.c ****   * @brief  Reset statistics
+ 371:Src/dvs_visualization.c ****   */
+ 372:Src/dvs_visualization.c **** void DVS_Vis_ResetStats(DVS_VisHandle_t *hvis)
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 8
+
+
+ 373:Src/dvs_visualization.c **** {
+ 374:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 375:Src/dvs_visualization.c ****         return;
+ 376:Src/dvs_visualization.c ****     }
+ 377:Src/dvs_visualization.c ****     
+ 378:Src/dvs_visualization.c ****     memset(&hvis->stats, 0, sizeof(DVS_VisStats_t));
+ 379:Src/dvs_visualization.c ****     hvis->stats.last_tick = HAL_GetTick();
+ 380:Src/dvs_visualization.c **** }
+ 381:Src/dvs_visualization.c **** 
+ 382:Src/dvs_visualization.c **** /**
+ 383:Src/dvs_visualization.c ****   * @brief  Draw a single event to the framebuffer
+ 384:Src/dvs_visualization.c ****   */
+ 385:Src/dvs_visualization.c **** void DVS_Vis_DrawEvent(DVS_VisHandle_t *hvis, 
+ 386:Src/dvs_visualization.c ****                        uint16_t x, uint16_t y, 
+ 387:Src/dvs_visualization.c ****                        uint8_t polarity)
+ 388:Src/dvs_visualization.c **** {
+ 389:Src/dvs_visualization.c ****     uint16_t lcd_x, lcd_y;
+ 390:Src/dvs_visualization.c ****     uint32_t pixel_idx;
+ 391:Src/dvs_visualization.c ****     
+ 392:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 393:Src/dvs_visualization.c ****         return;
+ 394:Src/dvs_visualization.c ****     }
+ 395:Src/dvs_visualization.c ****     
+ 396:Src/dvs_visualization.c ****     /* Map sensor coordinates to LCD coordinates */
+ 397:Src/dvs_visualization.c ****     lcd_x = ((x * hvis->config.scale_x) >> 8) + hvis->config.offset_x;
+ 398:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 399:Src/dvs_visualization.c ****     
+ 400:Src/dvs_visualization.c ****     /* Bounds check */
+ 401:Src/dvs_visualization.c ****     if (lcd_x >= LCD_WIDTH || lcd_y >= LCD_HEIGHT) {
+ 402:Src/dvs_visualization.c ****         return;
+ 403:Src/dvs_visualization.c ****     }
+ 404:Src/dvs_visualization.c ****     
+ 405:Src/dvs_visualization.c ****     pixel_idx = lcd_y * LCD_WIDTH + lcd_x;
+ 406:Src/dvs_visualization.c ****     
+ 407:Src/dvs_visualization.c ****     /* Update intensity buffer */
+ 408:Src/dvs_visualization.c ****     hvis->intensity_buffer[pixel_idx] = hvis->config.event_intensity;
+ 409:Src/dvs_visualization.c ****     
+ 410:Src/dvs_visualization.c ****     /* Update polarity buffer */
+ 411:Src/dvs_visualization.c ****     hvis->polarity_buffer[pixel_idx] = polarity ? 1 : -1;
+ 412:Src/dvs_visualization.c **** }
+ 413:Src/dvs_visualization.c **** 
+ 414:Src/dvs_visualization.c **** /**
+ 415:Src/dvs_visualization.c ****   * @brief  Fill rectangle with color using DMA2D
+ 416:Src/dvs_visualization.c ****   */
+ 417:Src/dvs_visualization.c **** void DVS_Vis_FillRect(DVS_VisHandle_t *hvis,
+ 418:Src/dvs_visualization.c ****                       uint16_t x, uint16_t y,
+ 419:Src/dvs_visualization.c ****                       uint16_t width, uint16_t height,
+ 420:Src/dvs_visualization.c ****                       uint16_t color)
+ 421:Src/dvs_visualization.c **** {
+ 422:Src/dvs_visualization.c ****     uint32_t dest_addr;
+ 423:Src/dvs_visualization.c ****     
+ 424:Src/dvs_visualization.c ****     if (hvis == NULL || hvis->framebuffer == NULL) {
+ 425:Src/dvs_visualization.c ****         return;
+ 426:Src/dvs_visualization.c ****     }
+ 427:Src/dvs_visualization.c ****     
+ 428:Src/dvs_visualization.c ****     /* Bounds check */
+ 429:Src/dvs_visualization.c ****     if (x >= LCD_WIDTH || y >= LCD_HEIGHT) {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 9
+
+
+ 430:Src/dvs_visualization.c ****         return;
+ 431:Src/dvs_visualization.c ****     }
+ 432:Src/dvs_visualization.c ****     if (x + width > LCD_WIDTH) {
+ 433:Src/dvs_visualization.c ****         width = LCD_WIDTH - x;
+ 434:Src/dvs_visualization.c ****     }
+ 435:Src/dvs_visualization.c ****     if (y + height > LCD_HEIGHT) {
+ 436:Src/dvs_visualization.c ****         height = LCD_HEIGHT - y;
+ 437:Src/dvs_visualization.c ****     }
+ 438:Src/dvs_visualization.c ****     
+ 439:Src/dvs_visualization.c ****     dest_addr = (uint32_t)hvis->framebuffer + 2 * (y * LCD_WIDTH + x);
+ 440:Src/dvs_visualization.c ****     
+ 441:Src/dvs_visualization.c ****     if (hvis->hdma2d != NULL) {
+ 442:Src/dvs_visualization.c ****         /* Use DMA2D for fast fill */
+ 443:Src/dvs_visualization.c ****         hvis->hdma2d->Init.Mode = DMA2D_R2M;
+ 444:Src/dvs_visualization.c ****         hvis->hdma2d->Init.ColorMode = DMA2D_OUTPUT_RGB565;
+ 445:Src/dvs_visualization.c ****         hvis->hdma2d->Init.OutputOffset = LCD_WIDTH - width;
+ 446:Src/dvs_visualization.c ****         
+ 447:Src/dvs_visualization.c ****         if (HAL_DMA2D_Init(hvis->hdma2d) == HAL_OK) {
+ 448:Src/dvs_visualization.c ****             HAL_DMA2D_Start(hvis->hdma2d, color, dest_addr, width, height);
+ 449:Src/dvs_visualization.c ****             HAL_DMA2D_PollForTransfer(hvis->hdma2d, 100);
+ 450:Src/dvs_visualization.c ****         }
+ 451:Src/dvs_visualization.c ****     } else {
+ 452:Src/dvs_visualization.c ****         /* Manual fill */
+ 453:Src/dvs_visualization.c ****         for (uint16_t j = 0; j < height; j++) {
+ 454:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 455:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 456:Src/dvs_visualization.c ****             }
+ 457:Src/dvs_visualization.c ****         }
+ 458:Src/dvs_visualization.c ****     }
+ 459:Src/dvs_visualization.c **** }
+ 460:Src/dvs_visualization.c **** 
+ 461:Src/dvs_visualization.c **** /**
+ 462:Src/dvs_visualization.c ****   * @brief  Draw simple text
+ 463:Src/dvs_visualization.c ****   */
+ 464:Src/dvs_visualization.c **** void DVS_Vis_DrawText(DVS_VisHandle_t *hvis,
+ 465:Src/dvs_visualization.c ****                       uint16_t x, uint16_t y,
+ 466:Src/dvs_visualization.c ****                       const char *text,
+ 467:Src/dvs_visualization.c ****                       uint16_t color)
+ 468:Src/dvs_visualization.c **** {
+ 469:Src/dvs_visualization.c ****     if (hvis == NULL || text == NULL) {
+ 470:Src/dvs_visualization.c ****         return;
+ 471:Src/dvs_visualization.c ****     }
+ 472:Src/dvs_visualization.c ****     
+ 473:Src/dvs_visualization.c ****     while (*text) {
+ 474:Src/dvs_visualization.c ****         DrawChar(hvis, x, y, *text, color);
+ 475:Src/dvs_visualization.c ****         x += FONT_WIDTH + 1;
+ 476:Src/dvs_visualization.c ****         text++;
+ 477:Src/dvs_visualization.c ****         
+ 478:Src/dvs_visualization.c ****         if (x >= LCD_WIDTH - FONT_WIDTH) {
+ 479:Src/dvs_visualization.c ****             break;
+ 480:Src/dvs_visualization.c ****         }
+ 481:Src/dvs_visualization.c ****     }
+ 482:Src/dvs_visualization.c **** }
+ 483:Src/dvs_visualization.c **** 
+ 484:Src/dvs_visualization.c **** /**
+ 485:Src/dvs_visualization.c ****   * @brief  Update statistics
+ 486:Src/dvs_visualization.c ****   */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 10
+
+
+ 487:Src/dvs_visualization.c **** void DVS_Vis_UpdateStats(DVS_VisHandle_t *hvis)
+ 488:Src/dvs_visualization.c **** {
+ 489:Src/dvs_visualization.c ****     uint32_t current_tick;
+ 490:Src/dvs_visualization.c ****     uint32_t elapsed;
+ 491:Src/dvs_visualization.c ****     
+ 492:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 493:Src/dvs_visualization.c ****         return;
+ 494:Src/dvs_visualization.c ****     }
+ 495:Src/dvs_visualization.c ****     
+ 496:Src/dvs_visualization.c ****     current_tick = HAL_GetTick();
+ 497:Src/dvs_visualization.c ****     elapsed = current_tick - hvis->stats.last_tick;
+ 498:Src/dvs_visualization.c ****     
+ 499:Src/dvs_visualization.c ****     if (elapsed >= 1000) {
+ 500:Src/dvs_visualization.c ****         /* Update events per second */
+ 501:Src/dvs_visualization.c ****         hvis->stats.events_per_second = (hvis->stats.event_accumulator * 1000) / elapsed;
+ 502:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 503:Src/dvs_visualization.c ****         
+ 504:Src/dvs_visualization.c ****         /* Update FPS */
+ 505:Src/dvs_visualization.c ****         static uint32_t last_frame_count = 0;
+ 506:Src/dvs_visualization.c ****         hvis->stats.fps = hvis->stats.frame_count - last_frame_count;
+ 507:Src/dvs_visualization.c ****         last_frame_count = hvis->stats.frame_count;
+ 508:Src/dvs_visualization.c ****         
+ 509:Src/dvs_visualization.c ****         hvis->stats.last_tick = current_tick;
+ 510:Src/dvs_visualization.c ****     }
+ 511:Src/dvs_visualization.c **** }
+ 512:Src/dvs_visualization.c **** 
+ 513:Src/dvs_visualization.c **** /**
+ 514:Src/dvs_visualization.c ****   * @brief  Convert intensity to RGB565 color
+ 515:Src/dvs_visualization.c ****   */
+ 516:Src/dvs_visualization.c **** uint16_t DVS_Vis_IntensityToColor(DVS_VisHandle_t *hvis,
+ 517:Src/dvs_visualization.c ****                                    uint8_t intensity,
+ 518:Src/dvs_visualization.c ****                                    int8_t polarity)
+ 519:Src/dvs_visualization.c **** {
+ 520:Src/dvs_visualization.c ****     uint16_t color = COLOR_BACKGROUND;
+ 521:Src/dvs_visualization.c ****     uint8_t r, g, b;
+ 522:Src/dvs_visualization.c ****     
+ 523:Src/dvs_visualization.c ****     if (hvis == NULL || intensity == 0) {
+ 524:Src/dvs_visualization.c ****         return COLOR_BACKGROUND;
+ 525:Src/dvs_visualization.c ****     }
+ 526:Src/dvs_visualization.c ****     
+ 527:Src/dvs_visualization.c ****     switch (hvis->config.mode) {
+ 528:Src/dvs_visualization.c ****         case DVS_VIS_MODE_GRAYSCALE:
+ 529:Src/dvs_visualization.c ****             /* Grayscale - same value for R, G, B */
+ 530:Src/dvs_visualization.c ****             r = intensity >> 3;  /* 5 bits */
+ 531:Src/dvs_visualization.c ****             g = intensity >> 2;  /* 6 bits */
+ 532:Src/dvs_visualization.c ****             b = intensity >> 3;  /* 5 bits */
+ 533:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ 534:Src/dvs_visualization.c ****             break;
+ 535:Src/dvs_visualization.c ****             
+ 536:Src/dvs_visualization.c ****         case DVS_VIS_MODE_POLARITY:
+ 537:Src/dvs_visualization.c ****             /* Color coded by polarity */
+ 538:Src/dvs_visualization.c ****             if (polarity > 0) {
+ 539:Src/dvs_visualization.c ****                 /* ON event - Green */
+ 540:Src/dvs_visualization.c ****                 g = intensity >> 2;  /* 6 bits */
+ 541:Src/dvs_visualization.c ****                 color = g << 5;
+ 542:Src/dvs_visualization.c ****             } else if (polarity < 0) {
+ 543:Src/dvs_visualization.c ****                 /* OFF event - Red */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 11
+
+
+ 544:Src/dvs_visualization.c ****                 r = intensity >> 3;  /* 5 bits */
+ 545:Src/dvs_visualization.c ****                 color = r << 11;
+ 546:Src/dvs_visualization.c ****             }
+ 547:Src/dvs_visualization.c ****             break;
+ 548:Src/dvs_visualization.c ****             
+ 549:Src/dvs_visualization.c ****         case DVS_VIS_MODE_TIME_SURFACE:
+ 550:Src/dvs_visualization.c ****             /* Time surface - brightness indicates recency */
+ 551:Src/dvs_visualization.c ****             /* Use blue-to-white gradient */
+ 552:Src/dvs_visualization.c ****             b = 31;  /* Full blue */
+ 553:Src/dvs_visualization.c ****             r = intensity >> 3;
+ 554:Src/dvs_visualization.c ****             g = intensity >> 2;
+ 555:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ 556:Src/dvs_visualization.c ****             break;
+ 557:Src/dvs_visualization.c ****             
+ 558:Src/dvs_visualization.c ****         case DVS_VIS_MODE_EVENT_RATE:
+ 559:Src/dvs_visualization.c ****             /* Heat map - low=blue, medium=green, high=red */
+ 560:Src/dvs_visualization.c ****             if (intensity < 85) {
+ 561:Src/dvs_visualization.c ****                 /* Blue to Green */
+ 562:Src/dvs_visualization.c ****                 b = (85 - intensity) * 31 / 85;
+ 563:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 564:Src/dvs_visualization.c ****                 r = 0;
+ 565:Src/dvs_visualization.c ****             } else if (intensity < 170) {
+ 566:Src/dvs_visualization.c ****                 /* Green to Yellow */
+ 567:Src/dvs_visualization.c ****                 b = 0;
+ 568:Src/dvs_visualization.c ****                 g = 63;
+ 569:Src/dvs_visualization.c ****                 r = (intensity - 85) * 31 / 85;
+ 570:Src/dvs_visualization.c ****             } else {
+ 571:Src/dvs_visualization.c ****                 /* Yellow to Red */
+ 572:Src/dvs_visualization.c ****                 b = 0;
+ 573:Src/dvs_visualization.c ****                 g = (255 - intensity) * 63 / 85;
+ 574:Src/dvs_visualization.c ****                 r = 31;
+ 575:Src/dvs_visualization.c ****             }
+ 576:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ 577:Src/dvs_visualization.c ****             break;
+ 578:Src/dvs_visualization.c ****             
+ 579:Src/dvs_visualization.c ****         default:
+ 580:Src/dvs_visualization.c ****             break;
+ 581:Src/dvs_visualization.c ****     }
+ 582:Src/dvs_visualization.c ****     
+ 583:Src/dvs_visualization.c ****     return color;
+ 584:Src/dvs_visualization.c **** }
+ 585:Src/dvs_visualization.c **** 
+ 586:Src/dvs_visualization.c **** /* Private functions ---------------------------------------------------------*/
+ 587:Src/dvs_visualization.c **** 
+ 588:Src/dvs_visualization.c **** /**
+ 589:Src/dvs_visualization.c ****   * @brief  Draw a single character
+ 590:Src/dvs_visualization.c ****   */
+ 591:Src/dvs_visualization.c **** static void DrawChar(DVS_VisHandle_t *hvis, uint16_t x, uint16_t y, 
+ 592:Src/dvs_visualization.c ****                      char c, uint16_t color)
+ 593:Src/dvs_visualization.c **** {
+  29              		.loc 1 593 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 4, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 593 1 is_stmt 0 view .LVU1
+  34 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+  35              	.LCFI0:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 12
+
+
+  36              		.cfi_def_cfa_offset 20
+  37              		.cfi_offset 4, -20
+  38              		.cfi_offset 5, -16
+  39              		.cfi_offset 6, -12
+  40              		.cfi_offset 7, -8
+  41              		.cfi_offset 14, -4
+  42 0002 BDF81460 		ldrh	r6, [sp, #20]
+ 594:Src/dvs_visualization.c ****     uint8_t col;
+  43              		.loc 1 594 5 is_stmt 1 view .LVU2
+ 595:Src/dvs_visualization.c ****     const uint8_t *char_data;
+  44              		.loc 1 595 5 view .LVU3
+ 596:Src/dvs_visualization.c ****     
+ 597:Src/dvs_visualization.c ****     if (hvis == NULL || hvis->framebuffer == NULL) {
+  45              		.loc 1 597 5 view .LVU4
+  46              		.loc 1 597 8 is_stmt 0 view .LVU5
+  47 0006 A0B3     		cbz	r0, .L1
+  48 0008 0546     		mov	r5, r0
+  49              		.loc 1 597 29 discriminator 1 view .LVU6
+  50 000a 0068     		ldr	r0, [r0]
+  51              	.LVL1:
+  52              		.loc 1 597 22 discriminator 1 view .LVU7
+  53 000c 88B3     		cbz	r0, .L1
+ 598:Src/dvs_visualization.c ****         return;
+ 599:Src/dvs_visualization.c ****     }
+ 600:Src/dvs_visualization.c ****     
+ 601:Src/dvs_visualization.c ****     /* Check bounds */
+ 602:Src/dvs_visualization.c ****     if (x >= LCD_WIDTH - FONT_WIDTH || y >= LCD_HEIGHT - FONT_HEIGHT) {
+  54              		.loc 1 602 5 is_stmt 1 view .LVU8
+  55              		.loc 1 602 8 is_stmt 0 view .LVU9
+  56 000e B2F5847F 		cmp	r2, #264
+  57 0012 98BF     		it	ls
+  58 0014 B1F5ED7F 		cmpls	r1, #474
+  59 0018 2BD8     		bhi	.L1
+ 603:Src/dvs_visualization.c ****         return;
+ 604:Src/dvs_visualization.c ****     }
+ 605:Src/dvs_visualization.c ****     
+ 606:Src/dvs_visualization.c ****     /* Get character data */
+ 607:Src/dvs_visualization.c ****     if (c < 32 || c > 90) {
+  60              		.loc 1 607 5 is_stmt 1 view .LVU10
+  61              		.loc 1 607 16 is_stmt 0 view .LVU11
+  62 001a A3F12000 		sub	r0, r3, #32
+  63 001e C0B2     		uxtb	r0, r0
+  64              		.loc 1 607 8 view .LVU12
+  65 0020 3A28     		cmp	r0, #58
+  66 0022 26D8     		bhi	.L1
+ 608:Src/dvs_visualization.c ****         return;  /* Unsupported character */
+ 609:Src/dvs_visualization.c ****     }
+ 610:Src/dvs_visualization.c ****     
+ 611:Src/dvs_visualization.c ****     char_data = &font5x7[(c - 32) * FONT_WIDTH];
+  67              		.loc 1 611 5 is_stmt 1 view .LVU13
+  68              		.loc 1 611 29 is_stmt 0 view .LVU14
+  69 0024 203B     		subs	r3, r3, #32
+  70              	.LVL2:
+  71              		.loc 1 611 35 view .LVU15
+  72 0026 03EB8303 		add	r3, r3, r3, lsl #2
+  73              	.LVL3:
+  74              		.loc 1 611 15 view .LVU16
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 13
+
+
+  75 002a 124C     		ldr	r4, .L10
+  76 002c 1C44     		add	r4, r4, r3
+  77              	.LVL4:
+ 612:Src/dvs_visualization.c ****     
+ 613:Src/dvs_visualization.c ****     /* Draw character */
+ 614:Src/dvs_visualization.c ****     for (uint8_t i = 0; i < FONT_WIDTH; i++) {
+  78              		.loc 1 614 5 is_stmt 1 view .LVU17
+  79              	.LBB2:
+  80              		.loc 1 614 10 view .LVU18
+  81              		.loc 1 614 18 is_stmt 0 view .LVU19
+  82 002e 4FF0000C 		mov	ip, #0
+  83              		.loc 1 614 5 view .LVU20
+  84 0032 17E0     		b	.L3
+  85              	.LVL5:
+  86              	.L5:
+  87              	.LBB3:
+ 615:Src/dvs_visualization.c ****         col = char_data[i];
+ 616:Src/dvs_visualization.c ****         for (uint8_t j = 0; j < FONT_HEIGHT; j++) {
+  88              		.loc 1 616 47 is_stmt 1 discriminator 2 view .LVU21
+  89 0034 0133     		adds	r3, r3, #1
+  90              	.LVL6:
+  91              		.loc 1 616 47 is_stmt 0 discriminator 2 view .LVU22
+  92 0036 DBB2     		uxtb	r3, r3
+  93              	.LVL7:
+  94              	.L4:
+  95              		.loc 1 616 31 is_stmt 1 discriminator 1 view .LVU23
+  96 0038 062B     		cmp	r3, #6
+  97 003a 0FD8     		bhi	.L9
+ 617:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+  98              		.loc 1 617 13 view .LVU24
+  99              		.loc 1 617 17 is_stmt 0 view .LVU25
+ 100 003c 4EFA03F0 		asr	r0, lr, r3
+ 101              		.loc 1 617 16 view .LVU26
+ 102 0040 10F0010F 		tst	r0, #1
+ 103 0044 F6D0     		beq	.L5
+ 618:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 104              		.loc 1 618 17 is_stmt 1 view .LVU27
+ 105              		.loc 1 618 38 is_stmt 0 view .LVU28
+ 106 0046 D018     		adds	r0, r2, r3
+ 107              		.loc 1 618 43 view .LVU29
+ 108 0048 C0EB0010 		rsb	r0, r0, r0, lsl #4
+ 109              		.loc 1 618 60 view .LVU30
+ 110 004c 01EB0C07 		add	r7, r1, ip
+ 111              		.loc 1 618 55 view .LVU31
+ 112 0050 07EB4010 		add	r0, r7, r0, lsl #5
+ 113              		.loc 1 618 66 view .LVU32
+ 114 0054 2F68     		ldr	r7, [r5]
+ 115 0056 27F81060 		strh	r6, [r7, r0, lsl #1]	@ movhi
+ 116 005a EBE7     		b	.L5
+ 117              	.L9:
+ 118              		.loc 1 618 66 view .LVU33
+ 119              	.LBE3:
+ 614:Src/dvs_visualization.c ****         col = char_data[i];
+ 120              		.loc 1 614 42 is_stmt 1 discriminator 2 view .LVU34
+ 121 005c 0CF1010C 		add	ip, ip, #1
+ 122              	.LVL8:
+ 614:Src/dvs_visualization.c ****         col = char_data[i];
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 14
+
+
+ 123              		.loc 1 614 42 is_stmt 0 discriminator 2 view .LVU35
+ 124 0060 5FFA8CFC 		uxtb	ip, ip
+ 125              	.LVL9:
+ 126              	.L3:
+ 614:Src/dvs_visualization.c ****         col = char_data[i];
+ 127              		.loc 1 614 27 is_stmt 1 discriminator 1 view .LVU36
+ 128 0064 BCF1040F 		cmp	ip, #4
+ 129 0068 03D8     		bhi	.L1
+ 615:Src/dvs_visualization.c ****         for (uint8_t j = 0; j < FONT_HEIGHT; j++) {
+ 130              		.loc 1 615 9 view .LVU37
+ 615:Src/dvs_visualization.c ****         for (uint8_t j = 0; j < FONT_HEIGHT; j++) {
+ 131              		.loc 1 615 13 is_stmt 0 view .LVU38
+ 132 006a 14F80CE0 		ldrb	lr, [r4, ip]	@ zero_extendqisi2
+ 133              	.LVL10:
+ 616:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+ 134              		.loc 1 616 9 is_stmt 1 view .LVU39
+ 135              	.LBB4:
+ 616:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+ 136              		.loc 1 616 14 view .LVU40
+ 616:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+ 137              		.loc 1 616 22 is_stmt 0 view .LVU41
+ 138 006e 0023     		movs	r3, #0
+ 616:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+ 139              		.loc 1 616 9 view .LVU42
+ 140 0070 E2E7     		b	.L4
+ 141              	.LVL11:
+ 142              	.L1:
+ 616:Src/dvs_visualization.c ****             if (col & (1 << j)) {
+ 143              		.loc 1 616 9 view .LVU43
+ 144              	.LBE4:
+ 145              	.LBE2:
+ 619:Src/dvs_visualization.c ****             }
+ 620:Src/dvs_visualization.c ****         }
+ 621:Src/dvs_visualization.c ****     }
+ 622:Src/dvs_visualization.c **** }
+ 146              		.loc 1 622 1 view .LVU44
+ 147 0072 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 148              	.LVL12:
+ 149              	.L11:
+ 150              		.loc 1 622 1 view .LVU45
+ 151              		.align	2
+ 152              	.L10:
+ 153 0074 00000000 		.word	font5x7
+ 154              		.cfi_endproc
+ 155              	.LFE159:
+ 157              		.section	.text.DVS_Vis_DeInit,"ax",%progbits
+ 158              		.align	1
+ 159              		.global	DVS_Vis_DeInit
+ 160              		.syntax unified
+ 161              		.thumb
+ 162              		.thumb_func
+ 164              	DVS_Vis_DeInit:
+ 165              	.LVL13:
+ 166              	.LFB145:
+ 151:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 167              		.loc 1 151 1 is_stmt 1 view -0
+ 168              		.cfi_startproc
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 15
+
+
+ 169              		@ args = 0, pretend = 0, frame = 0
+ 170              		@ frame_needed = 0, uses_anonymous_args = 0
+ 152:Src/dvs_visualization.c ****         return;
+ 171              		.loc 1 152 5 view .LVU47
+ 152:Src/dvs_visualization.c ****         return;
+ 172              		.loc 1 152 8 is_stmt 0 view .LVU48
+ 173 0000 70B1     		cbz	r0, .L16
+ 151:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 174              		.loc 1 151 1 view .LVU49
+ 175 0002 10B5     		push	{r4, lr}
+ 176              	.LCFI1:
+ 177              		.cfi_def_cfa_offset 8
+ 178              		.cfi_offset 4, -8
+ 179              		.cfi_offset 14, -4
+ 180 0004 0446     		mov	r4, r0
+ 156:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 181              		.loc 1 156 5 is_stmt 1 view .LVU50
+ 156:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 182              		.loc 1 156 13 is_stmt 0 view .LVU51
+ 183 0006 4068     		ldr	r0, [r0, #4]
+ 184              	.LVL14:
+ 156:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 185              		.loc 1 156 8 view .LVU52
+ 186 0008 18B1     		cbz	r0, .L14
+ 157:Src/dvs_visualization.c ****         hvis->intensity_buffer = NULL;
+ 187              		.loc 1 157 9 is_stmt 1 view .LVU53
+ 188 000a FFF7FEFF 		bl	free
+ 189              	.LVL15:
+ 158:Src/dvs_visualization.c ****     }
+ 190              		.loc 1 158 9 view .LVU54
+ 158:Src/dvs_visualization.c ****     }
+ 191              		.loc 1 158 32 is_stmt 0 view .LVU55
+ 192 000e 0023     		movs	r3, #0
+ 193 0010 6360     		str	r3, [r4, #4]
+ 194              	.L14:
+ 161:Src/dvs_visualization.c ****         free(hvis->polarity_buffer);
+ 195              		.loc 1 161 5 is_stmt 1 view .LVU56
+ 161:Src/dvs_visualization.c ****         free(hvis->polarity_buffer);
+ 196              		.loc 1 161 13 is_stmt 0 view .LVU57
+ 197 0012 A068     		ldr	r0, [r4, #8]
+ 161:Src/dvs_visualization.c ****         free(hvis->polarity_buffer);
+ 198              		.loc 1 161 8 view .LVU58
+ 199 0014 18B1     		cbz	r0, .L12
+ 162:Src/dvs_visualization.c ****         hvis->polarity_buffer = NULL;
+ 200              		.loc 1 162 9 is_stmt 1 view .LVU59
+ 201 0016 FFF7FEFF 		bl	free
+ 202              	.LVL16:
+ 163:Src/dvs_visualization.c ****     }
+ 203              		.loc 1 163 9 view .LVU60
+ 163:Src/dvs_visualization.c ****     }
+ 204              		.loc 1 163 31 is_stmt 0 view .LVU61
+ 205 001a 0023     		movs	r3, #0
+ 206 001c A360     		str	r3, [r4, #8]
+ 207              	.L12:
+ 165:Src/dvs_visualization.c **** 
+ 208              		.loc 1 165 1 view .LVU62
+ 209 001e 10BD     		pop	{r4, pc}
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 16
+
+
+ 210              	.LVL17:
+ 211              	.L16:
+ 212              	.LCFI2:
+ 213              		.cfi_def_cfa_offset 0
+ 214              		.cfi_restore 4
+ 215              		.cfi_restore 14
+ 165:Src/dvs_visualization.c **** 
+ 216              		.loc 1 165 1 view .LVU63
+ 217 0020 7047     		bx	lr
+ 218              		.cfi_endproc
+ 219              	.LFE145:
+ 221              		.section	.text.DVS_Vis_SetMode,"ax",%progbits
+ 222              		.align	1
+ 223              		.global	DVS_Vis_SetMode
+ 224              		.syntax unified
+ 225              		.thumb
+ 226              		.thumb_func
+ 228              	DVS_Vis_SetMode:
+ 229              	.LVL18:
+ 230              	.LFB146:
+ 171:Src/dvs_visualization.c ****     if (hvis != NULL) {
+ 231              		.loc 1 171 1 is_stmt 1 view -0
+ 232              		.cfi_startproc
+ 233              		@ args = 0, pretend = 0, frame = 0
+ 234              		@ frame_needed = 0, uses_anonymous_args = 0
+ 235              		@ link register save eliminated.
+ 172:Src/dvs_visualization.c ****         hvis->config.mode = mode;
+ 236              		.loc 1 172 5 view .LVU65
+ 172:Src/dvs_visualization.c ****         hvis->config.mode = mode;
+ 237              		.loc 1 172 8 is_stmt 0 view .LVU66
+ 238 0000 00B1     		cbz	r0, .L19
+ 173:Src/dvs_visualization.c ****     }
+ 239              		.loc 1 173 9 is_stmt 1 view .LVU67
+ 173:Src/dvs_visualization.c ****     }
+ 240              		.loc 1 173 27 is_stmt 0 view .LVU68
+ 241 0002 0173     		strb	r1, [r0, #12]
+ 242              	.L19:
+ 175:Src/dvs_visualization.c **** 
+ 243              		.loc 1 175 1 view .LVU69
+ 244 0004 7047     		bx	lr
+ 245              		.cfi_endproc
+ 246              	.LFE146:
+ 248              		.section	.text.DVS_Vis_ConfigureMapping,"ax",%progbits
+ 249              		.align	1
+ 250              		.global	DVS_Vis_ConfigureMapping
+ 251              		.syntax unified
+ 252              		.thumb
+ 253              		.thumb_func
+ 255              	DVS_Vis_ConfigureMapping:
+ 256              	.LVL19:
+ 257              	.LFB147:
+ 183:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 258              		.loc 1 183 1 is_stmt 1 view -0
+ 259              		.cfi_startproc
+ 260              		@ args = 0, pretend = 0, frame = 0
+ 261              		@ frame_needed = 0, uses_anonymous_args = 0
+ 262              		@ link register save eliminated.
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 17
+
+
+ 184:Src/dvs_visualization.c ****         return;
+ 263              		.loc 1 184 5 view .LVU71
+ 184:Src/dvs_visualization.c ****         return;
+ 264              		.loc 1 184 8 is_stmt 0 view .LVU72
+ 265 0000 8446     		mov	ip, r0
+ 266 0002 20B3     		cbz	r0, .L21
+ 190:Src/dvs_visualization.c ****     uint16_t scale_y = (LCD_HEIGHT << 8) / sensor_height;
+ 267              		.loc 1 190 5 is_stmt 1 view .LVU73
+ 190:Src/dvs_visualization.c ****     uint16_t scale_y = (LCD_HEIGHT << 8) / sensor_height;
+ 268              		.loc 1 190 41 is_stmt 0 view .LVU74
+ 269 0004 4FF4F033 		mov	r3, #122880
+ 270 0008 93FBF1F3 		sdiv	r3, r3, r1
+ 190:Src/dvs_visualization.c ****     uint16_t scale_y = (LCD_HEIGHT << 8) / sensor_height;
+ 271              		.loc 1 190 14 view .LVU75
+ 272 000c 9BB2     		uxth	r3, r3
+ 273              	.LVL20:
+ 191:Src/dvs_visualization.c ****     
+ 274              		.loc 1 191 5 is_stmt 1 view .LVU76
+ 191:Src/dvs_visualization.c ****     
+ 275              		.loc 1 191 42 is_stmt 0 view .LVU77
+ 276 000e 4FF48830 		mov	r0, #69632
+ 277              	.LVL21:
+ 191:Src/dvs_visualization.c ****     
+ 278              		.loc 1 191 42 view .LVU78
+ 279 0012 90FBF2F0 		sdiv	r0, r0, r2
+ 191:Src/dvs_visualization.c ****     
+ 280              		.loc 1 191 14 view .LVU79
+ 281 0016 80B2     		uxth	r0, r0
+ 282              	.LVL22:
+ 194:Src/dvs_visualization.c ****     
+ 283              		.loc 1 194 5 is_stmt 1 view .LVU80
+ 194:Src/dvs_visualization.c ****     
+ 284              		.loc 1 194 14 is_stmt 0 view .LVU81
+ 285 0018 8342     		cmp	r3, r0
+ 286 001a 28BF     		it	cs
+ 287 001c 0346     		movcs	r3, r0
+ 288              	.LVL23:
+ 196:Src/dvs_visualization.c ****     hvis->config.scale_y = scale;
+ 289              		.loc 1 196 5 is_stmt 1 view .LVU82
+ 196:Src/dvs_visualization.c ****     hvis->config.scale_y = scale;
+ 290              		.loc 1 196 26 is_stmt 0 view .LVU83
+ 291 001e ACF81230 		strh	r3, [ip, #18]	@ movhi
+ 197:Src/dvs_visualization.c ****     
+ 292              		.loc 1 197 5 is_stmt 1 view .LVU84
+ 197:Src/dvs_visualization.c ****     
+ 293              		.loc 1 197 26 is_stmt 0 view .LVU85
+ 294 0022 ACF81430 		strh	r3, [ip, #20]	@ movhi
+ 200:Src/dvs_visualization.c ****     uint16_t scaled_height = (sensor_height * scale) >> 8;
+ 295              		.loc 1 200 5 is_stmt 1 view .LVU86
+ 200:Src/dvs_visualization.c ****     uint16_t scaled_height = (sensor_height * scale) >> 8;
+ 296              		.loc 1 200 43 is_stmt 0 view .LVU87
+ 297 0026 03FB01F1 		mul	r1, r3, r1
+ 298              	.LVL24:
+ 201:Src/dvs_visualization.c ****     
+ 299              		.loc 1 201 5 is_stmt 1 view .LVU88
+ 201:Src/dvs_visualization.c ****     
+ 300              		.loc 1 201 45 is_stmt 0 view .LVU89
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 18
+
+
+ 301 002a 03FB02F2 		mul	r2, r3, r2
+ 302              	.LVL25:
+ 201:Src/dvs_visualization.c ****     
+ 303              		.loc 1 201 54 view .LVU90
+ 304 002e 1212     		asrs	r2, r2, #8
+ 305              	.LVL26:
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 306              		.loc 1 203 5 is_stmt 1 view .LVU91
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 307              		.loc 1 203 40 is_stmt 0 view .LVU92
+ 308 0030 C1F30F21 		ubfx	r1, r1, #8, #16
+ 309              	.LVL27:
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 310              		.loc 1 203 56 view .LVU93
+ 311 0034 D1F5F071 		rsbs	r1, r1, #480
+ 312 0038 0AD4     		bmi	.L25
+ 313              	.L23:
+ 314 003a 4910     		asrs	r1, r1, #1
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 315              		.loc 1 203 27 view .LVU94
+ 316 003c ACF81610 		strh	r1, [ip, #22]	@ movhi
+ 204:Src/dvs_visualization.c **** }
+ 317              		.loc 1 204 5 is_stmt 1 view .LVU95
+ 204:Src/dvs_visualization.c **** }
+ 318              		.loc 1 204 41 is_stmt 0 view .LVU96
+ 319 0040 92B2     		uxth	r2, r2
+ 204:Src/dvs_visualization.c **** }
+ 320              		.loc 1 204 58 view .LVU97
+ 321 0042 D2F58872 		rsbs	r2, r2, #272
+ 322              	.LVL28:
+ 204:Src/dvs_visualization.c **** }
+ 323              		.loc 1 204 58 view .LVU98
+ 324 0046 05D4     		bmi	.L26
+ 325              	.L24:
+ 326 0048 5210     		asrs	r2, r2, #1
+ 204:Src/dvs_visualization.c **** }
+ 327              		.loc 1 204 27 view .LVU99
+ 328 004a ACF81820 		strh	r2, [ip, #24]	@ movhi
+ 329              	.LVL29:
+ 330              	.L21:
+ 205:Src/dvs_visualization.c **** 
+ 331              		.loc 1 205 1 view .LVU100
+ 332 004e 7047     		bx	lr
+ 333              	.LVL30:
+ 334              	.L25:
+ 203:Src/dvs_visualization.c ****     hvis->config.offset_y = (LCD_HEIGHT - scaled_height) / 2;
+ 335              		.loc 1 203 56 view .LVU101
+ 336 0050 0131     		adds	r1, r1, #1
+ 337 0052 F2E7     		b	.L23
+ 338              	.LVL31:
+ 339              	.L26:
+ 204:Src/dvs_visualization.c **** }
+ 340              		.loc 1 204 58 view .LVU102
+ 341 0054 0132     		adds	r2, r2, #1
+ 342 0056 F7E7     		b	.L24
+ 343              		.cfi_endproc
+ 344              	.LFE147:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 19
+
+
+ 346              		.section	.text.DVS_Vis_ProcessEvents,"ax",%progbits
+ 347              		.align	1
+ 348              		.global	DVS_Vis_ProcessEvents
+ 349              		.syntax unified
+ 350              		.thumb
+ 351              		.thumb_func
+ 353              	DVS_Vis_ProcessEvents:
+ 354              	.LVL32:
+ 355              	.LFB148:
+ 213:Src/dvs_visualization.c ****     uint32_t i;
+ 356              		.loc 1 213 1 is_stmt 1 view -0
+ 357              		.cfi_startproc
+ 358              		@ args = 0, pretend = 0, frame = 0
+ 359              		@ frame_needed = 0, uses_anonymous_args = 0
+ 214:Src/dvs_visualization.c ****     uint16_t lcd_x, lcd_y;
+ 360              		.loc 1 214 5 view .LVU104
+ 215:Src/dvs_visualization.c ****     uint32_t pixel_idx;
+ 361              		.loc 1 215 5 view .LVU105
+ 216:Src/dvs_visualization.c ****     
+ 362              		.loc 1 216 5 view .LVU106
+ 218:Src/dvs_visualization.c ****         return;
+ 363              		.loc 1 218 5 view .LVU107
+ 218:Src/dvs_visualization.c ****         return;
+ 364              		.loc 1 218 8 is_stmt 0 view .LVU108
+ 365 0000 0029     		cmp	r1, #0
+ 366 0002 18BF     		it	ne
+ 367 0004 0028     		cmpne	r0, #0
+ 368 0006 4DD0     		beq	.L36
+ 218:Src/dvs_visualization.c ****         return;
+ 369              		.loc 1 218 40 discriminator 1 view .LVU109
+ 370 0008 002A     		cmp	r2, #0
+ 371 000a 4BD0     		beq	.L36
+ 213:Src/dvs_visualization.c ****     uint32_t i;
+ 372              		.loc 1 213 1 view .LVU110
+ 373 000c 30B5     		push	{r4, r5, lr}
+ 374              	.LCFI3:
+ 375              		.cfi_def_cfa_offset 12
+ 376              		.cfi_offset 4, -12
+ 377              		.cfi_offset 5, -8
+ 378              		.cfi_offset 14, -4
+ 222:Src/dvs_visualization.c ****         /* Map sensor coordinates to LCD coordinates */
+ 379              		.loc 1 222 12 view .LVU111
+ 380 000e 4FF0000E 		mov	lr, #0
+ 381 0012 07E0     		b	.L29
+ 382              	.LVL33:
+ 383              	.L34:
+ 238:Src/dvs_visualization.c ****         
+ 384              		.loc 1 238 42 discriminator 2 view .LVU112
+ 385 0014 4FF0FF3C 		mov	ip, #-1
+ 386 0018 33E0     		b	.L31
+ 387              	.LVL34:
+ 388              	.L32:
+ 246:Src/dvs_visualization.c ****         }
+ 389              		.loc 1 246 13 is_stmt 1 view .LVU113
+ 246:Src/dvs_visualization.c ****         }
+ 390              		.loc 1 246 24 is_stmt 0 view .LVU114
+ 391 001a 836A     		ldr	r3, [r0, #40]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 20
+
+
+ 246:Src/dvs_visualization.c ****         }
+ 392              		.loc 1 246 35 view .LVU115
+ 393 001c 0133     		adds	r3, r3, #1
+ 394 001e 8362     		str	r3, [r0, #40]
+ 395              	.LVL35:
+ 396              	.L30:
+ 222:Src/dvs_visualization.c ****         /* Map sensor coordinates to LCD coordinates */
+ 397              		.loc 1 222 35 is_stmt 1 discriminator 2 view .LVU116
+ 398 0020 0EF1010E 		add	lr, lr, #1
+ 399              	.LVL36:
+ 400              	.L29:
+ 222:Src/dvs_visualization.c ****         /* Map sensor coordinates to LCD coordinates */
+ 401              		.loc 1 222 19 discriminator 1 view .LVU117
+ 402 0024 9645     		cmp	lr, r2
+ 403 0026 3CD2     		bcs	.L39
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 404              		.loc 1 224 9 view .LVU118
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 405              		.loc 1 224 25 is_stmt 0 view .LVU119
+ 406 0028 0EEB4E03 		add	r3, lr, lr, lsl #1
+ 407 002c 01EB8304 		add	r4, r1, r3, lsl #2
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 408              		.loc 1 224 28 view .LVU120
+ 409 0030 31F82330 		ldrh	r3, [r1, r3, lsl #2]
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 410              		.loc 1 224 45 view .LVU121
+ 411 0034 458A     		ldrh	r5, [r0, #18]
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 412              		.loc 1 224 31 view .LVU122
+ 413 0036 05FB03F3 		mul	r3, r5, r3
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 414              		.loc 1 224 61 view .LVU123
+ 415 003a C3F30F23 		ubfx	r3, r3, #8, #16
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 416              		.loc 1 224 75 view .LVU124
+ 417 003e C58A     		ldrh	r5, [r0, #22]
+ 224:Src/dvs_visualization.c ****         lcd_y = ((events[i].y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 418              		.loc 1 224 15 view .LVU125
+ 419 0040 2B44     		add	r3, r3, r5
+ 420 0042 9BB2     		uxth	r3, r3
+ 421              	.LVL37:
+ 225:Src/dvs_visualization.c ****         
+ 422              		.loc 1 225 9 is_stmt 1 view .LVU126
+ 225:Src/dvs_visualization.c ****         
+ 423              		.loc 1 225 28 is_stmt 0 view .LVU127
+ 424 0044 B4F802C0 		ldrh	ip, [r4, #2]
+ 225:Src/dvs_visualization.c ****         
+ 425              		.loc 1 225 45 view .LVU128
+ 426 0048 858A     		ldrh	r5, [r0, #20]
+ 225:Src/dvs_visualization.c ****         
+ 427              		.loc 1 225 31 view .LVU129
+ 428 004a 05FB0CFC 		mul	ip, r5, ip
+ 225:Src/dvs_visualization.c ****         
+ 429              		.loc 1 225 61 view .LVU130
+ 430 004e CCF30F2C 		ubfx	ip, ip, #8, #16
+ 225:Src/dvs_visualization.c ****         
+ 431              		.loc 1 225 75 view .LVU131
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 21
+
+
+ 432 0052 058B     		ldrh	r5, [r0, #24]
+ 225:Src/dvs_visualization.c ****         
+ 433              		.loc 1 225 15 view .LVU132
+ 434 0054 AC44     		add	ip, ip, r5
+ 435 0056 1FFA8CFC 		uxth	ip, ip
+ 436              	.LVL38:
+ 228:Src/dvs_visualization.c ****             continue;
+ 437              		.loc 1 228 9 is_stmt 1 view .LVU133
+ 228:Src/dvs_visualization.c ****             continue;
+ 438              		.loc 1 228 12 is_stmt 0 view .LVU134
+ 439 005a BCF5887F 		cmp	ip, #272
+ 440 005e 38BF     		it	cc
+ 441 0060 B3F5F07F 		cmpcc	r3, #480
+ 442 0064 DCD2     		bcs	.L30
+ 232:Src/dvs_visualization.c ****         
+ 443              		.loc 1 232 9 is_stmt 1 view .LVU135
+ 232:Src/dvs_visualization.c ****         
+ 444              		.loc 1 232 27 is_stmt 0 view .LVU136
+ 445 0066 CCEB0C1C 		rsb	ip, ip, ip, lsl #4
+ 446              	.LVL39:
+ 232:Src/dvs_visualization.c ****         
+ 447              		.loc 1 232 39 view .LVU137
+ 448 006a 03EB4C13 		add	r3, r3, ip, lsl #5
+ 449              	.LVL40:
+ 235:Src/dvs_visualization.c ****         
+ 450              		.loc 1 235 9 is_stmt 1 view .LVU138
+ 235:Src/dvs_visualization.c ****         
+ 451              		.loc 1 235 13 is_stmt 0 view .LVU139
+ 452 006e 4568     		ldr	r5, [r0, #4]
+ 453              	.LVL41:
+ 235:Src/dvs_visualization.c ****         
+ 454              		.loc 1 235 57 view .LVU140
+ 455 0070 90F80EC0 		ldrb	ip, [r0, #14]	@ zero_extendqisi2
+ 235:Src/dvs_visualization.c ****         
+ 456              		.loc 1 235 43 view .LVU141
+ 457 0074 05F803C0 		strb	ip, [r5, r3]
+ 458              	.LVL42:
+ 238:Src/dvs_visualization.c ****         
+ 459              		.loc 1 238 9 is_stmt 1 view .LVU142
+ 238:Src/dvs_visualization.c ****         
+ 460              		.loc 1 238 53 is_stmt 0 view .LVU143
+ 461 0078 2579     		ldrb	r5, [r4, #4]	@ zero_extendqisi2
+ 238:Src/dvs_visualization.c ****         
+ 462              		.loc 1 238 42 view .LVU144
+ 463 007a 002D     		cmp	r5, #0
+ 464 007c CAD0     		beq	.L34
+ 238:Src/dvs_visualization.c ****         
+ 465              		.loc 1 238 42 discriminator 1 view .LVU145
+ 466 007e 4FF0010C 		mov	ip, #1
+ 467              	.L31:
+ 238:Src/dvs_visualization.c ****         
+ 468              		.loc 1 238 13 discriminator 4 view .LVU146
+ 469 0082 8568     		ldr	r5, [r0, #8]
+ 238:Src/dvs_visualization.c ****         
+ 470              		.loc 1 238 42 discriminator 4 view .LVU147
+ 471 0084 05F803C0 		strb	ip, [r5, r3]
+ 241:Src/dvs_visualization.c ****         hvis->stats.event_accumulator++;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 22
+
+
+ 472              		.loc 1 241 9 is_stmt 1 view .LVU148
+ 241:Src/dvs_visualization.c ****         hvis->stats.event_accumulator++;
+ 473              		.loc 1 241 20 is_stmt 0 view .LVU149
+ 474 0088 036A     		ldr	r3, [r0, #32]
+ 475              	.LVL43:
+ 241:Src/dvs_visualization.c ****         hvis->stats.event_accumulator++;
+ 476              		.loc 1 241 33 view .LVU150
+ 477 008a 0133     		adds	r3, r3, #1
+ 478 008c 0362     		str	r3, [r0, #32]
+ 242:Src/dvs_visualization.c ****         if (events[i].polarity) {
+ 479              		.loc 1 242 9 is_stmt 1 view .LVU151
+ 242:Src/dvs_visualization.c ****         if (events[i].polarity) {
+ 480              		.loc 1 242 20 is_stmt 0 view .LVU152
+ 481 008e 836B     		ldr	r3, [r0, #56]
+ 242:Src/dvs_visualization.c ****         if (events[i].polarity) {
+ 482              		.loc 1 242 38 view .LVU153
+ 483 0090 0133     		adds	r3, r3, #1
+ 484 0092 8363     		str	r3, [r0, #56]
+ 243:Src/dvs_visualization.c ****             hvis->stats.on_events++;
+ 485              		.loc 1 243 9 is_stmt 1 view .LVU154
+ 243:Src/dvs_visualization.c ****             hvis->stats.on_events++;
+ 486              		.loc 1 243 22 is_stmt 0 view .LVU155
+ 487 0094 2379     		ldrb	r3, [r4, #4]	@ zero_extendqisi2
+ 243:Src/dvs_visualization.c ****             hvis->stats.on_events++;
+ 488              		.loc 1 243 12 view .LVU156
+ 489 0096 002B     		cmp	r3, #0
+ 490 0098 BFD0     		beq	.L32
+ 244:Src/dvs_visualization.c ****         } else {
+ 491              		.loc 1 244 13 is_stmt 1 view .LVU157
+ 244:Src/dvs_visualization.c ****         } else {
+ 492              		.loc 1 244 24 is_stmt 0 view .LVU158
+ 493 009a 436A     		ldr	r3, [r0, #36]
+ 244:Src/dvs_visualization.c ****         } else {
+ 494              		.loc 1 244 34 view .LVU159
+ 495 009c 0133     		adds	r3, r3, #1
+ 496 009e 4362     		str	r3, [r0, #36]
+ 497 00a0 BEE7     		b	.L30
+ 498              	.LVL44:
+ 499              	.L39:
+ 249:Src/dvs_visualization.c **** 
+ 500              		.loc 1 249 1 view .LVU160
+ 501 00a2 30BD     		pop	{r4, r5, pc}
+ 502              	.LVL45:
+ 503              	.L36:
+ 504              	.LCFI4:
+ 505              		.cfi_def_cfa_offset 0
+ 506              		.cfi_restore 4
+ 507              		.cfi_restore 5
+ 508              		.cfi_restore 14
+ 249:Src/dvs_visualization.c **** 
+ 509              		.loc 1 249 1 view .LVU161
+ 510 00a4 7047     		bx	lr
+ 511              		.cfi_endproc
+ 512              	.LFE148:
+ 514              		.section	.text.DVS_Vis_ApplyDecay,"ax",%progbits
+ 515              		.align	1
+ 516              		.global	DVS_Vis_ApplyDecay
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 23
+
+
+ 517              		.syntax unified
+ 518              		.thumb
+ 519              		.thumb_func
+ 521              	DVS_Vis_ApplyDecay:
+ 522              	.LVL46:
+ 523              	.LFB150:
+ 313:Src/dvs_visualization.c ****     uint32_t i;
+ 524              		.loc 1 313 1 is_stmt 1 view -0
+ 525              		.cfi_startproc
+ 526              		@ args = 0, pretend = 0, frame = 0
+ 527              		@ frame_needed = 0, uses_anonymous_args = 0
+ 528              		@ link register save eliminated.
+ 313:Src/dvs_visualization.c ****     uint32_t i;
+ 529              		.loc 1 313 1 is_stmt 0 view .LVU163
+ 530 0000 10B4     		push	{r4}
+ 531              	.LCFI5:
+ 532              		.cfi_def_cfa_offset 4
+ 533              		.cfi_offset 4, -4
+ 314:Src/dvs_visualization.c ****     uint8_t decay = hvis->config.decay_rate;
+ 534              		.loc 1 314 5 is_stmt 1 view .LVU164
+ 315:Src/dvs_visualization.c ****     
+ 535              		.loc 1 315 5 view .LVU165
+ 315:Src/dvs_visualization.c ****     
+ 536              		.loc 1 315 13 is_stmt 0 view .LVU166
+ 537 0002 447B     		ldrb	r4, [r0, #13]	@ zero_extendqisi2
+ 538              	.LVL47:
+ 317:Src/dvs_visualization.c ****         return;
+ 539              		.loc 1 317 5 is_stmt 1 view .LVU167
+ 317:Src/dvs_visualization.c ****         return;
+ 540              		.loc 1 317 29 is_stmt 0 discriminator 1 view .LVU168
+ 541 0004 4368     		ldr	r3, [r0, #4]
+ 317:Src/dvs_visualization.c ****         return;
+ 542              		.loc 1 317 22 discriminator 1 view .LVU169
+ 543 0006 8BB1     		cbz	r3, .L40
+ 317:Src/dvs_visualization.c ****         return;
+ 544              		.loc 1 317 56 discriminator 2 view .LVU170
+ 545 0008 84B1     		cbz	r4, .L40
+ 321:Src/dvs_visualization.c ****         if (hvis->intensity_buffer[i] > decay) {
+ 546              		.loc 1 321 12 view .LVU171
+ 547 000a 0023     		movs	r3, #0
+ 548 000c 04E0     		b	.L42
+ 549              	.LVL48:
+ 550              	.L43:
+ 325:Src/dvs_visualization.c ****             hvis->polarity_buffer[i] = 0;
+ 551              		.loc 1 325 13 is_stmt 1 view .LVU172
+ 325:Src/dvs_visualization.c ****             hvis->polarity_buffer[i] = 0;
+ 552              		.loc 1 325 39 is_stmt 0 view .LVU173
+ 553 000e 0022     		movs	r2, #0
+ 554 0010 CA54     		strb	r2, [r1, r3]
+ 326:Src/dvs_visualization.c ****         }
+ 555              		.loc 1 326 13 is_stmt 1 view .LVU174
+ 326:Src/dvs_visualization.c ****         }
+ 556              		.loc 1 326 17 is_stmt 0 view .LVU175
+ 557 0012 8168     		ldr	r1, [r0, #8]
+ 326:Src/dvs_visualization.c ****         }
+ 558              		.loc 1 326 38 view .LVU176
+ 559 0014 CA54     		strb	r2, [r1, r3]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 24
+
+
+ 560              	.L44:
+ 321:Src/dvs_visualization.c ****         if (hvis->intensity_buffer[i] > decay) {
+ 561              		.loc 1 321 46 is_stmt 1 discriminator 2 view .LVU177
+ 562 0016 0133     		adds	r3, r3, #1
+ 563              	.LVL49:
+ 564              	.L42:
+ 321:Src/dvs_visualization.c ****         if (hvis->intensity_buffer[i] > decay) {
+ 565              		.loc 1 321 19 discriminator 1 view .LVU178
+ 566 0018 B3F5FF3F 		cmp	r3, #130560
+ 567 001c 06D2     		bcs	.L40
+ 322:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] -= decay;
+ 568              		.loc 1 322 9 view .LVU179
+ 322:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] -= decay;
+ 569              		.loc 1 322 17 is_stmt 0 view .LVU180
+ 570 001e 4168     		ldr	r1, [r0, #4]
+ 322:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] -= decay;
+ 571              		.loc 1 322 35 view .LVU181
+ 572 0020 CA5C     		ldrb	r2, [r1, r3]	@ zero_extendqisi2
+ 322:Src/dvs_visualization.c ****             hvis->intensity_buffer[i] -= decay;
+ 573              		.loc 1 322 12 view .LVU182
+ 574 0022 A242     		cmp	r2, r4
+ 575 0024 F3D9     		bls	.L43
+ 323:Src/dvs_visualization.c ****         } else {
+ 576              		.loc 1 323 13 is_stmt 1 view .LVU183
+ 323:Src/dvs_visualization.c ****         } else {
+ 577              		.loc 1 323 39 is_stmt 0 view .LVU184
+ 578 0026 121B     		subs	r2, r2, r4
+ 579 0028 CA54     		strb	r2, [r1, r3]
+ 580 002a F4E7     		b	.L44
+ 581              	.LVL50:
+ 582              	.L40:
+ 329:Src/dvs_visualization.c **** 
+ 583              		.loc 1 329 1 view .LVU185
+ 584 002c 5DF8044B 		ldr	r4, [sp], #4
+ 585              	.LCFI6:
+ 586              		.cfi_restore 4
+ 587              		.cfi_def_cfa_offset 0
+ 588              	.LVL51:
+ 329:Src/dvs_visualization.c **** 
+ 589              		.loc 1 329 1 view .LVU186
+ 590 0030 7047     		bx	lr
+ 591              		.cfi_endproc
+ 592              	.LFE150:
+ 594              		.section	.text.DVS_Vis_GetStats,"ax",%progbits
+ 595              		.align	1
+ 596              		.global	DVS_Vis_GetStats
+ 597              		.syntax unified
+ 598              		.thumb
+ 599              		.thumb_func
+ 601              	DVS_Vis_GetStats:
+ 602              	.LVL52:
+ 603              	.LFB152:
+ 363:Src/dvs_visualization.c ****     if (hvis != NULL && stats != NULL) {
+ 604              		.loc 1 363 1 is_stmt 1 view -0
+ 605              		.cfi_startproc
+ 606              		@ args = 0, pretend = 0, frame = 0
+ 607              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 25
+
+
+ 364:Src/dvs_visualization.c ****         memcpy(stats, &hvis->stats, sizeof(DVS_VisStats_t));
+ 608              		.loc 1 364 5 view .LVU188
+ 364:Src/dvs_visualization.c ****         memcpy(stats, &hvis->stats, sizeof(DVS_VisStats_t));
+ 609              		.loc 1 364 8 is_stmt 0 view .LVU189
+ 610 0000 0028     		cmp	r0, #0
+ 611 0002 18BF     		it	ne
+ 612 0004 0029     		cmpne	r1, #0
+ 613 0006 00D1     		bne	.L53
+ 614 0008 7047     		bx	lr
+ 615              	.L53:
+ 363:Src/dvs_visualization.c ****     if (hvis != NULL && stats != NULL) {
+ 616              		.loc 1 363 1 view .LVU190
+ 617 000a 00B5     		push	{lr}
+ 618              	.LCFI7:
+ 619              		.cfi_def_cfa_offset 4
+ 620              		.cfi_offset 14, -4
+ 365:Src/dvs_visualization.c ****     }
+ 621              		.loc 1 365 9 is_stmt 1 view .LVU191
+ 622 000c D0F81CE0 		ldr	lr, [r0, #28]	@ unaligned
+ 623 0010 D0F820C0 		ldr	ip, [r0, #32]	@ unaligned
+ 624 0014 426A     		ldr	r2, [r0, #36]	@ unaligned
+ 625 0016 836A     		ldr	r3, [r0, #40]	@ unaligned
+ 626 0018 C1F800E0 		str	lr, [r1]	@ unaligned
+ 627 001c C1F804C0 		str	ip, [r1, #4]	@ unaligned
+ 628 0020 8A60     		str	r2, [r1, #8]	@ unaligned
+ 629 0022 CB60     		str	r3, [r1, #12]	@ unaligned
+ 630 0024 D0F82CE0 		ldr	lr, [r0, #44]	@ unaligned
+ 631 0028 D0F830C0 		ldr	ip, [r0, #48]	@ unaligned
+ 632 002c 426B     		ldr	r2, [r0, #52]	@ unaligned
+ 633 002e 836B     		ldr	r3, [r0, #56]	@ unaligned
+ 634 0030 C1F810E0 		str	lr, [r1, #16]	@ unaligned
+ 635 0034 C1F814C0 		str	ip, [r1, #20]	@ unaligned
+ 636 0038 8A61     		str	r2, [r1, #24]	@ unaligned
+ 637 003a CB61     		str	r3, [r1, #28]	@ unaligned
+ 367:Src/dvs_visualization.c **** 
+ 638              		.loc 1 367 1 is_stmt 0 view .LVU192
+ 639 003c 5DF804FB 		ldr	pc, [sp], #4
+ 640              		.cfi_endproc
+ 641              	.LFE152:
+ 643              		.section	.text.DVS_Vis_ResetStats,"ax",%progbits
+ 644              		.align	1
+ 645              		.global	DVS_Vis_ResetStats
+ 646              		.syntax unified
+ 647              		.thumb
+ 648              		.thumb_func
+ 650              	DVS_Vis_ResetStats:
+ 651              	.LVL53:
+ 652              	.LFB153:
+ 373:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 653              		.loc 1 373 1 is_stmt 1 view -0
+ 654              		.cfi_startproc
+ 655              		@ args = 0, pretend = 0, frame = 0
+ 656              		@ frame_needed = 0, uses_anonymous_args = 0
+ 374:Src/dvs_visualization.c ****         return;
+ 657              		.loc 1 374 5 view .LVU194
+ 374:Src/dvs_visualization.c ****         return;
+ 658              		.loc 1 374 8 is_stmt 0 view .LVU195
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 26
+
+
+ 659 0000 50B1     		cbz	r0, .L57
+ 373:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 660              		.loc 1 373 1 view .LVU196
+ 661 0002 10B5     		push	{r4, lr}
+ 662              	.LCFI8:
+ 663              		.cfi_def_cfa_offset 8
+ 664              		.cfi_offset 4, -8
+ 665              		.cfi_offset 14, -4
+ 666 0004 0446     		mov	r4, r0
+ 378:Src/dvs_visualization.c ****     hvis->stats.last_tick = HAL_GetTick();
+ 667              		.loc 1 378 5 is_stmt 1 view .LVU197
+ 668 0006 2022     		movs	r2, #32
+ 669 0008 0021     		movs	r1, #0
+ 670 000a 1C30     		adds	r0, r0, #28
+ 671              	.LVL54:
+ 378:Src/dvs_visualization.c ****     hvis->stats.last_tick = HAL_GetTick();
+ 672              		.loc 1 378 5 is_stmt 0 view .LVU198
+ 673 000c FFF7FEFF 		bl	memset
+ 674              	.LVL55:
+ 379:Src/dvs_visualization.c **** }
+ 675              		.loc 1 379 5 is_stmt 1 view .LVU199
+ 379:Src/dvs_visualization.c **** }
+ 676              		.loc 1 379 29 is_stmt 0 view .LVU200
+ 677 0010 FFF7FEFF 		bl	HAL_GetTick
+ 678              	.LVL56:
+ 379:Src/dvs_visualization.c **** }
+ 679              		.loc 1 379 27 discriminator 1 view .LVU201
+ 680 0014 6063     		str	r0, [r4, #52]
+ 380:Src/dvs_visualization.c **** 
+ 681              		.loc 1 380 1 view .LVU202
+ 682 0016 10BD     		pop	{r4, pc}
+ 683              	.LVL57:
+ 684              	.L57:
+ 685              	.LCFI9:
+ 686              		.cfi_def_cfa_offset 0
+ 687              		.cfi_restore 4
+ 688              		.cfi_restore 14
+ 380:Src/dvs_visualization.c **** 
+ 689              		.loc 1 380 1 view .LVU203
+ 690 0018 7047     		bx	lr
+ 691              		.cfi_endproc
+ 692              	.LFE153:
+ 694              		.section	.text.DVS_Vis_DrawEvent,"ax",%progbits
+ 695              		.align	1
+ 696              		.global	DVS_Vis_DrawEvent
+ 697              		.syntax unified
+ 698              		.thumb
+ 699              		.thumb_func
+ 701              	DVS_Vis_DrawEvent:
+ 702              	.LVL58:
+ 703              	.LFB154:
+ 388:Src/dvs_visualization.c ****     uint16_t lcd_x, lcd_y;
+ 704              		.loc 1 388 1 is_stmt 1 view -0
+ 705              		.cfi_startproc
+ 706              		@ args = 0, pretend = 0, frame = 0
+ 707              		@ frame_needed = 0, uses_anonymous_args = 0
+ 708              		@ link register save eliminated.
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 27
+
+
+ 389:Src/dvs_visualization.c ****     uint32_t pixel_idx;
+ 709              		.loc 1 389 5 view .LVU205
+ 390:Src/dvs_visualization.c ****     
+ 710              		.loc 1 390 5 view .LVU206
+ 392:Src/dvs_visualization.c ****         return;
+ 711              		.loc 1 392 5 view .LVU207
+ 392:Src/dvs_visualization.c ****         return;
+ 712              		.loc 1 392 8 is_stmt 0 view .LVU208
+ 713 0000 8446     		mov	ip, r0
+ 714 0002 30B3     		cbz	r0, .L60
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 715              		.loc 1 397 5 is_stmt 1 view .LVU209
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 716              		.loc 1 397 31 is_stmt 0 view .LVU210
+ 717 0004 408A     		ldrh	r0, [r0, #18]
+ 718              	.LVL59:
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 719              		.loc 1 397 17 view .LVU211
+ 720 0006 00FB01F1 		mul	r1, r0, r1
+ 721              	.LVL60:
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 722              		.loc 1 397 47 view .LVU212
+ 723 000a C1F30F21 		ubfx	r1, r1, #8, #16
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 724              		.loc 1 397 61 view .LVU213
+ 725 000e BCF81600 		ldrh	r0, [ip, #22]
+ 397:Src/dvs_visualization.c ****     lcd_y = ((y * hvis->config.scale_y) >> 8) + hvis->config.offset_y;
+ 726              		.loc 1 397 11 view .LVU214
+ 727 0012 0144     		add	r1, r1, r0
+ 728 0014 89B2     		uxth	r1, r1
+ 729              	.LVL61:
+ 398:Src/dvs_visualization.c ****     
+ 730              		.loc 1 398 5 is_stmt 1 view .LVU215
+ 398:Src/dvs_visualization.c ****     
+ 731              		.loc 1 398 31 is_stmt 0 view .LVU216
+ 732 0016 BCF81400 		ldrh	r0, [ip, #20]
+ 398:Src/dvs_visualization.c ****     
+ 733              		.loc 1 398 17 view .LVU217
+ 734 001a 00FB02F2 		mul	r2, r0, r2
+ 735              	.LVL62:
+ 398:Src/dvs_visualization.c ****     
+ 736              		.loc 1 398 47 view .LVU218
+ 737 001e C2F30F22 		ubfx	r2, r2, #8, #16
+ 398:Src/dvs_visualization.c ****     
+ 738              		.loc 1 398 61 view .LVU219
+ 739 0022 BCF81800 		ldrh	r0, [ip, #24]
+ 398:Src/dvs_visualization.c ****     
+ 740              		.loc 1 398 11 view .LVU220
+ 741 0026 0244     		add	r2, r2, r0
+ 742 0028 92B2     		uxth	r2, r2
+ 743              	.LVL63:
+ 401:Src/dvs_visualization.c ****         return;
+ 744              		.loc 1 401 5 is_stmt 1 view .LVU221
+ 401:Src/dvs_visualization.c ****         return;
+ 745              		.loc 1 401 8 is_stmt 0 view .LVU222
+ 746 002a B2F5887F 		cmp	r2, #272
+ 747 002e 38BF     		it	cc
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 28
+
+
+ 748 0030 B1F5F07F 		cmpcc	r1, #480
+ 749 0034 0DD2     		bcs	.L60
+ 405:Src/dvs_visualization.c ****     
+ 750              		.loc 1 405 5 is_stmt 1 view .LVU223
+ 405:Src/dvs_visualization.c ****     
+ 751              		.loc 1 405 23 is_stmt 0 view .LVU224
+ 752 0036 C2EB0212 		rsb	r2, r2, r2, lsl #4
+ 753              	.LVL64:
+ 405:Src/dvs_visualization.c ****     
+ 754              		.loc 1 405 35 view .LVU225
+ 755 003a 01EB4211 		add	r1, r1, r2, lsl #5
+ 756              	.LVL65:
+ 408:Src/dvs_visualization.c ****     
+ 757              		.loc 1 408 5 is_stmt 1 view .LVU226
+ 408:Src/dvs_visualization.c ****     
+ 758              		.loc 1 408 9 is_stmt 0 view .LVU227
+ 759 003e DCF80420 		ldr	r2, [ip, #4]
+ 408:Src/dvs_visualization.c ****     
+ 760              		.loc 1 408 53 view .LVU228
+ 761 0042 9CF80E00 		ldrb	r0, [ip, #14]	@ zero_extendqisi2
+ 762              	.LVL66:
+ 408:Src/dvs_visualization.c ****     
+ 763              		.loc 1 408 39 view .LVU229
+ 764 0046 5054     		strb	r0, [r2, r1]
+ 765              	.LVL67:
+ 411:Src/dvs_visualization.c **** }
+ 766              		.loc 1 411 5 is_stmt 1 view .LVU230
+ 411:Src/dvs_visualization.c **** }
+ 767              		.loc 1 411 38 is_stmt 0 view .LVU231
+ 768 0048 23B1     		cbz	r3, .L63
+ 411:Src/dvs_visualization.c **** }
+ 769              		.loc 1 411 38 discriminator 1 view .LVU232
+ 770 004a 0122     		movs	r2, #1
+ 771              	.L62:
+ 411:Src/dvs_visualization.c **** }
+ 772              		.loc 1 411 9 discriminator 4 view .LVU233
+ 773 004c DCF80830 		ldr	r3, [ip, #8]
+ 774              	.LVL68:
+ 411:Src/dvs_visualization.c **** }
+ 775              		.loc 1 411 38 discriminator 4 view .LVU234
+ 776 0050 5A54     		strb	r2, [r3, r1]
+ 777              	.LVL69:
+ 778              	.L60:
+ 412:Src/dvs_visualization.c **** 
+ 779              		.loc 1 412 1 view .LVU235
+ 780 0052 7047     		bx	lr
+ 781              	.LVL70:
+ 782              	.L63:
+ 411:Src/dvs_visualization.c **** }
+ 783              		.loc 1 411 38 discriminator 2 view .LVU236
+ 784 0054 4FF0FF32 		mov	r2, #-1
+ 785 0058 F8E7     		b	.L62
+ 786              		.cfi_endproc
+ 787              	.LFE154:
+ 789              		.section	.text.DVS_Vis_FillRect,"ax",%progbits
+ 790              		.align	1
+ 791              		.global	DVS_Vis_FillRect
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 29
+
+
+ 792              		.syntax unified
+ 793              		.thumb
+ 794              		.thumb_func
+ 796              	DVS_Vis_FillRect:
+ 797              	.LVL71:
+ 798              	.LFB155:
+ 421:Src/dvs_visualization.c ****     uint32_t dest_addr;
+ 799              		.loc 1 421 1 is_stmt 1 view -0
+ 800              		.cfi_startproc
+ 801              		@ args = 8, pretend = 0, frame = 0
+ 802              		@ frame_needed = 0, uses_anonymous_args = 0
+ 421:Src/dvs_visualization.c ****     uint32_t dest_addr;
+ 803              		.loc 1 421 1 is_stmt 0 view .LVU238
+ 804 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 805              	.LCFI10:
+ 806              		.cfi_def_cfa_offset 24
+ 807              		.cfi_offset 4, -24
+ 808              		.cfi_offset 5, -20
+ 809              		.cfi_offset 6, -16
+ 810              		.cfi_offset 7, -12
+ 811              		.cfi_offset 8, -8
+ 812              		.cfi_offset 14, -4
+ 813 0004 82B0     		sub	sp, sp, #8
+ 814              	.LCFI11:
+ 815              		.cfi_def_cfa_offset 32
+ 816 0006 BDF82070 		ldrh	r7, [sp, #32]
+ 817 000a BDF82460 		ldrh	r6, [sp, #36]
+ 422:Src/dvs_visualization.c ****     
+ 818              		.loc 1 422 5 is_stmt 1 view .LVU239
+ 424:Src/dvs_visualization.c ****         return;
+ 819              		.loc 1 424 5 view .LVU240
+ 424:Src/dvs_visualization.c ****         return;
+ 820              		.loc 1 424 8 is_stmt 0 view .LVU241
+ 821 000e 68B3     		cbz	r0, .L64
+ 822 0010 1C46     		mov	r4, r3
+ 823 0012 0546     		mov	r5, r0
+ 424:Src/dvs_visualization.c ****         return;
+ 824              		.loc 1 424 29 discriminator 1 view .LVU242
+ 825 0014 0368     		ldr	r3, [r0]
+ 826              	.LVL72:
+ 424:Src/dvs_visualization.c ****         return;
+ 827              		.loc 1 424 22 discriminator 1 view .LVU243
+ 828 0016 4BB3     		cbz	r3, .L64
+ 429:Src/dvs_visualization.c ****         return;
+ 829              		.loc 1 429 5 is_stmt 1 view .LVU244
+ 429:Src/dvs_visualization.c ****         return;
+ 830              		.loc 1 429 8 is_stmt 0 view .LVU245
+ 831 0018 B2F5887F 		cmp	r2, #272
+ 832 001c 38BF     		it	cc
+ 833 001e B1F5F07F 		cmpcc	r1, #480
+ 834 0022 23D2     		bcs	.L64
+ 432:Src/dvs_visualization.c ****         width = LCD_WIDTH - x;
+ 835              		.loc 1 432 5 is_stmt 1 view .LVU246
+ 432:Src/dvs_visualization.c ****         width = LCD_WIDTH - x;
+ 836              		.loc 1 432 11 is_stmt 0 view .LVU247
+ 837 0024 6018     		adds	r0, r4, r1
+ 838              	.LVL73:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 30
+
+
+ 432:Src/dvs_visualization.c ****         width = LCD_WIDTH - x;
+ 839              		.loc 1 432 8 view .LVU248
+ 840 0026 B0F5F07F 		cmp	r0, #480
+ 841 002a 02DD     		ble	.L66
+ 433:Src/dvs_visualization.c ****     }
+ 842              		.loc 1 433 9 is_stmt 1 view .LVU249
+ 433:Src/dvs_visualization.c ****     }
+ 843              		.loc 1 433 15 is_stmt 0 view .LVU250
+ 844 002c C1F5F074 		rsb	r4, r1, #480
+ 845              	.LVL74:
+ 433:Src/dvs_visualization.c ****     }
+ 846              		.loc 1 433 15 view .LVU251
+ 847 0030 A4B2     		uxth	r4, r4
+ 848              	.L66:
+ 849              	.LVL75:
+ 435:Src/dvs_visualization.c ****         height = LCD_HEIGHT - y;
+ 850              		.loc 1 435 5 is_stmt 1 view .LVU252
+ 435:Src/dvs_visualization.c ****         height = LCD_HEIGHT - y;
+ 851              		.loc 1 435 11 is_stmt 0 view .LVU253
+ 852 0032 B818     		adds	r0, r7, r2
+ 435:Src/dvs_visualization.c ****         height = LCD_HEIGHT - y;
+ 853              		.loc 1 435 8 view .LVU254
+ 854 0034 B0F5887F 		cmp	r0, #272
+ 855 0038 02DD     		ble	.L67
+ 436:Src/dvs_visualization.c ****     }
+ 856              		.loc 1 436 9 is_stmt 1 view .LVU255
+ 436:Src/dvs_visualization.c ****     }
+ 857              		.loc 1 436 16 is_stmt 0 view .LVU256
+ 858 003a C2F58877 		rsb	r7, r2, #272
+ 859 003e BFB2     		uxth	r7, r7
+ 860              	.L67:
+ 861              	.LVL76:
+ 439:Src/dvs_visualization.c ****     
+ 862              		.loc 1 439 5 is_stmt 1 view .LVU257
+ 439:Src/dvs_visualization.c ****     
+ 863              		.loc 1 439 54 is_stmt 0 view .LVU258
+ 864 0040 C2EB0210 		rsb	r0, r2, r2, lsl #4
+ 439:Src/dvs_visualization.c ****     
+ 865              		.loc 1 439 66 view .LVU259
+ 866 0044 01EB4010 		add	r0, r1, r0, lsl #5
+ 439:Src/dvs_visualization.c ****     
+ 867              		.loc 1 439 15 view .LVU260
+ 868 0048 03EB4008 		add	r8, r3, r0, lsl #1
+ 869              	.LVL77:
+ 441:Src/dvs_visualization.c ****         /* Use DMA2D for fast fill */
+ 870              		.loc 1 441 5 is_stmt 1 view .LVU261
+ 441:Src/dvs_visualization.c ****         /* Use DMA2D for fast fill */
+ 871              		.loc 1 441 13 is_stmt 0 view .LVU262
+ 872 004c 2B6C     		ldr	r3, [r5, #64]
+ 441:Src/dvs_visualization.c ****         /* Use DMA2D for fast fill */
+ 873              		.loc 1 441 8 view .LVU263
+ 874 004e 9BB3     		cbz	r3, .L71
+ 443:Src/dvs_visualization.c ****         hvis->hdma2d->Init.ColorMode = DMA2D_OUTPUT_RGB565;
+ 875              		.loc 1 443 9 is_stmt 1 view .LVU264
+ 443:Src/dvs_visualization.c ****         hvis->hdma2d->Init.ColorMode = DMA2D_OUTPUT_RGB565;
+ 876              		.loc 1 443 33 is_stmt 0 view .LVU265
+ 877 0050 4FF44032 		mov	r2, #196608
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 31
+
+
+ 878              	.LVL78:
+ 443:Src/dvs_visualization.c ****         hvis->hdma2d->Init.ColorMode = DMA2D_OUTPUT_RGB565;
+ 879              		.loc 1 443 33 view .LVU266
+ 880 0054 5A60     		str	r2, [r3, #4]
+ 444:Src/dvs_visualization.c ****         hvis->hdma2d->Init.OutputOffset = LCD_WIDTH - width;
+ 881              		.loc 1 444 9 is_stmt 1 view .LVU267
+ 444:Src/dvs_visualization.c ****         hvis->hdma2d->Init.OutputOffset = LCD_WIDTH - width;
+ 882              		.loc 1 444 13 is_stmt 0 view .LVU268
+ 883 0056 2B6C     		ldr	r3, [r5, #64]
+ 444:Src/dvs_visualization.c ****         hvis->hdma2d->Init.OutputOffset = LCD_WIDTH - width;
+ 884              		.loc 1 444 38 view .LVU269
+ 885 0058 0222     		movs	r2, #2
+ 886 005a 9A60     		str	r2, [r3, #8]
+ 445:Src/dvs_visualization.c ****         
+ 887              		.loc 1 445 9 is_stmt 1 view .LVU270
+ 445:Src/dvs_visualization.c ****         
+ 888              		.loc 1 445 13 is_stmt 0 view .LVU271
+ 889 005c 2B6C     		ldr	r3, [r5, #64]
+ 445:Src/dvs_visualization.c ****         
+ 890              		.loc 1 445 53 view .LVU272
+ 891 005e C4F5F072 		rsb	r2, r4, #480
+ 445:Src/dvs_visualization.c ****         
+ 892              		.loc 1 445 41 view .LVU273
+ 893 0062 DA60     		str	r2, [r3, #12]
+ 447:Src/dvs_visualization.c ****             HAL_DMA2D_Start(hvis->hdma2d, color, dest_addr, width, height);
+ 894              		.loc 1 447 9 is_stmt 1 view .LVU274
+ 447:Src/dvs_visualization.c ****             HAL_DMA2D_Start(hvis->hdma2d, color, dest_addr, width, height);
+ 895              		.loc 1 447 13 is_stmt 0 view .LVU275
+ 896 0064 286C     		ldr	r0, [r5, #64]
+ 897 0066 FFF7FEFF 		bl	HAL_DMA2D_Init
+ 898              	.LVL79:
+ 447:Src/dvs_visualization.c ****             HAL_DMA2D_Start(hvis->hdma2d, color, dest_addr, width, height);
+ 899              		.loc 1 447 12 discriminator 1 view .LVU276
+ 900 006a 10B1     		cbz	r0, .L74
+ 901              	.LVL80:
+ 902              	.L64:
+ 459:Src/dvs_visualization.c **** 
+ 903              		.loc 1 459 1 view .LVU277
+ 904 006c 02B0     		add	sp, sp, #8
+ 905              	.LCFI12:
+ 906              		.cfi_remember_state
+ 907              		.cfi_def_cfa_offset 24
+ 908              		@ sp needed
+ 909 006e BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 910              	.LVL81:
+ 911              	.L74:
+ 912              	.LCFI13:
+ 913              		.cfi_restore_state
+ 448:Src/dvs_visualization.c ****             HAL_DMA2D_PollForTransfer(hvis->hdma2d, 100);
+ 914              		.loc 1 448 13 is_stmt 1 view .LVU278
+ 915 0072 0097     		str	r7, [sp]
+ 916 0074 2346     		mov	r3, r4
+ 917 0076 4246     		mov	r2, r8
+ 918 0078 3146     		mov	r1, r6
+ 919 007a 286C     		ldr	r0, [r5, #64]
+ 920 007c FFF7FEFF 		bl	HAL_DMA2D_Start
+ 921              	.LVL82:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 32
+
+
+ 449:Src/dvs_visualization.c ****         }
+ 922              		.loc 1 449 13 view .LVU279
+ 923 0080 6421     		movs	r1, #100
+ 924 0082 286C     		ldr	r0, [r5, #64]
+ 925 0084 FFF7FEFF 		bl	HAL_DMA2D_PollForTransfer
+ 926              	.LVL83:
+ 927 0088 F0E7     		b	.L64
+ 928              	.LVL84:
+ 929              	.L69:
+ 930              	.LBB5:
+ 931              	.LBB6:
+ 455:Src/dvs_visualization.c ****             }
+ 932              		.loc 1 455 17 view .LVU280
+ 455:Src/dvs_visualization.c ****             }
+ 933              		.loc 1 455 21 is_stmt 0 view .LVU281
+ 934 008a 2B68     		ldr	r3, [r5]
+ 455:Src/dvs_visualization.c ****             }
+ 935              		.loc 1 455 38 view .LVU282
+ 936 008c 08EB020C 		add	ip, r8, r2
+ 455:Src/dvs_visualization.c ****             }
+ 937              		.loc 1 455 43 view .LVU283
+ 938 0090 CCEB0C1C 		rsb	ip, ip, ip, lsl #4
+ 455:Src/dvs_visualization.c ****             }
+ 939              		.loc 1 455 60 view .LVU284
+ 940 0094 00EB010E 		add	lr, r0, r1
+ 455:Src/dvs_visualization.c ****             }
+ 941              		.loc 1 455 55 view .LVU285
+ 942 0098 0EEB4C1C 		add	ip, lr, ip, lsl #5
+ 455:Src/dvs_visualization.c ****             }
+ 943              		.loc 1 455 66 view .LVU286
+ 944 009c 23F81C60 		strh	r6, [r3, ip, lsl #1]	@ movhi
+ 454:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 945              		.loc 1 454 46 is_stmt 1 discriminator 3 view .LVU287
+ 946 00a0 0130     		adds	r0, r0, #1
+ 947              	.LVL85:
+ 454:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 948              		.loc 1 454 46 is_stmt 0 discriminator 3 view .LVU288
+ 949 00a2 80B2     		uxth	r0, r0
+ 950              	.LVL86:
+ 951              	.L70:
+ 454:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 952              		.loc 1 454 36 is_stmt 1 discriminator 1 view .LVU289
+ 953 00a4 8442     		cmp	r4, r0
+ 954 00a6 F0D8     		bhi	.L69
+ 955              	.LBE6:
+ 453:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 956              		.loc 1 453 43 discriminator 2 view .LVU290
+ 957 00a8 08F10108 		add	r8, r8, #1
+ 958              	.LVL87:
+ 453:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 959              		.loc 1 453 43 is_stmt 0 discriminator 2 view .LVU291
+ 960 00ac 1FFA88F8 		uxth	r8, r8
+ 961              	.LVL88:
+ 962              	.L68:
+ 453:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 963              		.loc 1 453 32 is_stmt 1 discriminator 1 view .LVU292
+ 964 00b0 4745     		cmp	r7, r8
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 33
+
+
+ 965 00b2 DBD9     		bls	.L64
+ 966              	.LBB7:
+ 454:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 967              		.loc 1 454 27 is_stmt 0 view .LVU293
+ 968 00b4 0020     		movs	r0, #0
+ 969 00b6 F5E7     		b	.L70
+ 970              	.LVL89:
+ 971              	.L71:
+ 454:Src/dvs_visualization.c ****                 hvis->framebuffer[(y + j) * LCD_WIDTH + (x + i)] = color;
+ 972              		.loc 1 454 27 view .LVU294
+ 973              	.LBE7:
+ 453:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 974              		.loc 1 453 23 view .LVU295
+ 975 00b8 4FF00008 		mov	r8, #0
+ 976              	.LVL90:
+ 453:Src/dvs_visualization.c ****             for (uint16_t i = 0; i < width; i++) {
+ 977              		.loc 1 453 23 view .LVU296
+ 978 00bc F8E7     		b	.L68
+ 979              	.LBE5:
+ 980              		.cfi_endproc
+ 981              	.LFE155:
+ 983              		.section	.text.DVS_Vis_Clear,"ax",%progbits
+ 984              		.align	1
+ 985              		.global	DVS_Vis_Clear
+ 986              		.syntax unified
+ 987              		.thumb
+ 988              		.thumb_func
+ 990              	DVS_Vis_Clear:
+ 991              	.LVL91:
+ 992              	.LFB151:
+ 335:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 993              		.loc 1 335 1 is_stmt 1 view -0
+ 994              		.cfi_startproc
+ 995              		@ args = 0, pretend = 0, frame = 0
+ 996              		@ frame_needed = 0, uses_anonymous_args = 0
+ 336:Src/dvs_visualization.c ****         return;
+ 997              		.loc 1 336 5 view .LVU298
+ 336:Src/dvs_visualization.c ****         return;
+ 998              		.loc 1 336 8 is_stmt 0 view .LVU299
+ 999 0000 70B3     		cbz	r0, .L84
+ 335:Src/dvs_visualization.c ****     if (hvis == NULL) {
+ 1000              		.loc 1 335 1 view .LVU300
+ 1001 0002 10B5     		push	{r4, lr}
+ 1002              	.LCFI14:
+ 1003              		.cfi_def_cfa_offset 8
+ 1004              		.cfi_offset 4, -8
+ 1005              		.cfi_offset 14, -4
+ 1006 0004 82B0     		sub	sp, sp, #8
+ 1007              	.LCFI15:
+ 1008              		.cfi_def_cfa_offset 16
+ 1009 0006 0446     		mov	r4, r0
+ 341:Src/dvs_visualization.c ****         memset(hvis->intensity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1010              		.loc 1 341 5 is_stmt 1 view .LVU301
+ 341:Src/dvs_visualization.c ****         memset(hvis->intensity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1011              		.loc 1 341 13 is_stmt 0 view .LVU302
+ 1012 0008 4068     		ldr	r0, [r0, #4]
+ 1013              	.LVL92:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 34
+
+
+ 341:Src/dvs_visualization.c ****         memset(hvis->intensity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1014              		.loc 1 341 8 view .LVU303
+ 1015 000a 20B1     		cbz	r0, .L77
+ 342:Src/dvs_visualization.c ****     }
+ 1016              		.loc 1 342 9 is_stmt 1 view .LVU304
+ 1017 000c 4FF4FF32 		mov	r2, #130560
+ 1018 0010 0021     		movs	r1, #0
+ 1019 0012 FFF7FEFF 		bl	memset
+ 1020              	.LVL93:
+ 1021              	.L77:
+ 344:Src/dvs_visualization.c ****         memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1022              		.loc 1 344 5 view .LVU305
+ 344:Src/dvs_visualization.c ****         memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1023              		.loc 1 344 13 is_stmt 0 view .LVU306
+ 1024 0016 A068     		ldr	r0, [r4, #8]
+ 344:Src/dvs_visualization.c ****         memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1025              		.loc 1 344 8 view .LVU307
+ 1026 0018 20B1     		cbz	r0, .L78
+ 345:Src/dvs_visualization.c ****     }
+ 1027              		.loc 1 345 9 is_stmt 1 view .LVU308
+ 1028 001a 4FF4FF32 		mov	r2, #130560
+ 1029 001e 0021     		movs	r1, #0
+ 1030 0020 FFF7FEFF 		bl	memset
+ 1031              	.LVL94:
+ 1032              	.L78:
+ 349:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 1033              		.loc 1 349 5 view .LVU309
+ 349:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 1034              		.loc 1 349 13 is_stmt 0 view .LVU310
+ 1035 0024 236C     		ldr	r3, [r4, #64]
+ 349:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 1036              		.loc 1 349 8 view .LVU311
+ 1037 0026 6BB1     		cbz	r3, .L79
+ 349:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 1038              		.loc 1 349 37 discriminator 1 view .LVU312
+ 1039 0028 2368     		ldr	r3, [r4]
+ 349:Src/dvs_visualization.c ****         DVS_Vis_FillRect(hvis, 0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BACKGROUND);
+ 1040              		.loc 1 349 30 discriminator 1 view .LVU313
+ 1041 002a 5BB1     		cbz	r3, .L79
+ 350:Src/dvs_visualization.c ****     } else if (hvis->framebuffer != NULL) {
+ 1042              		.loc 1 350 9 is_stmt 1 view .LVU314
+ 1043 002c 0021     		movs	r1, #0
+ 1044 002e 0191     		str	r1, [sp, #4]
+ 1045 0030 4FF48873 		mov	r3, #272
+ 1046 0034 0093     		str	r3, [sp]
+ 1047 0036 4FF4F073 		mov	r3, #480
+ 1048 003a 0A46     		mov	r2, r1
+ 1049 003c 2046     		mov	r0, r4
+ 1050 003e FFF7FEFF 		bl	DVS_Vis_FillRect
+ 1051              	.LVL95:
+ 1052 0042 0BE0     		b	.L75
+ 1053              	.L79:
+ 351:Src/dvs_visualization.c ****         /* Manual clear */
+ 1054              		.loc 1 351 12 view .LVU315
+ 351:Src/dvs_visualization.c ****         /* Manual clear */
+ 1055              		.loc 1 351 20 is_stmt 0 view .LVU316
+ 1056 0044 2368     		ldr	r3, [r4]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 35
+
+
+ 351:Src/dvs_visualization.c ****         /* Manual clear */
+ 1057              		.loc 1 351 15 view .LVU317
+ 1058 0046 4BB1     		cbz	r3, .L75
+ 1059              	.LBB8:
+ 353:Src/dvs_visualization.c ****             hvis->framebuffer[i] = COLOR_BACKGROUND;
+ 1060              		.loc 1 353 23 view .LVU318
+ 1061 0048 0023     		movs	r3, #0
+ 1062 004a 04E0     		b	.L80
+ 1063              	.LVL96:
+ 1064              	.L81:
+ 354:Src/dvs_visualization.c ****         }
+ 1065              		.loc 1 354 13 is_stmt 1 view .LVU319
+ 354:Src/dvs_visualization.c ****         }
+ 1066              		.loc 1 354 17 is_stmt 0 view .LVU320
+ 1067 004c 2268     		ldr	r2, [r4]
+ 354:Src/dvs_visualization.c ****         }
+ 1068              		.loc 1 354 34 view .LVU321
+ 1069 004e 0021     		movs	r1, #0
+ 1070 0050 22F81310 		strh	r1, [r2, r3, lsl #1]	@ movhi
+ 353:Src/dvs_visualization.c ****             hvis->framebuffer[i] = COLOR_BACKGROUND;
+ 1071              		.loc 1 353 59 is_stmt 1 discriminator 3 view .LVU322
+ 1072 0054 0133     		adds	r3, r3, #1
+ 1073              	.LVL97:
+ 1074              	.L80:
+ 353:Src/dvs_visualization.c ****             hvis->framebuffer[i] = COLOR_BACKGROUND;
+ 1075              		.loc 1 353 32 discriminator 1 view .LVU323
+ 1076 0056 B3F5FF3F 		cmp	r3, #130560
+ 1077 005a F7D3     		bcc	.L81
+ 1078              	.LVL98:
+ 1079              	.L75:
+ 353:Src/dvs_visualization.c ****             hvis->framebuffer[i] = COLOR_BACKGROUND;
+ 1080              		.loc 1 353 32 is_stmt 0 discriminator 1 view .LVU324
+ 1081              	.LBE8:
+ 357:Src/dvs_visualization.c **** 
+ 1082              		.loc 1 357 1 view .LVU325
+ 1083 005c 02B0     		add	sp, sp, #8
+ 1084              	.LCFI16:
+ 1085              		.cfi_def_cfa_offset 8
+ 1086              		@ sp needed
+ 1087 005e 10BD     		pop	{r4, pc}
+ 1088              	.LVL99:
+ 1089              	.L84:
+ 1090              	.LCFI17:
+ 1091              		.cfi_def_cfa_offset 0
+ 1092              		.cfi_restore 4
+ 1093              		.cfi_restore 14
+ 357:Src/dvs_visualization.c **** 
+ 1094              		.loc 1 357 1 view .LVU326
+ 1095 0060 7047     		bx	lr
+ 1096              		.cfi_endproc
+ 1097              	.LFE151:
+ 1099              		.section	.text.DVS_Vis_Init,"ax",%progbits
+ 1100              		.align	1
+ 1101              		.global	DVS_Vis_Init
+ 1102              		.syntax unified
+ 1103              		.thumb
+ 1104              		.thumb_func
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 36
+
+
+ 1106              	DVS_Vis_Init:
+ 1107              	.LVL100:
+ 1108              	.LFB144:
+ 100:Src/dvs_visualization.c ****     if (hvis == NULL || hltdc == NULL || framebuffer == NULL) {
+ 1109              		.loc 1 100 1 is_stmt 1 view -0
+ 1110              		.cfi_startproc
+ 1111              		@ args = 0, pretend = 0, frame = 0
+ 1112              		@ frame_needed = 0, uses_anonymous_args = 0
+ 101:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1113              		.loc 1 101 5 view .LVU328
+ 101:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1114              		.loc 1 101 8 is_stmt 0 view .LVU329
+ 1115 0000 0029     		cmp	r1, #0
+ 1116 0002 18BF     		it	ne
+ 1117 0004 0028     		cmpne	r0, #0
+ 1118 0006 3DD0     		beq	.L90
+ 100:Src/dvs_visualization.c ****     if (hvis == NULL || hltdc == NULL || framebuffer == NULL) {
+ 1119              		.loc 1 100 1 view .LVU330
+ 1120 0008 70B5     		push	{r4, r5, r6, lr}
+ 1121              	.LCFI18:
+ 1122              		.cfi_def_cfa_offset 16
+ 1123              		.cfi_offset 4, -16
+ 1124              		.cfi_offset 5, -12
+ 1125              		.cfi_offset 6, -8
+ 1126              		.cfi_offset 14, -4
+ 1127 000a 0446     		mov	r4, r0
+ 101:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1128              		.loc 1 101 39 discriminator 1 view .LVU331
+ 1129 000c 002B     		cmp	r3, #0
+ 1130 000e 3BD0     		beq	.L91
+ 106:Src/dvs_visualization.c ****     hvis->hdma2d = hdma2d;
+ 1131              		.loc 1 106 5 is_stmt 1 view .LVU332
+ 106:Src/dvs_visualization.c ****     hvis->hdma2d = hdma2d;
+ 1132              		.loc 1 106 17 is_stmt 0 view .LVU333
+ 1133 0010 C163     		str	r1, [r0, #60]
+ 107:Src/dvs_visualization.c ****     hvis->framebuffer = framebuffer;
+ 1134              		.loc 1 107 5 is_stmt 1 view .LVU334
+ 107:Src/dvs_visualization.c ****     hvis->framebuffer = framebuffer;
+ 1135              		.loc 1 107 18 is_stmt 0 view .LVU335
+ 1136 0012 0264     		str	r2, [r0, #64]
+ 108:Src/dvs_visualization.c ****     hvis->rendering = false;
+ 1137              		.loc 1 108 5 is_stmt 1 view .LVU336
+ 108:Src/dvs_visualization.c ****     hvis->rendering = false;
+ 1138              		.loc 1 108 23 is_stmt 0 view .LVU337
+ 1139 0014 0360     		str	r3, [r0]
+ 109:Src/dvs_visualization.c ****     
+ 1140              		.loc 1 109 5 is_stmt 1 view .LVU338
+ 109:Src/dvs_visualization.c ****     
+ 1141              		.loc 1 109 21 is_stmt 0 view .LVU339
+ 1142 0016 0023     		movs	r3, #0
+ 1143              	.LVL101:
+ 109:Src/dvs_visualization.c ****     
+ 1144              		.loc 1 109 21 view .LVU340
+ 1145 0018 80F84430 		strb	r3, [r0, #68]
+ 112:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ 1146              		.loc 1 112 5 is_stmt 1 view .LVU341
+ 112:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 37
+
+
+ 1147              		.loc 1 112 41 is_stmt 0 view .LVU342
+ 1148 001c 4FF4FF30 		mov	r0, #130560
+ 1149              	.LVL102:
+ 112:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ 1150              		.loc 1 112 41 view .LVU343
+ 1151 0020 FFF7FEFF 		bl	malloc
+ 1152              	.LVL103:
+ 112:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ 1153              		.loc 1 112 41 view .LVU344
+ 1154 0024 0546     		mov	r5, r0
+ 112:Src/dvs_visualization.c ****     if (hvis->intensity_buffer == NULL) {
+ 1155              		.loc 1 112 28 discriminator 1 view .LVU345
+ 1156 0026 6060     		str	r0, [r4, #4]
+ 113:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1157              		.loc 1 113 5 is_stmt 1 view .LVU346
+ 113:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1158              		.loc 1 113 8 is_stmt 0 view .LVU347
+ 1159 0028 80B3     		cbz	r0, .L92
+ 118:Src/dvs_visualization.c ****     if (hvis->polarity_buffer == NULL) {
+ 1160              		.loc 1 118 5 is_stmt 1 view .LVU348
+ 118:Src/dvs_visualization.c ****     if (hvis->polarity_buffer == NULL) {
+ 1161              		.loc 1 118 39 is_stmt 0 view .LVU349
+ 1162 002a 4FF4FF30 		mov	r0, #130560
+ 1163 002e FFF7FEFF 		bl	malloc
+ 1164              	.LVL104:
+ 118:Src/dvs_visualization.c ****     if (hvis->polarity_buffer == NULL) {
+ 1165              		.loc 1 118 27 discriminator 1 view .LVU350
+ 1166 0032 A060     		str	r0, [r4, #8]
+ 119:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 1167              		.loc 1 119 5 is_stmt 1 view .LVU351
+ 119:Src/dvs_visualization.c ****         free(hvis->intensity_buffer);
+ 1168              		.loc 1 119 8 is_stmt 0 view .LVU352
+ 1169 0034 08B3     		cbz	r0, .L97
+ 125:Src/dvs_visualization.c ****     memset(hvis->polarity_buffer, 0, LCD_WIDTH * LCD_HEIGHT);
+ 1170              		.loc 1 125 5 is_stmt 1 view .LVU353
+ 1171 0036 4FF4FF36 		mov	r6, #130560
+ 1172 003a 3246     		mov	r2, r6
+ 1173 003c 0021     		movs	r1, #0
+ 1174 003e 2846     		mov	r0, r5
+ 1175 0040 FFF7FEFF 		bl	memset
+ 1176              	.LVL105:
+ 126:Src/dvs_visualization.c ****     
+ 1177              		.loc 1 126 5 view .LVU354
+ 1178 0044 3246     		mov	r2, r6
+ 1179 0046 0021     		movs	r1, #0
+ 1180 0048 A068     		ldr	r0, [r4, #8]
+ 1181 004a FFF7FEFF 		bl	memset
+ 1182              	.LVL106:
+ 129:Src/dvs_visualization.c ****     hvis->config.decay_rate = DVS_DECAY_RATE;
+ 1183              		.loc 1 129 5 view .LVU355
+ 129:Src/dvs_visualization.c ****     hvis->config.decay_rate = DVS_DECAY_RATE;
+ 1184              		.loc 1 129 23 is_stmt 0 view .LVU356
+ 1185 004e 0123     		movs	r3, #1
+ 1186 0050 2373     		strb	r3, [r4, #12]
+ 130:Src/dvs_visualization.c ****     hvis->config.event_intensity = DVS_EVENT_INTENSITY;
+ 1187              		.loc 1 130 5 is_stmt 1 view .LVU357
+ 130:Src/dvs_visualization.c ****     hvis->config.event_intensity = DVS_EVENT_INTENSITY;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 38
+
+
+ 1188              		.loc 1 130 29 is_stmt 0 view .LVU358
+ 1189 0052 0822     		movs	r2, #8
+ 1190 0054 6273     		strb	r2, [r4, #13]
+ 131:Src/dvs_visualization.c ****     hvis->config.show_stats = true;
+ 1191              		.loc 1 131 5 is_stmt 1 view .LVU359
+ 131:Src/dvs_visualization.c ****     hvis->config.show_stats = true;
+ 1192              		.loc 1 131 34 is_stmt 0 view .LVU360
+ 1193 0056 FF22     		movs	r2, #255
+ 1194 0058 A273     		strb	r2, [r4, #14]
+ 132:Src/dvs_visualization.c ****     hvis->config.auto_scale = true;
+ 1195              		.loc 1 132 5 is_stmt 1 view .LVU361
+ 132:Src/dvs_visualization.c ****     hvis->config.auto_scale = true;
+ 1196              		.loc 1 132 29 is_stmt 0 view .LVU362
+ 1197 005a E373     		strb	r3, [r4, #15]
+ 133:Src/dvs_visualization.c ****     
+ 1198              		.loc 1 133 5 is_stmt 1 view .LVU363
+ 133:Src/dvs_visualization.c ****     
+ 1199              		.loc 1 133 29 is_stmt 0 view .LVU364
+ 1200 005c 2374     		strb	r3, [r4, #16]
+ 136:Src/dvs_visualization.c ****     
+ 1201              		.loc 1 136 5 is_stmt 1 view .LVU365
+ 1202 005e 4FF4A072 		mov	r2, #320
+ 1203 0062 1146     		mov	r1, r2
+ 1204 0064 2046     		mov	r0, r4
+ 1205 0066 FFF7FEFF 		bl	DVS_Vis_ConfigureMapping
+ 1206              	.LVL107:
+ 139:Src/dvs_visualization.c ****     
+ 1207              		.loc 1 139 5 view .LVU366
+ 1208 006a 2046     		mov	r0, r4
+ 1209 006c FFF7FEFF 		bl	DVS_Vis_ResetStats
+ 1210              	.LVL108:
+ 142:Src/dvs_visualization.c ****     
+ 1211              		.loc 1 142 5 view .LVU367
+ 1212 0070 2046     		mov	r0, r4
+ 1213 0072 FFF7FEFF 		bl	DVS_Vis_Clear
+ 1214              	.LVL109:
+ 144:Src/dvs_visualization.c **** }
+ 1215              		.loc 1 144 5 view .LVU368
+ 144:Src/dvs_visualization.c **** }
+ 1216              		.loc 1 144 12 is_stmt 0 view .LVU369
+ 1217 0076 0020     		movs	r0, #0
+ 1218              	.L88:
+ 145:Src/dvs_visualization.c **** 
+ 1219              		.loc 1 145 1 view .LVU370
+ 1220 0078 70BD     		pop	{r4, r5, r6, pc}
+ 1221              	.LVL110:
+ 1222              	.L97:
+ 120:Src/dvs_visualization.c ****         return HAL_ERROR;
+ 1223              		.loc 1 120 9 is_stmt 1 view .LVU371
+ 1224 007a 2846     		mov	r0, r5
+ 1225 007c FFF7FEFF 		bl	free
+ 1226              	.LVL111:
+ 121:Src/dvs_visualization.c ****     }
+ 1227              		.loc 1 121 9 view .LVU372
+ 121:Src/dvs_visualization.c ****     }
+ 1228              		.loc 1 121 16 is_stmt 0 view .LVU373
+ 1229 0080 0120     		movs	r0, #1
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 39
+
+
+ 1230 0082 F9E7     		b	.L88
+ 1231              	.LVL112:
+ 1232              	.L90:
+ 1233              	.LCFI19:
+ 1234              		.cfi_def_cfa_offset 0
+ 1235              		.cfi_restore 4
+ 1236              		.cfi_restore 5
+ 1237              		.cfi_restore 6
+ 1238              		.cfi_restore 14
+ 102:Src/dvs_visualization.c ****     }
+ 1239              		.loc 1 102 16 view .LVU374
+ 1240 0084 0120     		movs	r0, #1
+ 1241              	.LVL113:
+ 145:Src/dvs_visualization.c **** 
+ 1242              		.loc 1 145 1 view .LVU375
+ 1243 0086 7047     		bx	lr
+ 1244              	.LVL114:
+ 1245              	.L91:
+ 1246              	.LCFI20:
+ 1247              		.cfi_def_cfa_offset 16
+ 1248              		.cfi_offset 4, -16
+ 1249              		.cfi_offset 5, -12
+ 1250              		.cfi_offset 6, -8
+ 1251              		.cfi_offset 14, -4
+ 102:Src/dvs_visualization.c ****     }
+ 1252              		.loc 1 102 16 view .LVU376
+ 1253 0088 0120     		movs	r0, #1
+ 1254              	.LVL115:
+ 102:Src/dvs_visualization.c ****     }
+ 1255              		.loc 1 102 16 view .LVU377
+ 1256 008a F5E7     		b	.L88
+ 1257              	.LVL116:
+ 1258              	.L92:
+ 114:Src/dvs_visualization.c ****     }
+ 1259              		.loc 1 114 16 view .LVU378
+ 1260 008c 0120     		movs	r0, #1
+ 1261 008e F3E7     		b	.L88
+ 1262              		.cfi_endproc
+ 1263              	.LFE144:
+ 1265              		.section	.text.DVS_Vis_DrawText,"ax",%progbits
+ 1266              		.align	1
+ 1267              		.global	DVS_Vis_DrawText
+ 1268              		.syntax unified
+ 1269              		.thumb
+ 1270              		.thumb_func
+ 1272              	DVS_Vis_DrawText:
+ 1273              	.LVL117:
+ 1274              	.LFB156:
+ 468:Src/dvs_visualization.c ****     if (hvis == NULL || text == NULL) {
+ 1275              		.loc 1 468 1 is_stmt 1 view -0
+ 1276              		.cfi_startproc
+ 1277              		@ args = 4, pretend = 0, frame = 0
+ 1278              		@ frame_needed = 0, uses_anonymous_args = 0
+ 468:Src/dvs_visualization.c ****     if (hvis == NULL || text == NULL) {
+ 1279              		.loc 1 468 1 is_stmt 0 view .LVU380
+ 1280 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 1281              	.LCFI21:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 40
+
+
+ 1282              		.cfi_def_cfa_offset 24
+ 1283              		.cfi_offset 4, -24
+ 1284              		.cfi_offset 5, -20
+ 1285              		.cfi_offset 6, -16
+ 1286              		.cfi_offset 7, -12
+ 1287              		.cfi_offset 8, -8
+ 1288              		.cfi_offset 14, -4
+ 1289 0004 82B0     		sub	sp, sp, #8
+ 1290              	.LCFI22:
+ 1291              		.cfi_def_cfa_offset 32
+ 1292 0006 0646     		mov	r6, r0
+ 1293 0008 0C46     		mov	r4, r1
+ 1294 000a 1746     		mov	r7, r2
+ 1295 000c 1D46     		mov	r5, r3
+ 1296 000e BDF82080 		ldrh	r8, [sp, #32]
+ 469:Src/dvs_visualization.c ****         return;
+ 1297              		.loc 1 469 5 is_stmt 1 view .LVU381
+ 469:Src/dvs_visualization.c ****         return;
+ 1298              		.loc 1 469 8 is_stmt 0 view .LVU382
+ 1299 0012 002B     		cmp	r3, #0
+ 1300 0014 18BF     		it	ne
+ 1301 0016 0028     		cmpne	r0, #0
+ 1302 0018 0ED0     		beq	.L98
+ 1303              	.LVL118:
+ 1304              	.L100:
+ 473:Src/dvs_visualization.c ****         DrawChar(hvis, x, y, *text, color);
+ 1305              		.loc 1 473 12 is_stmt 1 view .LVU383
+ 1306 001a 2B78     		ldrb	r3, [r5]	@ zero_extendqisi2
+ 1307 001c 63B1     		cbz	r3, .L98
+ 474:Src/dvs_visualization.c ****         x += FONT_WIDTH + 1;
+ 1308              		.loc 1 474 9 view .LVU384
+ 1309 001e CDF80080 		str	r8, [sp]
+ 1310 0022 3A46     		mov	r2, r7
+ 1311 0024 2146     		mov	r1, r4
+ 1312 0026 3046     		mov	r0, r6
+ 1313 0028 FFF7FEFF 		bl	DrawChar
+ 1314              	.LVL119:
+ 475:Src/dvs_visualization.c ****         text++;
+ 1315              		.loc 1 475 9 view .LVU385
+ 475:Src/dvs_visualization.c ****         text++;
+ 1316              		.loc 1 475 11 is_stmt 0 view .LVU386
+ 1317 002c 0634     		adds	r4, r4, #6
+ 1318              	.LVL120:
+ 475:Src/dvs_visualization.c ****         text++;
+ 1319              		.loc 1 475 11 view .LVU387
+ 1320 002e A4B2     		uxth	r4, r4
+ 1321              	.LVL121:
+ 476:Src/dvs_visualization.c ****         
+ 1322              		.loc 1 476 9 is_stmt 1 view .LVU388
+ 476:Src/dvs_visualization.c ****         
+ 1323              		.loc 1 476 13 is_stmt 0 view .LVU389
+ 1324 0030 0135     		adds	r5, r5, #1
+ 1325              	.LVL122:
+ 478:Src/dvs_visualization.c ****             break;
+ 1326              		.loc 1 478 9 is_stmt 1 view .LVU390
+ 478:Src/dvs_visualization.c ****             break;
+ 1327              		.loc 1 478 12 is_stmt 0 view .LVU391
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 41
+
+
+ 1328 0032 B4F5ED7F 		cmp	r4, #474
+ 1329 0036 F0D9     		bls	.L100
+ 1330              	.LVL123:
+ 1331              	.L98:
+ 482:Src/dvs_visualization.c **** 
+ 1332              		.loc 1 482 1 view .LVU392
+ 1333 0038 02B0     		add	sp, sp, #8
+ 1334              	.LCFI23:
+ 1335              		.cfi_def_cfa_offset 24
+ 1336              		@ sp needed
+ 1337 003a BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 482:Src/dvs_visualization.c **** 
+ 1338              		.loc 1 482 1 view .LVU393
+ 1339              		.cfi_endproc
+ 1340              	.LFE156:
+ 1342              		.section	.text.DVS_Vis_UpdateStats,"ax",%progbits
+ 1343              		.align	1
+ 1344              		.global	DVS_Vis_UpdateStats
+ 1345              		.syntax unified
+ 1346              		.thumb
+ 1347              		.thumb_func
+ 1349              	DVS_Vis_UpdateStats:
+ 1350              	.LVL124:
+ 1351              	.LFB157:
+ 488:Src/dvs_visualization.c ****     uint32_t current_tick;
+ 1352              		.loc 1 488 1 is_stmt 1 view -0
+ 1353              		.cfi_startproc
+ 1354              		@ args = 0, pretend = 0, frame = 0
+ 1355              		@ frame_needed = 0, uses_anonymous_args = 0
+ 489:Src/dvs_visualization.c ****     uint32_t elapsed;
+ 1356              		.loc 1 489 5 view .LVU395
+ 490:Src/dvs_visualization.c ****     
+ 1357              		.loc 1 490 5 view .LVU396
+ 492:Src/dvs_visualization.c ****         return;
+ 1358              		.loc 1 492 5 view .LVU397
+ 492:Src/dvs_visualization.c ****         return;
+ 1359              		.loc 1 492 8 is_stmt 0 view .LVU398
+ 1360 0000 D0B1     		cbz	r0, .L106
+ 488:Src/dvs_visualization.c ****     uint32_t current_tick;
+ 1361              		.loc 1 488 1 view .LVU399
+ 1362 0002 10B5     		push	{r4, lr}
+ 1363              	.LCFI24:
+ 1364              		.cfi_def_cfa_offset 8
+ 1365              		.cfi_offset 4, -8
+ 1366              		.cfi_offset 14, -4
+ 1367 0004 0446     		mov	r4, r0
+ 496:Src/dvs_visualization.c ****     elapsed = current_tick - hvis->stats.last_tick;
+ 1368              		.loc 1 496 5 is_stmt 1 view .LVU400
+ 496:Src/dvs_visualization.c ****     elapsed = current_tick - hvis->stats.last_tick;
+ 1369              		.loc 1 496 20 is_stmt 0 view .LVU401
+ 1370 0006 FFF7FEFF 		bl	HAL_GetTick
+ 1371              	.LVL125:
+ 497:Src/dvs_visualization.c ****     
+ 1372              		.loc 1 497 5 is_stmt 1 view .LVU402
+ 497:Src/dvs_visualization.c ****     
+ 1373              		.loc 1 497 41 is_stmt 0 view .LVU403
+ 1374 000a 636B     		ldr	r3, [r4, #52]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 42
+
+
+ 497:Src/dvs_visualization.c ****     
+ 1375              		.loc 1 497 13 view .LVU404
+ 1376 000c C31A     		subs	r3, r0, r3
+ 1377              	.LVL126:
+ 499:Src/dvs_visualization.c ****         /* Update events per second */
+ 1378              		.loc 1 499 5 is_stmt 1 view .LVU405
+ 499:Src/dvs_visualization.c ****         /* Update events per second */
+ 1379              		.loc 1 499 8 is_stmt 0 view .LVU406
+ 1380 000e B3F57A7F 		cmp	r3, #1000
+ 1381 0012 10D3     		bcc	.L103
+ 1382              	.LBB9:
+ 501:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 1383              		.loc 1 501 9 is_stmt 1 view .LVU407
+ 501:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 1384              		.loc 1 501 53 is_stmt 0 view .LVU408
+ 1385 0014 A26B     		ldr	r2, [r4, #56]
+ 501:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 1386              		.loc 1 501 72 view .LVU409
+ 1387 0016 4FF47A71 		mov	r1, #1000
+ 1388 001a 01FB02F2 		mul	r2, r1, r2
+ 501:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 1389              		.loc 1 501 80 view .LVU410
+ 1390 001e B2FBF3F2 		udiv	r2, r2, r3
+ 501:Src/dvs_visualization.c ****         hvis->stats.event_accumulator = 0;
+ 1391              		.loc 1 501 39 view .LVU411
+ 1392 0022 E261     		str	r2, [r4, #28]
+ 502:Src/dvs_visualization.c ****         
+ 1393              		.loc 1 502 9 is_stmt 1 view .LVU412
+ 502:Src/dvs_visualization.c ****         
+ 1394              		.loc 1 502 39 is_stmt 0 view .LVU413
+ 1395 0024 0023     		movs	r3, #0
+ 1396              	.LVL127:
+ 502:Src/dvs_visualization.c ****         
+ 1397              		.loc 1 502 39 view .LVU414
+ 1398 0026 A363     		str	r3, [r4, #56]
+ 505:Src/dvs_visualization.c ****         hvis->stats.fps = hvis->stats.frame_count - last_frame_count;
+ 1399              		.loc 1 505 9 is_stmt 1 view .LVU415
+ 506:Src/dvs_visualization.c ****         last_frame_count = hvis->stats.frame_count;
+ 1400              		.loc 1 506 9 view .LVU416
+ 506:Src/dvs_visualization.c ****         last_frame_count = hvis->stats.frame_count;
+ 1401              		.loc 1 506 38 is_stmt 0 view .LVU417
+ 1402 0028 E16A     		ldr	r1, [r4, #44]
+ 506:Src/dvs_visualization.c ****         last_frame_count = hvis->stats.frame_count;
+ 1403              		.loc 1 506 51 view .LVU418
+ 1404 002a 044A     		ldr	r2, .L109
+ 1405 002c 1368     		ldr	r3, [r2]
+ 1406 002e CB1A     		subs	r3, r1, r3
+ 506:Src/dvs_visualization.c ****         last_frame_count = hvis->stats.frame_count;
+ 1407              		.loc 1 506 25 view .LVU419
+ 1408 0030 2363     		str	r3, [r4, #48]
+ 507:Src/dvs_visualization.c ****         
+ 1409              		.loc 1 507 9 is_stmt 1 view .LVU420
+ 507:Src/dvs_visualization.c ****         
+ 1410              		.loc 1 507 26 is_stmt 0 view .LVU421
+ 1411 0032 1160     		str	r1, [r2]
+ 509:Src/dvs_visualization.c ****     }
+ 1412              		.loc 1 509 9 is_stmt 1 view .LVU422
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 43
+
+
+ 509:Src/dvs_visualization.c ****     }
+ 1413              		.loc 1 509 31 is_stmt 0 view .LVU423
+ 1414 0034 6063     		str	r0, [r4, #52]
+ 1415              	.LVL128:
+ 1416              	.L103:
+ 509:Src/dvs_visualization.c ****     }
+ 1417              		.loc 1 509 31 view .LVU424
+ 1418              	.LBE9:
+ 511:Src/dvs_visualization.c **** 
+ 1419              		.loc 1 511 1 view .LVU425
+ 1420 0036 10BD     		pop	{r4, pc}
+ 1421              	.LVL129:
+ 1422              	.L106:
+ 1423              	.LCFI25:
+ 1424              		.cfi_def_cfa_offset 0
+ 1425              		.cfi_restore 4
+ 1426              		.cfi_restore 14
+ 511:Src/dvs_visualization.c **** 
+ 1427              		.loc 1 511 1 view .LVU426
+ 1428 0038 7047     		bx	lr
+ 1429              	.L110:
+ 1430 003a 00BF     		.align	2
+ 1431              	.L109:
+ 1432 003c 00000000 		.word	last_frame_count.0
+ 1433              		.cfi_endproc
+ 1434              	.LFE157:
+ 1436              		.section	.text.DVS_Vis_IntensityToColor,"ax",%progbits
+ 1437              		.align	1
+ 1438              		.global	DVS_Vis_IntensityToColor
+ 1439              		.syntax unified
+ 1440              		.thumb
+ 1441              		.thumb_func
+ 1443              	DVS_Vis_IntensityToColor:
+ 1444              	.LVL130:
+ 1445              	.LFB158:
+ 519:Src/dvs_visualization.c ****     uint16_t color = COLOR_BACKGROUND;
+ 1446              		.loc 1 519 1 is_stmt 1 view -0
+ 1447              		.cfi_startproc
+ 1448              		@ args = 0, pretend = 0, frame = 0
+ 1449              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1450              		@ link register save eliminated.
+ 520:Src/dvs_visualization.c ****     uint8_t r, g, b;
+ 1451              		.loc 1 520 5 view .LVU428
+ 521:Src/dvs_visualization.c ****     
+ 1452              		.loc 1 521 5 view .LVU429
+ 523:Src/dvs_visualization.c ****         return COLOR_BACKGROUND;
+ 1453              		.loc 1 523 5 view .LVU430
+ 523:Src/dvs_visualization.c ****         return COLOR_BACKGROUND;
+ 1454              		.loc 1 523 8 is_stmt 0 view .LVU431
+ 1455 0000 0029     		cmp	r1, #0
+ 1456 0002 18BF     		it	ne
+ 1457 0004 0028     		cmpne	r0, #0
+ 1458 0006 60D0     		beq	.L122
+ 527:Src/dvs_visualization.c ****         case DVS_VIS_MODE_GRAYSCALE:
+ 1459              		.loc 1 527 5 is_stmt 1 view .LVU432
+ 527:Src/dvs_visualization.c ****         case DVS_VIS_MODE_GRAYSCALE:
+ 1460              		.loc 1 527 25 is_stmt 0 view .LVU433
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 44
+
+
+ 1461 0008 037B     		ldrb	r3, [r0, #12]	@ zero_extendqisi2
+ 527:Src/dvs_visualization.c ****         case DVS_VIS_MODE_GRAYSCALE:
+ 1462              		.loc 1 527 5 view .LVU434
+ 1463 000a 032B     		cmp	r3, #3
+ 1464 000c 5FD8     		bhi	.L123
+ 1465 000e DFE803F0 		tbb	[pc, r3]
+ 1466              	.LVL131:
+ 1467              	.L114:
+ 1468 0012 02       		.byte	(.L117-.L114)/2
+ 1469 0013 0B       		.byte	(.L116-.L114)/2
+ 1470 0014 17       		.byte	(.L115-.L114)/2
+ 1471 0015 21       		.byte	(.L113-.L114)/2
+ 1472              		.p2align 1
+ 1473              	.L117:
+ 530:Src/dvs_visualization.c ****             g = intensity >> 2;  /* 6 bits */
+ 1474              		.loc 1 530 13 is_stmt 1 view .LVU435
+ 531:Src/dvs_visualization.c ****             b = intensity >> 3;  /* 5 bits */
+ 1475              		.loc 1 531 13 view .LVU436
+ 531:Src/dvs_visualization.c ****             b = intensity >> 3;  /* 5 bits */
+ 1476              		.loc 1 531 15 is_stmt 0 view .LVU437
+ 1477 0016 8B08     		lsrs	r3, r1, #2
+ 1478              	.LVL132:
+ 532:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ 1479              		.loc 1 532 13 is_stmt 1 view .LVU438
+ 533:Src/dvs_visualization.c ****             break;
+ 1480              		.loc 1 533 13 view .LVU439
+ 533:Src/dvs_visualization.c ****             break;
+ 1481              		.loc 1 533 31 is_stmt 0 view .LVU440
+ 1482 0018 C908     		lsrs	r1, r1, #3
+ 1483              	.LVL133:
+ 533:Src/dvs_visualization.c ****             break;
+ 1484              		.loc 1 533 31 view .LVU441
+ 1485 001a 5B01     		lsls	r3, r3, #5
+ 1486              	.LVL134:
+ 533:Src/dvs_visualization.c ****             break;
+ 1487              		.loc 1 533 31 view .LVU442
+ 1488 001c 43EAC123 		orr	r3, r3, r1, lsl #11
+ 1489 0020 1BB2     		sxth	r3, r3
+ 533:Src/dvs_visualization.c ****             break;
+ 1490              		.loc 1 533 42 view .LVU443
+ 1491 0022 1943     		orrs	r1, r1, r3
+ 533:Src/dvs_visualization.c ****             break;
+ 1492              		.loc 1 533 19 view .LVU444
+ 1493 0024 88B2     		uxth	r0, r1
+ 1494              	.LVL135:
+ 534:Src/dvs_visualization.c ****             
+ 1495              		.loc 1 534 13 is_stmt 1 view .LVU445
+ 1496 0026 7047     		bx	lr
+ 1497              	.LVL136:
+ 1498              	.L116:
+ 538:Src/dvs_visualization.c ****                 /* ON event - Green */
+ 1499              		.loc 1 538 13 view .LVU446
+ 538:Src/dvs_visualization.c ****                 /* ON event - Green */
+ 1500              		.loc 1 538 16 is_stmt 0 view .LVU447
+ 1501 0028 002A     		cmp	r2, #0
+ 1502 002a 02DD     		ble	.L118
+ 540:Src/dvs_visualization.c ****                 color = g << 5;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 45
+
+
+ 1503              		.loc 1 540 17 is_stmt 1 view .LVU448
+ 540:Src/dvs_visualization.c ****                 color = g << 5;
+ 1504              		.loc 1 540 19 is_stmt 0 view .LVU449
+ 1505 002c 8908     		lsrs	r1, r1, #2
+ 1506              	.LVL137:
+ 541:Src/dvs_visualization.c ****             } else if (polarity < 0) {
+ 1507              		.loc 1 541 17 is_stmt 1 view .LVU450
+ 541:Src/dvs_visualization.c ****             } else if (polarity < 0) {
+ 1508              		.loc 1 541 23 is_stmt 0 view .LVU451
+ 1509 002e 4801     		lsls	r0, r1, #5
+ 1510              	.LVL138:
+ 541:Src/dvs_visualization.c ****             } else if (polarity < 0) {
+ 1511              		.loc 1 541 23 view .LVU452
+ 1512 0030 7047     		bx	lr
+ 1513              	.LVL139:
+ 1514              	.L118:
+ 542:Src/dvs_visualization.c ****                 /* OFF event - Red */
+ 1515              		.loc 1 542 20 is_stmt 1 view .LVU453
+ 542:Src/dvs_visualization.c ****                 /* OFF event - Red */
+ 1516              		.loc 1 542 23 is_stmt 0 view .LVU454
+ 1517 0032 002A     		cmp	r2, #0
+ 1518 0034 01DB     		blt	.L125
+ 520:Src/dvs_visualization.c ****     uint8_t r, g, b;
+ 1519              		.loc 1 520 14 view .LVU455
+ 1520 0036 0020     		movs	r0, #0
+ 1521              	.LVL140:
+ 584:Src/dvs_visualization.c **** 
+ 1522              		.loc 1 584 1 view .LVU456
+ 1523 0038 7047     		bx	lr
+ 1524              	.LVL141:
+ 1525              	.L125:
+ 544:Src/dvs_visualization.c ****                 color = r << 11;
+ 1526              		.loc 1 544 17 is_stmt 1 view .LVU457
+ 544:Src/dvs_visualization.c ****                 color = r << 11;
+ 1527              		.loc 1 544 19 is_stmt 0 view .LVU458
+ 1528 003a C908     		lsrs	r1, r1, #3
+ 1529              	.LVL142:
+ 545:Src/dvs_visualization.c ****             }
+ 1530              		.loc 1 545 17 is_stmt 1 view .LVU459
+ 545:Src/dvs_visualization.c ****             }
+ 1531              		.loc 1 545 23 is_stmt 0 view .LVU460
+ 1532 003c C802     		lsls	r0, r1, #11
+ 1533              	.LVL143:
+ 545:Src/dvs_visualization.c ****             }
+ 1534              		.loc 1 545 23 view .LVU461
+ 1535 003e 7047     		bx	lr
+ 1536              	.LVL144:
+ 1537              	.L115:
+ 552:Src/dvs_visualization.c ****             r = intensity >> 3;
+ 1538              		.loc 1 552 13 is_stmt 1 view .LVU462
+ 553:Src/dvs_visualization.c ****             g = intensity >> 2;
+ 1539              		.loc 1 553 13 view .LVU463
+ 553:Src/dvs_visualization.c ****             g = intensity >> 2;
+ 1540              		.loc 1 553 15 is_stmt 0 view .LVU464
+ 1541 0040 CB08     		lsrs	r3, r1, #3
+ 1542              	.LVL145:
+ 554:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 46
+
+
+ 1543              		.loc 1 554 13 is_stmt 1 view .LVU465
+ 554:Src/dvs_visualization.c ****             color = (r << 11) | (g << 5) | b;
+ 1544              		.loc 1 554 15 is_stmt 0 view .LVU466
+ 1545 0042 8808     		lsrs	r0, r1, #2
+ 1546              	.LVL146:
+ 555:Src/dvs_visualization.c ****             break;
+ 1547              		.loc 1 555 13 is_stmt 1 view .LVU467
+ 555:Src/dvs_visualization.c ****             break;
+ 1548              		.loc 1 555 31 is_stmt 0 view .LVU468
+ 1549 0044 4001     		lsls	r0, r0, #5
+ 1550              	.LVL147:
+ 555:Src/dvs_visualization.c ****             break;
+ 1551              		.loc 1 555 31 view .LVU469
+ 1552 0046 40EAC320 		orr	r0, r0, r3, lsl #11
+ 1553 004a 00B2     		sxth	r0, r0
+ 555:Src/dvs_visualization.c ****             break;
+ 1554              		.loc 1 555 42 view .LVU470
+ 1555 004c 40F01F00 		orr	r0, r0, #31
+ 555:Src/dvs_visualization.c ****             break;
+ 1556              		.loc 1 555 19 view .LVU471
+ 1557 0050 80B2     		uxth	r0, r0
+ 1558              	.LVL148:
+ 556:Src/dvs_visualization.c ****             
+ 1559              		.loc 1 556 13 is_stmt 1 view .LVU472
+ 1560 0052 7047     		bx	lr
+ 1561              	.LVL149:
+ 1562              	.L113:
+ 560:Src/dvs_visualization.c ****                 /* Blue to Green */
+ 1563              		.loc 1 560 13 view .LVU473
+ 560:Src/dvs_visualization.c ****                 /* Blue to Green */
+ 1564              		.loc 1 560 16 is_stmt 0 view .LVU474
+ 1565 0054 5429     		cmp	r1, #84
+ 1566 0056 1AD8     		bhi	.L119
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1567              		.loc 1 562 17 is_stmt 1 view .LVU475
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1568              		.loc 1 562 25 is_stmt 0 view .LVU476
+ 1569 0058 C1F15503 		rsb	r3, r1, #85
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1570              		.loc 1 562 38 view .LVU477
+ 1571 005c C3EB4313 		rsb	r3, r3, r3, lsl #5
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1572              		.loc 1 562 43 view .LVU478
+ 1573 0060 1C4A     		ldr	r2, .L126
+ 1574              	.LVL150:
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1575              		.loc 1 562 43 view .LVU479
+ 1576 0062 82FB03C0 		smull	ip, r0, r2, r3
+ 1577 0066 DB17     		asrs	r3, r3, #31
+ 1578 0068 C3EB6013 		rsb	r3, r3, r0, asr #5
+ 562:Src/dvs_visualization.c ****                 g = intensity * 63 / 85;
+ 1579              		.loc 1 562 19 view .LVU480
+ 1580 006c DBB2     		uxtb	r3, r3
+ 1581              	.LVL151:
+ 563:Src/dvs_visualization.c ****                 r = 0;
+ 1582              		.loc 1 563 17 is_stmt 1 view .LVU481
+ 563:Src/dvs_visualization.c ****                 r = 0;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 47
+
+
+ 1583              		.loc 1 563 31 is_stmt 0 view .LVU482
+ 1584 006e C1EB8111 		rsb	r1, r1, r1, lsl #6
+ 1585              	.LVL152:
+ 563:Src/dvs_visualization.c ****                 r = 0;
+ 1586              		.loc 1 563 36 view .LVU483
+ 1587 0072 82FB0102 		smull	r0, r2, r2, r1
+ 1588 0076 C817     		asrs	r0, r1, #31
+ 1589 0078 C0EB6210 		rsb	r0, r0, r2, asr #5
+ 563:Src/dvs_visualization.c ****                 r = 0;
+ 1590              		.loc 1 563 19 view .LVU484
+ 1591 007c C0B2     		uxtb	r0, r0
+ 1592              	.LVL153:
+ 564:Src/dvs_visualization.c ****             } else if (intensity < 170) {
+ 1593              		.loc 1 564 17 is_stmt 1 view .LVU485
+ 564:Src/dvs_visualization.c ****             } else if (intensity < 170) {
+ 1594              		.loc 1 564 19 is_stmt 0 view .LVU486
+ 1595 007e 0022     		movs	r2, #0
+ 1596              	.LVL154:
+ 1597              	.L120:
+ 576:Src/dvs_visualization.c ****             break;
+ 1598              		.loc 1 576 13 is_stmt 1 view .LVU487
+ 576:Src/dvs_visualization.c ****             break;
+ 1599              		.loc 1 576 31 is_stmt 0 view .LVU488
+ 1600 0080 4001     		lsls	r0, r0, #5
+ 1601              	.LVL155:
+ 576:Src/dvs_visualization.c ****             break;
+ 1602              		.loc 1 576 31 view .LVU489
+ 1603 0082 40EAC220 		orr	r0, r0, r2, lsl #11
+ 1604 0086 00B2     		sxth	r0, r0
+ 576:Src/dvs_visualization.c ****             break;
+ 1605              		.loc 1 576 42 view .LVU490
+ 1606 0088 1843     		orrs	r0, r0, r3
+ 576:Src/dvs_visualization.c ****             break;
+ 1607              		.loc 1 576 19 view .LVU491
+ 1608 008a 80B2     		uxth	r0, r0
+ 1609              	.LVL156:
+ 577:Src/dvs_visualization.c ****             
+ 1610              		.loc 1 577 13 is_stmt 1 view .LVU492
+ 1611 008c 7047     		bx	lr
+ 1612              	.LVL157:
+ 1613              	.L119:
+ 565:Src/dvs_visualization.c ****                 /* Green to Yellow */
+ 1614              		.loc 1 565 20 view .LVU493
+ 565:Src/dvs_visualization.c ****                 /* Green to Yellow */
+ 1615              		.loc 1 565 23 is_stmt 0 view .LVU494
+ 1616 008e A929     		cmp	r1, #169
+ 1617 0090 0DD8     		bhi	.L121
+ 567:Src/dvs_visualization.c ****                 g = 63;
+ 1618              		.loc 1 567 17 is_stmt 1 view .LVU495
+ 1619              	.LVL158:
+ 568:Src/dvs_visualization.c ****                 r = (intensity - 85) * 31 / 85;
+ 1620              		.loc 1 568 17 view .LVU496
+ 569:Src/dvs_visualization.c ****             } else {
+ 1621              		.loc 1 569 17 view .LVU497
+ 569:Src/dvs_visualization.c ****             } else {
+ 1622              		.loc 1 569 32 is_stmt 0 view .LVU498
+ 1623 0092 A1F15503 		sub	r3, r1, #85
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 48
+
+
+ 569:Src/dvs_visualization.c ****             } else {
+ 1624              		.loc 1 569 38 view .LVU499
+ 1625 0096 C3EB4313 		rsb	r3, r3, r3, lsl #5
+ 569:Src/dvs_visualization.c ****             } else {
+ 1626              		.loc 1 569 43 view .LVU500
+ 1627 009a 0E49     		ldr	r1, .L126
+ 1628              	.LVL159:
+ 569:Src/dvs_visualization.c ****             } else {
+ 1629              		.loc 1 569 43 view .LVU501
+ 1630 009c 81FB0321 		smull	r2, r1, r1, r3
+ 1631              	.LVL160:
+ 569:Src/dvs_visualization.c ****             } else {
+ 1632              		.loc 1 569 43 view .LVU502
+ 1633 00a0 DA17     		asrs	r2, r3, #31
+ 1634 00a2 C2EB6112 		rsb	r2, r2, r1, asr #5
+ 569:Src/dvs_visualization.c ****             } else {
+ 1635              		.loc 1 569 19 view .LVU503
+ 1636 00a6 D2B2     		uxtb	r2, r2
+ 1637              	.LVL161:
+ 567:Src/dvs_visualization.c ****                 g = 63;
+ 1638              		.loc 1 567 19 view .LVU504
+ 1639 00a8 0023     		movs	r3, #0
+ 568:Src/dvs_visualization.c ****                 r = (intensity - 85) * 31 / 85;
+ 1640              		.loc 1 568 19 view .LVU505
+ 1641 00aa 3F20     		movs	r0, #63
+ 1642 00ac E8E7     		b	.L120
+ 1643              	.LVL162:
+ 1644              	.L121:
+ 572:Src/dvs_visualization.c ****                 g = (255 - intensity) * 63 / 85;
+ 1645              		.loc 1 572 17 is_stmt 1 view .LVU506
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1646              		.loc 1 573 17 view .LVU507
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1647              		.loc 1 573 26 is_stmt 0 view .LVU508
+ 1648 00ae C1F1FF01 		rsb	r1, r1, #255
+ 1649              	.LVL163:
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1650              		.loc 1 573 39 view .LVU509
+ 1651 00b2 C1EB8111 		rsb	r1, r1, r1, lsl #6
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1652              		.loc 1 573 44 view .LVU510
+ 1653 00b6 074B     		ldr	r3, .L126
+ 1654 00b8 83FB0123 		smull	r2, r3, r3, r1
+ 1655              	.LVL164:
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1656              		.loc 1 573 44 view .LVU511
+ 1657 00bc C817     		asrs	r0, r1, #31
+ 1658 00be C0EB6310 		rsb	r0, r0, r3, asr #5
+ 573:Src/dvs_visualization.c ****                 r = 31;
+ 1659              		.loc 1 573 19 view .LVU512
+ 1660 00c2 C0B2     		uxtb	r0, r0
+ 1661              	.LVL165:
+ 574:Src/dvs_visualization.c ****             }
+ 1662              		.loc 1 574 17 is_stmt 1 view .LVU513
+ 572:Src/dvs_visualization.c ****                 g = (255 - intensity) * 63 / 85;
+ 1663              		.loc 1 572 19 is_stmt 0 view .LVU514
+ 1664 00c4 0023     		movs	r3, #0
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 49
+
+
+ 574:Src/dvs_visualization.c ****             }
+ 1665              		.loc 1 574 19 view .LVU515
+ 1666 00c6 1F22     		movs	r2, #31
+ 1667 00c8 DAE7     		b	.L120
+ 1668              	.LVL166:
+ 1669              	.L122:
+ 524:Src/dvs_visualization.c ****     }
+ 1670              		.loc 1 524 16 view .LVU516
+ 1671 00ca 0020     		movs	r0, #0
+ 1672              	.LVL167:
+ 524:Src/dvs_visualization.c ****     }
+ 1673              		.loc 1 524 16 view .LVU517
+ 1674 00cc 7047     		bx	lr
+ 1675              	.L123:
+ 527:Src/dvs_visualization.c ****         case DVS_VIS_MODE_GRAYSCALE:
+ 1676              		.loc 1 527 5 view .LVU518
+ 1677 00ce 0020     		movs	r0, #0
+ 1678 00d0 7047     		bx	lr
+ 1679              	.L127:
+ 1680 00d2 00BF     		.align	2
+ 1681              	.L126:
+ 1682 00d4 61606060 		.word	1616928865
+ 1683              		.cfi_endproc
+ 1684              	.LFE158:
+ 1686              		.section	.rodata.DVS_Vis_RenderFrame.str1.4,"aMS",%progbits,1
+ 1687              		.align	2
+ 1688              	.LC0:
+ 1689 0000 4550533A 		.ascii	"EPS: %lu\000"
+ 1689      20256C75 
+ 1689      00
+ 1690 0009 000000   		.align	2
+ 1691              	.LC1:
+ 1692 000c 544F543A 		.ascii	"TOT: %lu\000"
+ 1692      20256C75 
+ 1692      00
+ 1693 0015 000000   		.align	2
+ 1694              	.LC2:
+ 1695 0018 4650533A 		.ascii	"FPS: %lu\000"
+ 1695      20256C75 
+ 1695      00
+ 1696 0021 000000   		.align	2
+ 1697              	.LC3:
+ 1698 0024 4F4E3A20 		.ascii	"ON: %lu%%\000"
+ 1698      256C7525 
+ 1698      2500
+ 1699              		.section	.text.DVS_Vis_RenderFrame,"ax",%progbits
+ 1700              		.align	1
+ 1701              		.global	DVS_Vis_RenderFrame
+ 1702              		.syntax unified
+ 1703              		.thumb
+ 1704              		.thumb_func
+ 1706              	DVS_Vis_RenderFrame:
+ 1707              	.LVL168:
+ 1708              	.LFB149:
+ 255:Src/dvs_visualization.c ****     uint32_t i;
+ 1709              		.loc 1 255 1 is_stmt 1 view -0
+ 1710              		.cfi_startproc
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 50
+
+
+ 1711              		@ args = 0, pretend = 0, frame = 64
+ 1712              		@ frame_needed = 0, uses_anonymous_args = 0
+ 256:Src/dvs_visualization.c ****     uint16_t color;
+ 1713              		.loc 1 256 5 view .LVU520
+ 257:Src/dvs_visualization.c ****     uint8_t intensity;
+ 1714              		.loc 1 257 5 view .LVU521
+ 258:Src/dvs_visualization.c ****     int8_t polarity;
+ 1715              		.loc 1 258 5 view .LVU522
+ 259:Src/dvs_visualization.c ****     
+ 1716              		.loc 1 259 5 view .LVU523
+ 261:Src/dvs_visualization.c ****         return;
+ 1717              		.loc 1 261 5 view .LVU524
+ 261:Src/dvs_visualization.c ****         return;
+ 1718              		.loc 1 261 8 is_stmt 0 view .LVU525
+ 1719 0000 0028     		cmp	r0, #0
+ 1720 0002 63D0     		beq	.L135
+ 255:Src/dvs_visualization.c ****     uint32_t i;
+ 1721              		.loc 1 255 1 view .LVU526
+ 1722 0004 70B5     		push	{r4, r5, r6, lr}
+ 1723              	.LCFI26:
+ 1724              		.cfi_def_cfa_offset 16
+ 1725              		.cfi_offset 4, -16
+ 1726              		.cfi_offset 5, -12
+ 1727              		.cfi_offset 6, -8
+ 1728              		.cfi_offset 14, -4
+ 1729 0006 92B0     		sub	sp, sp, #72
+ 1730              	.LCFI27:
+ 1731              		.cfi_def_cfa_offset 88
+ 1732 0008 0546     		mov	r5, r0
+ 261:Src/dvs_visualization.c ****         return;
+ 1733              		.loc 1 261 29 discriminator 1 view .LVU527
+ 1734 000a 0368     		ldr	r3, [r0]
+ 261:Src/dvs_visualization.c ****         return;
+ 1735              		.loc 1 261 22 discriminator 1 view .LVU528
+ 1736 000c D3B1     		cbz	r3, .L128
+ 265:Src/dvs_visualization.c ****     
+ 1737              		.loc 1 265 5 is_stmt 1 view .LVU529
+ 265:Src/dvs_visualization.c ****     
+ 1738              		.loc 1 265 21 is_stmt 0 view .LVU530
+ 1739 000e 0123     		movs	r3, #1
+ 1740 0010 80F84430 		strb	r3, [r0, #68]
+ 268:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 1741              		.loc 1 268 5 is_stmt 1 view .LVU531
+ 1742              	.LVL169:
+ 268:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 1743              		.loc 1 268 12 is_stmt 0 view .LVU532
+ 1744 0014 0024     		movs	r4, #0
+ 268:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 1745              		.loc 1 268 5 view .LVU533
+ 1746 0016 0AE0     		b	.L130
+ 1747              	.LVL170:
+ 1748              	.L131:
+ 269:Src/dvs_visualization.c ****         polarity = hvis->polarity_buffer[i];
+ 1749              		.loc 1 269 9 is_stmt 1 view .LVU534
+ 269:Src/dvs_visualization.c ****         polarity = hvis->polarity_buffer[i];
+ 1750              		.loc 1 269 25 is_stmt 0 view .LVU535
+ 1751 0018 6B68     		ldr	r3, [r5, #4]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 51
+
+
+ 1752              	.LVL171:
+ 270:Src/dvs_visualization.c ****         
+ 1753              		.loc 1 270 9 is_stmt 1 view .LVU536
+ 270:Src/dvs_visualization.c ****         
+ 1754              		.loc 1 270 24 is_stmt 0 view .LVU537
+ 1755 001a AA68     		ldr	r2, [r5, #8]
+ 1756              	.LVL172:
+ 272:Src/dvs_visualization.c ****         hvis->framebuffer[i] = color;
+ 1757              		.loc 1 272 9 is_stmt 1 view .LVU538
+ 272:Src/dvs_visualization.c ****         hvis->framebuffer[i] = color;
+ 1758              		.loc 1 272 17 is_stmt 0 view .LVU539
+ 1759 001c 1257     		ldrsb	r2, [r2, r4]
+ 1760              	.LVL173:
+ 272:Src/dvs_visualization.c ****         hvis->framebuffer[i] = color;
+ 1761              		.loc 1 272 17 view .LVU540
+ 1762 001e 195D     		ldrb	r1, [r3, r4]	@ zero_extendqisi2
+ 1763 0020 2846     		mov	r0, r5
+ 1764 0022 FFF7FEFF 		bl	DVS_Vis_IntensityToColor
+ 1765              	.LVL174:
+ 273:Src/dvs_visualization.c ****     }
+ 1766              		.loc 1 273 9 is_stmt 1 view .LVU541
+ 273:Src/dvs_visualization.c ****     }
+ 1767              		.loc 1 273 13 is_stmt 0 view .LVU542
+ 1768 0026 2B68     		ldr	r3, [r5]
+ 273:Src/dvs_visualization.c ****     }
+ 1769              		.loc 1 273 30 view .LVU543
+ 1770 0028 23F81400 		strh	r0, [r3, r4, lsl #1]	@ movhi
+ 268:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 1771              		.loc 1 268 46 is_stmt 1 discriminator 3 view .LVU544
+ 1772 002c 0134     		adds	r4, r4, #1
+ 1773              	.LVL175:
+ 1774              	.L130:
+ 268:Src/dvs_visualization.c ****         intensity = hvis->intensity_buffer[i];
+ 1775              		.loc 1 268 19 discriminator 1 view .LVU545
+ 1776 002e B4F5FF3F 		cmp	r4, #130560
+ 1777 0032 F1D3     		bcc	.L131
+ 277:Src/dvs_visualization.c ****         char stats_text[64];
+ 1778              		.loc 1 277 5 view .LVU546
+ 277:Src/dvs_visualization.c ****         char stats_text[64];
+ 1779              		.loc 1 277 21 is_stmt 0 view .LVU547
+ 1780 0034 EB7B     		ldrb	r3, [r5, #15]	@ zero_extendqisi2
+ 277:Src/dvs_visualization.c ****         char stats_text[64];
+ 1781              		.loc 1 277 8 view .LVU548
+ 1782 0036 3BB9     		cbnz	r3, .L138
+ 1783              	.LVL176:
+ 1784              	.L132:
+ 305:Src/dvs_visualization.c ****     hvis->stats.frame_count++;
+ 1785              		.loc 1 305 5 is_stmt 1 view .LVU549
+ 305:Src/dvs_visualization.c ****     hvis->stats.frame_count++;
+ 1786              		.loc 1 305 21 is_stmt 0 view .LVU550
+ 1787 0038 0023     		movs	r3, #0
+ 1788 003a 85F84430 		strb	r3, [r5, #68]
+ 306:Src/dvs_visualization.c **** }
+ 1789              		.loc 1 306 5 is_stmt 1 view .LVU551
+ 306:Src/dvs_visualization.c **** }
+ 1790              		.loc 1 306 16 is_stmt 0 view .LVU552
+ 1791 003e EB6A     		ldr	r3, [r5, #44]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 52
+
+
+ 306:Src/dvs_visualization.c **** }
+ 1792              		.loc 1 306 28 view .LVU553
+ 1793 0040 0133     		adds	r3, r3, #1
+ 1794 0042 EB62     		str	r3, [r5, #44]
+ 1795              	.LVL177:
+ 1796              	.L128:
+ 307:Src/dvs_visualization.c **** 
+ 1797              		.loc 1 307 1 view .LVU554
+ 1798 0044 12B0     		add	sp, sp, #72
+ 1799              	.LCFI28:
+ 1800              		.cfi_remember_state
+ 1801              		.cfi_def_cfa_offset 16
+ 1802              		@ sp needed
+ 1803 0046 70BD     		pop	{r4, r5, r6, pc}
+ 1804              	.LVL178:
+ 1805              	.L138:
+ 1806              	.LCFI29:
+ 1807              		.cfi_restore_state
+ 1808              	.LBB10:
+ 278:Src/dvs_visualization.c ****         
+ 1809              		.loc 1 278 9 is_stmt 1 view .LVU555
+ 281:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.events_per_second);
+ 1810              		.loc 1 281 9 view .LVU556
+ 1811 0048 02AC     		add	r4, sp, #8
+ 1812              	.LVL179:
+ 281:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.events_per_second);
+ 1813              		.loc 1 281 9 is_stmt 0 view .LVU557
+ 1814 004a EB69     		ldr	r3, [r5, #28]
+ 1815 004c 204A     		ldr	r2, .L139
+ 1816 004e 4021     		movs	r1, #64
+ 1817 0050 2046     		mov	r0, r4
+ 1818 0052 FFF7FEFF 		bl	snprintf
+ 1819              	.LVL180:
+ 283:Src/dvs_visualization.c ****         
+ 1820              		.loc 1 283 9 is_stmt 1 view .LVU558
+ 1821 0056 4FF6FF76 		movw	r6, #65535
+ 1822 005a 0096     		str	r6, [sp]
+ 1823 005c 2346     		mov	r3, r4
+ 1824 005e 0522     		movs	r2, #5
+ 1825 0060 1146     		mov	r1, r2
+ 1826 0062 2846     		mov	r0, r5
+ 1827 0064 FFF7FEFF 		bl	DVS_Vis_DrawText
+ 1828              	.LVL181:
+ 286:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.total_events);
+ 1829              		.loc 1 286 9 view .LVU559
+ 1830 0068 2B6A     		ldr	r3, [r5, #32]
+ 1831 006a 1A4A     		ldr	r2, .L139+4
+ 1832 006c 4021     		movs	r1, #64
+ 1833 006e 2046     		mov	r0, r4
+ 1834 0070 FFF7FEFF 		bl	snprintf
+ 1835              	.LVL182:
+ 288:Src/dvs_visualization.c ****         
+ 1836              		.loc 1 288 9 view .LVU560
+ 1837 0074 0096     		str	r6, [sp]
+ 1838 0076 2346     		mov	r3, r4
+ 1839 0078 0F22     		movs	r2, #15
+ 1840 007a 0521     		movs	r1, #5
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 53
+
+
+ 1841 007c 2846     		mov	r0, r5
+ 1842 007e FFF7FEFF 		bl	DVS_Vis_DrawText
+ 1843              	.LVL183:
+ 291:Src/dvs_visualization.c ****                  (unsigned long)hvis->stats.fps);
+ 1844              		.loc 1 291 9 view .LVU561
+ 1845 0082 2B6B     		ldr	r3, [r5, #48]
+ 1846 0084 144A     		ldr	r2, .L139+8
+ 1847 0086 4021     		movs	r1, #64
+ 1848 0088 2046     		mov	r0, r4
+ 1849 008a FFF7FEFF 		bl	snprintf
+ 1850              	.LVL184:
+ 293:Src/dvs_visualization.c ****         
+ 1851              		.loc 1 293 9 view .LVU562
+ 1852 008e 0096     		str	r6, [sp]
+ 1853 0090 2346     		mov	r3, r4
+ 1854 0092 1922     		movs	r2, #25
+ 1855 0094 0521     		movs	r1, #5
+ 1856 0096 2846     		mov	r0, r5
+ 1857 0098 FFF7FEFF 		bl	DVS_Vis_DrawText
+ 1858              	.LVL185:
+ 296:Src/dvs_visualization.c ****             uint32_t on_percent = (hvis->stats.on_events * 100) / 
+ 1859              		.loc 1 296 9 view .LVU563
+ 296:Src/dvs_visualization.c ****             uint32_t on_percent = (hvis->stats.on_events * 100) / 
+ 1860              		.loc 1 296 24 is_stmt 0 view .LVU564
+ 1861 009c 2B6A     		ldr	r3, [r5, #32]
+ 296:Src/dvs_visualization.c ****             uint32_t on_percent = (hvis->stats.on_events * 100) / 
+ 1862              		.loc 1 296 12 view .LVU565
+ 1863 009e 002B     		cmp	r3, #0
+ 1864 00a0 CAD0     		beq	.L132
+ 1865              	.LBB11:
+ 297:Src/dvs_visualization.c ****                                   hvis->stats.total_events;
+ 1866              		.loc 1 297 13 is_stmt 1 view .LVU566
+ 297:Src/dvs_visualization.c ****                                   hvis->stats.total_events;
+ 1867              		.loc 1 297 47 is_stmt 0 view .LVU567
+ 1868 00a2 6A6A     		ldr	r2, [r5, #36]
+ 297:Src/dvs_visualization.c ****                                   hvis->stats.total_events;
+ 1869              		.loc 1 297 58 view .LVU568
+ 1870 00a4 6421     		movs	r1, #100
+ 1871 00a6 01FB02F2 		mul	r2, r1, r2
+ 1872              	.LVL186:
+ 299:Src/dvs_visualization.c ****                      (unsigned long)on_percent);
+ 1873              		.loc 1 299 13 is_stmt 1 view .LVU569
+ 1874 00aa B2FBF3F3 		udiv	r3, r2, r3
+ 1875              	.LVL187:
+ 299:Src/dvs_visualization.c ****                      (unsigned long)on_percent);
+ 1876              		.loc 1 299 13 is_stmt 0 view .LVU570
+ 1877 00ae 0B4A     		ldr	r2, .L139+12
+ 1878 00b0 4021     		movs	r1, #64
+ 1879 00b2 2046     		mov	r0, r4
+ 1880 00b4 FFF7FEFF 		bl	snprintf
+ 1881              	.LVL188:
+ 301:Src/dvs_visualization.c ****         }
+ 1882              		.loc 1 301 13 is_stmt 1 view .LVU571
+ 1883 00b8 4FF4FC63 		mov	r3, #2016
+ 1884 00bc 0093     		str	r3, [sp]
+ 1885 00be 2346     		mov	r3, r4
+ 1886 00c0 2322     		movs	r2, #35
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 54
+
+
+ 1887 00c2 0521     		movs	r1, #5
+ 1888 00c4 2846     		mov	r0, r5
+ 1889 00c6 FFF7FEFF 		bl	DVS_Vis_DrawText
+ 1890              	.LVL189:
+ 1891 00ca B5E7     		b	.L132
+ 1892              	.LVL190:
+ 1893              	.L135:
+ 1894              	.LCFI30:
+ 1895              		.cfi_def_cfa_offset 0
+ 1896              		.cfi_restore 4
+ 1897              		.cfi_restore 5
+ 1898              		.cfi_restore 6
+ 1899              		.cfi_restore 14
+ 301:Src/dvs_visualization.c ****         }
+ 1900              		.loc 1 301 13 is_stmt 0 view .LVU572
+ 1901 00cc 7047     		bx	lr
+ 1902              	.L140:
+ 1903 00ce 00BF     		.align	2
+ 1904              	.L139:
+ 1905 00d0 00000000 		.word	.LC0
+ 1906 00d4 0C000000 		.word	.LC1
+ 1907 00d8 18000000 		.word	.LC2
+ 1908 00dc 24000000 		.word	.LC3
+ 1909              	.LBE11:
+ 1910              	.LBE10:
+ 1911              		.cfi_endproc
+ 1912              	.LFE149:
+ 1914              		.section	.bss.last_frame_count.0,"aw",%nobits
+ 1915              		.align	2
+ 1918              	last_frame_count.0:
+ 1919 0000 00000000 		.space	4
+ 1920              		.section	.rodata.font5x7,"a"
+ 1921              		.align	2
+ 1924              	font5x7:
+ 1925 0000 00000000 		.ascii	"\000\000\000\000\000\000\000_\000\000\000\007\000\007"
+ 1925      0000005F 
+ 1925      00000007 
+ 1925      0007
+ 1926 000e 00147F14 		.ascii	"\000\024\177\024\177\024$*\177*\022#\023\010db6IU\""
+ 1926      7F14242A 
+ 1926      7F2A1223 
+ 1926      13086462 
+ 1926      36495522 
+ 1927 0022 50000503 		.ascii	"P\000\005\003\000\000\000\034\"A\000\000A\"\034\000"
+ 1927      0000001C 
+ 1927      22410000 
+ 1927      41221C00 
+ 1928 0032 082A1C2A 		.ascii	"\010*\034*\010\010\010>\010\010\000P0\000\000\010\010"
+ 1928      0808083E 
+ 1928      08080050 
+ 1928      30000008 
+ 1928      08
+ 1929 0043 08080800 		.ascii	"\010\010\010\000``\000\000 \020\010\004\002>QIE>\000"
+ 1929      60600000 
+ 1929      20100804 
+ 1929      023E5149 
+ 1929      453E00
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 55
+
+
+ 1930 0056 427F4000 		.ascii	"B\177@\000BaQIF!AEK1\030\024\022\177\020'EEE9<JII0\001"
+ 1930      42615149 
+ 1930      46214145 
+ 1930      4B311814 
+ 1930      127F1027 
+ 1931 0074 71090503 		.ascii	"q\011\005\0036III6\006II)\036\00066\000\000\000V6\000"
+ 1931      36494949 
+ 1931      36064949 
+ 1931      291E0036 
+ 1931      36000000 
+ 1932 008b 00000814 		.ascii	"\000\000\010\024\"A\024\024\024\024\024A\"\024\010\000"
+ 1932      22411414 
+ 1932      14141441 
+ 1932      22140800 
+ 1933 009b 02015109 		.ascii	"\002\001Q\011\0062IyA>~\021\021\021~\177III6>AAA\"\177"
+ 1933      06324979 
+ 1933      413E7E11 
+ 1933      11117E7F 
+ 1933      49494936 
+ 1934 00b5 4141221C 		.ascii	"AA\"\034\177IIIA\177\011\011\001\001>AAQ2\177\010\010"
+ 1934      7F494949 
+ 1934      417F0909 
+ 1934      01013E41 
+ 1934      4151327F 
+ 1935 00cb 087F0041 		.ascii	"\010\177\000A\177A\000 @A?\001\177\010\024\"A\177@@"
+ 1935      7F410020 
+ 1935      40413F01 
+ 1935      7F081422 
+ 1935      417F4040 
+ 1936 00df 40407F02 		.ascii	"@@\177\002\004\002\177\177\004\010\020\177>AAA>\177"
+ 1936      04027F7F 
+ 1936      0408107F 
+ 1936      3E414141 
+ 1936      3E7F
+ 1937 00f1 09090906 		.ascii	"\011\011\011\006>AQ!^\177\011\031)FFIII1\001\001\177"
+ 1937      3E415121 
+ 1937      5E7F0919 
+ 1937      29464649 
+ 1937      49493101 
+ 1938 0107 01013F40 		.ascii	"\001\001?@@@?\037 @ \037\177 \030 \177c\024\010\024"
+ 1938      40403F1F 
+ 1938      2040201F 
+ 1938      7F201820 
+ 1938      7F631408 
+ 1939 011c 63030478 		.ascii	"c\003\004x\004\003aQIEC"
+ 1939      04036151 
+ 1939      494543
+ 1940              		.text
+ 1941              	.Letext0:
+ 1942              		.file 2 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 1943              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 1944              		.file 4 "Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f746xx.h"
+ 1945              		.file 5 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_def.h"
+ 1946              		.file 6 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dma2d.h"
+ 1947              		.file 7 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_ltdc.h"
+ 1948              		.file 8 "Inc/genx320.h"
+ 1949              		.file 9 "Inc/dvs_visualization.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 56
+
+
+ 1950              		.file 10 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/s
+ 1951              		.file 11 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/s
+ 1952              		.file 12 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/s
+ 1953              		.file 13 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h"
+ 1954              		.file 14 "<built-in>"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s 			page 57
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 dvs_visualization.c
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:21     .text.DrawChar:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:26     .text.DrawChar:00000000 DrawChar
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:153    .text.DrawChar:00000074 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1924   .rodata.font5x7:00000000 font5x7
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:158    .text.DVS_Vis_DeInit:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:164    .text.DVS_Vis_DeInit:00000000 DVS_Vis_DeInit
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:222    .text.DVS_Vis_SetMode:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:228    .text.DVS_Vis_SetMode:00000000 DVS_Vis_SetMode
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:249    .text.DVS_Vis_ConfigureMapping:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:255    .text.DVS_Vis_ConfigureMapping:00000000 DVS_Vis_ConfigureMapping
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:347    .text.DVS_Vis_ProcessEvents:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:353    .text.DVS_Vis_ProcessEvents:00000000 DVS_Vis_ProcessEvents
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:515    .text.DVS_Vis_ApplyDecay:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:521    .text.DVS_Vis_ApplyDecay:00000000 DVS_Vis_ApplyDecay
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:595    .text.DVS_Vis_GetStats:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:601    .text.DVS_Vis_GetStats:00000000 DVS_Vis_GetStats
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:644    .text.DVS_Vis_ResetStats:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:650    .text.DVS_Vis_ResetStats:00000000 DVS_Vis_ResetStats
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:695    .text.DVS_Vis_DrawEvent:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:701    .text.DVS_Vis_DrawEvent:00000000 DVS_Vis_DrawEvent
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:790    .text.DVS_Vis_FillRect:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:796    .text.DVS_Vis_FillRect:00000000 DVS_Vis_FillRect
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:984    .text.DVS_Vis_Clear:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:990    .text.DVS_Vis_Clear:00000000 DVS_Vis_Clear
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1100   .text.DVS_Vis_Init:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1106   .text.DVS_Vis_Init:00000000 DVS_Vis_Init
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1266   .text.DVS_Vis_DrawText:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1272   .text.DVS_Vis_DrawText:00000000 DVS_Vis_DrawText
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1343   .text.DVS_Vis_UpdateStats:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1349   .text.DVS_Vis_UpdateStats:00000000 DVS_Vis_UpdateStats
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1432   .text.DVS_Vis_UpdateStats:0000003c $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1918   .bss.last_frame_count.0:00000000 last_frame_count.0
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1437   .text.DVS_Vis_IntensityToColor:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1443   .text.DVS_Vis_IntensityToColor:00000000 DVS_Vis_IntensityToColor
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1468   .text.DVS_Vis_IntensityToColor:00000012 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1472   .text.DVS_Vis_IntensityToColor:00000016 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1682   .text.DVS_Vis_IntensityToColor:000000d4 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1687   .rodata.DVS_Vis_RenderFrame.str1.4:00000000 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1700   .text.DVS_Vis_RenderFrame:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1706   .text.DVS_Vis_RenderFrame:00000000 DVS_Vis_RenderFrame
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1905   .text.DVS_Vis_RenderFrame:000000d0 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1915   .bss.last_frame_count.0:00000000 $d
+C:\Users\jason\AppData\Local\Temp\ccDf1B9D.s:1921   .rodata.font5x7:00000000 $d
+
+UNDEFINED SYMBOLS
+free
+memset
+HAL_GetTick
+HAL_DMA2D_Init
+HAL_DMA2D_Start
+HAL_DMA2D_PollForTransfer
+malloc
+snprintf

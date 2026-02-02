@@ -1,0 +1,1581 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"lcd_patterns.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/lcd_patterns.c"
+  20              		.section	.text.LCD_Pattern_Clear,"ax",%progbits
+  21              		.align	1
+  22              		.global	LCD_Pattern_Clear
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	LCD_Pattern_Clear:
+  28              	.LVL0:
+  29              	.LFB142:
+   1:Src/lcd_patterns.c **** /**
+   2:Src/lcd_patterns.c ****   ******************************************************************************
+   3:Src/lcd_patterns.c ****   * @file    lcd_patterns.c
+   4:Src/lcd_patterns.c ****   * @brief   LCD Pattern Generation for STM32F746G-DISCO
+   5:Src/lcd_patterns.c ****   ******************************************************************************
+   6:Src/lcd_patterns.c ****   */
+   7:Src/lcd_patterns.c **** 
+   8:Src/lcd_patterns.c **** #include "lcd_patterns.h"
+   9:Src/lcd_patterns.c **** #include <math.h>
+  10:Src/lcd_patterns.c **** 
+  11:Src/lcd_patterns.c **** /* Helper function to set a pixel */
+  12:Src/lcd_patterns.c **** static inline void LCD_SetPixel(uint16_t x, uint16_t y, uint32_t color)
+  13:Src/lcd_patterns.c **** {
+  14:Src/lcd_patterns.c ****     if (x < LCD_WIDTH && y < LCD_HEIGHT)
+  15:Src/lcd_patterns.c ****     {
+  16:Src/lcd_patterns.c ****         ((uint32_t*)LCD_FRAME_BUFFER)[y * LCD_WIDTH + x] = color;
+  17:Src/lcd_patterns.c ****     }
+  18:Src/lcd_patterns.c **** }
+  19:Src/lcd_patterns.c **** 
+  20:Src/lcd_patterns.c **** /* Clear screen with a color */
+  21:Src/lcd_patterns.c **** void LCD_Pattern_Clear(uint32_t color)
+  22:Src/lcd_patterns.c **** {
+  30              		.loc 1 22 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+  23:Src/lcd_patterns.c ****     uint32_t *fb = (uint32_t*)LCD_FRAME_BUFFER;
+  35              		.loc 1 23 5 view .LVU1
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 2
+
+
+  24:Src/lcd_patterns.c ****     for (uint32_t i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++)
+  36              		.loc 1 24 5 view .LVU2
+  37              	.LBB33:
+  38              		.loc 1 24 10 view .LVU3
+  39              		.loc 1 24 19 is_stmt 0 view .LVU4
+  40 0000 0023     		movs	r3, #0
+  41              		.loc 1 24 5 view .LVU5
+  42 0002 04E0     		b	.L2
+  43              	.LVL1:
+  44              	.L3:
+  25:Src/lcd_patterns.c ****     {
+  26:Src/lcd_patterns.c ****         fb[i] = color;
+  45              		.loc 1 26 9 is_stmt 1 view .LVU6
+  46              		.loc 1 26 11 is_stmt 0 view .LVU7
+  47 0004 9A00     		lsls	r2, r3, #2
+  48 0006 02F14042 		add	r2, r2, #-1073741824
+  49              		.loc 1 26 15 view .LVU8
+  50 000a 1060     		str	r0, [r2]
+  24:Src/lcd_patterns.c ****     for (uint32_t i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++)
+  51              		.loc 1 24 55 is_stmt 1 discriminator 3 view .LVU9
+  52 000c 0133     		adds	r3, r3, #1
+  53              	.LVL2:
+  54              	.L2:
+  24:Src/lcd_patterns.c ****     for (uint32_t i = 0; i < LCD_WIDTH * LCD_HEIGHT; i++)
+  55              		.loc 1 24 28 discriminator 1 view .LVU10
+  56 000e B3F5FF3F 		cmp	r3, #130560
+  57 0012 F7D3     		bcc	.L3
+  58              	.LBE33:
+  27:Src/lcd_patterns.c ****     }
+  28:Src/lcd_patterns.c **** }
+  59              		.loc 1 28 1 is_stmt 0 view .LVU11
+  60 0014 7047     		bx	lr
+  61              		.cfi_endproc
+  62              	.LFE142:
+  64              		.section	.text.LCD_Pattern_Rainbow,"ax",%progbits
+  65              		.align	1
+  66              		.global	LCD_Pattern_Rainbow
+  67              		.syntax unified
+  68              		.thumb
+  69              		.thumb_func
+  71              	LCD_Pattern_Rainbow:
+  72              	.LFB143:
+  29:Src/lcd_patterns.c **** 
+  30:Src/lcd_patterns.c **** /* Rainbow gradient */
+  31:Src/lcd_patterns.c **** void LCD_Pattern_Rainbow(void)
+  32:Src/lcd_patterns.c **** {
+  73              		.loc 1 32 1 is_stmt 1 view -0
+  74              		.cfi_startproc
+  75              		@ args = 0, pretend = 0, frame = 0
+  76              		@ frame_needed = 0, uses_anonymous_args = 0
+  33:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+  77              		.loc 1 33 5 view .LVU13
+  78              	.LBB34:
+  79              		.loc 1 33 10 view .LVU14
+  80              	.LVL3:
+  81              		.loc 1 33 19 is_stmt 0 view .LVU15
+  82 0000 0020     		movs	r0, #0
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 3
+
+
+  83              	.LVL4:
+  84              	.L13:
+  85              		.loc 1 33 28 is_stmt 1 discriminator 1 view .LVU16
+  86 0002 B0F5887F 		cmp	r0, #272
+  87 0006 5AD2     		bcs	.L18
+  88              	.LBB35:
+  34:Src/lcd_patterns.c ****     {
+  35:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+  89              		.loc 1 35 23 is_stmt 0 view .LVU17
+  90 0008 0022     		movs	r2, #0
+  91              	.LVL5:
+  92              		.loc 1 35 32 is_stmt 1 discriminator 1 view .LVU18
+  93 000a B2F5F07F 		cmp	r2, #480
+  94 000e 53D2     		bcs	.L19
+  95              	.LBE35:
+  96              	.LBE34:
+  32:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+  97              		.loc 1 32 1 is_stmt 0 view .LVU19
+  98 0010 10B5     		push	{r4, lr}
+  99              	.LCFI0:
+ 100              		.cfi_def_cfa_offset 8
+ 101              		.cfi_offset 4, -8
+ 102              		.cfi_offset 14, -4
+ 103 0012 26E0     		b	.L9
+ 104              	.LVL6:
+ 105              	.L6:
+ 106              	.LBB42:
+ 107              	.LBB40:
+ 108              	.LBB36:
+  36:Src/lcd_patterns.c ****         {
+  37:Src/lcd_patterns.c ****             uint8_t hue = (x * 255) / LCD_WIDTH;
+  38:Src/lcd_patterns.c ****             uint8_t r, g, b;
+  39:Src/lcd_patterns.c ****             
+  40:Src/lcd_patterns.c ****             if (hue < 85)
+  41:Src/lcd_patterns.c ****             {
+  42:Src/lcd_patterns.c ****                 r = hue * 3;
+  43:Src/lcd_patterns.c ****                 g = 255 - hue * 3;
+  44:Src/lcd_patterns.c ****                 b = 0;
+  45:Src/lcd_patterns.c ****             }
+  46:Src/lcd_patterns.c ****             else if (hue < 170)
+ 109              		.loc 1 46 18 is_stmt 1 view .LVU20
+ 110              		.loc 1 46 21 is_stmt 0 view .LVU21
+ 111 0014 A92B     		cmp	r3, #169
+ 112 0016 3BD8     		bhi	.L8
+  47:Src/lcd_patterns.c ****             {
+  48:Src/lcd_patterns.c ****                 hue -= 85;
+ 113              		.loc 1 48 17 is_stmt 1 view .LVU22
+ 114              		.loc 1 48 21 is_stmt 0 view .LVU23
+ 115 0018 553B     		subs	r3, r3, #85
+ 116              	.LVL7:
+ 117              		.loc 1 48 21 view .LVU24
+ 118 001a DBB2     		uxtb	r3, r3
+ 119              	.LVL8:
+  49:Src/lcd_patterns.c ****                 r = 255 - hue * 3;
+ 120              		.loc 1 49 17 is_stmt 1 view .LVU25
+ 121              		.loc 1 49 25 is_stmt 0 view .LVU26
+ 122 001c A3EB8303 		sub	r3, r3, r3, lsl #2
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 4
+
+
+ 123              	.LVL9:
+ 124              		.loc 1 49 25 view .LVU27
+ 125 0020 5FFA83FC 		uxtb	ip, r3
+ 126              	.LVL10:
+ 127              		.loc 1 49 19 view .LVU28
+ 128 0024 0CF1FF33 		add	r3, ip, #-1
+ 129 0028 DBB2     		uxtb	r3, r3
+ 130              	.LVL11:
+  50:Src/lcd_patterns.c ****                 g = 0;
+ 131              		.loc 1 50 17 is_stmt 1 view .LVU29
+  51:Src/lcd_patterns.c ****                 b = hue * 3;
+ 132              		.loc 1 51 17 view .LVU30
+ 133 002a CCF1000C 		rsb	ip, ip, #0
+ 134 002e 5FFA8CFC 		uxtb	ip, ip
+ 135              	.LVL12:
+  50:Src/lcd_patterns.c ****                 g = 0;
+ 136              		.loc 1 50 19 is_stmt 0 view .LVU31
+ 137 0032 4FF0000E 		mov	lr, #0
+ 138              	.LVL13:
+ 139              	.L7:
+  52:Src/lcd_patterns.c ****             }
+  53:Src/lcd_patterns.c ****             else
+  54:Src/lcd_patterns.c ****             {
+  55:Src/lcd_patterns.c ****                 hue -= 170;
+  56:Src/lcd_patterns.c ****                 r = 0;
+  57:Src/lcd_patterns.c ****                 g = hue * 3;
+  58:Src/lcd_patterns.c ****                 b = 255 - hue * 3;
+  59:Src/lcd_patterns.c ****             }
+  60:Src/lcd_patterns.c ****             
+  61:Src/lcd_patterns.c ****             uint32_t color = 0xFF000000 | (r << 16) | (g << 8) | b;
+ 140              		.loc 1 61 13 is_stmt 1 view .LVU32
+ 141              		.loc 1 61 58 is_stmt 0 view .LVU33
+ 142 0036 4FEA0E2E 		lsl	lr, lr, #8
+ 143              	.LVL14:
+ 144              		.loc 1 61 53 view .LVU34
+ 145 003a 4EEA034E 		orr	lr, lr, r3, lsl #16
+ 146              		.loc 1 61 64 view .LVU35
+ 147 003e 4CEA0E03 		orr	r3, ip, lr
+ 148              	.LVL15:
+ 149              		.loc 1 61 22 view .LVU36
+ 150 0042 43F07F43 		orr	r3, r3, #-16777216
+ 151              	.LVL16:
+  62:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 152              		.loc 1 62 13 is_stmt 1 view .LVU37
+ 153              	.LBB37:
+ 154              	.LBI37:
+  12:Src/lcd_patterns.c **** {
+ 155              		.loc 1 12 20 view .LVU38
+ 156              	.LBB38:
+  14:Src/lcd_patterns.c ****     {
+ 157              		.loc 1 14 5 view .LVU39
+  16:Src/lcd_patterns.c ****     }
+ 158              		.loc 1 16 9 view .LVU40
+  16:Src/lcd_patterns.c ****     }
+ 159              		.loc 1 16 41 is_stmt 0 view .LVU41
+ 160 0046 C0EB001C 		rsb	ip, r0, r0, lsl #4
+ 161              	.LVL17:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 5
+
+
+  16:Src/lcd_patterns.c ****     }
+ 162              		.loc 1 16 41 view .LVU42
+ 163 004a 4FEA4C14 		lsl	r4, ip, #5
+  16:Src/lcd_patterns.c ****     }
+ 164              		.loc 1 16 53 view .LVU43
+ 165 004e 2144     		add	r1, r1, r4
+  16:Src/lcd_patterns.c ****     }
+ 166              		.loc 1 16 38 view .LVU44
+ 167 0050 8900     		lsls	r1, r1, #2
+ 168 0052 01F14041 		add	r1, r1, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 169              		.loc 1 16 58 view .LVU45
+ 170 0056 0B60     		str	r3, [r1]
+ 171              	.LVL18:
+  16:Src/lcd_patterns.c ****     }
+ 172              		.loc 1 16 58 view .LVU46
+ 173              	.LBE38:
+ 174              	.LBE37:
+ 175              	.LBE36:
+  35:Src/lcd_patterns.c ****         {
+ 176              		.loc 1 35 46 is_stmt 1 discriminator 2 view .LVU47
+ 177 0058 0132     		adds	r2, r2, #1
+ 178              	.LVL19:
+  35:Src/lcd_patterns.c ****         {
+ 179              		.loc 1 35 46 is_stmt 0 discriminator 2 view .LVU48
+ 180 005a 92B2     		uxth	r2, r2
+ 181              	.LVL20:
+ 182              	.L10:
+  35:Src/lcd_patterns.c ****         {
+ 183              		.loc 1 35 32 is_stmt 1 discriminator 1 view .LVU49
+ 184 005c B2F5F07F 		cmp	r2, #480
+ 185 0060 22D2     		bcs	.L20
+ 186              	.LVL21:
+ 187              	.L9:
+ 188              	.LBB39:
+  37:Src/lcd_patterns.c ****             uint8_t r, g, b;
+ 189              		.loc 1 37 13 view .LVU50
+  37:Src/lcd_patterns.c ****             uint8_t r, g, b;
+ 190              		.loc 1 37 30 is_stmt 0 view .LVU51
+ 191 0062 1146     		mov	r1, r2
+ 192 0064 C2EB0223 		rsb	r3, r2, r2, lsl #8
+  37:Src/lcd_patterns.c ****             uint8_t r, g, b;
+ 193              		.loc 1 37 37 view .LVU52
+ 194 0068 154C     		ldr	r4, .L22
+ 195 006a 84FB034C 		smull	r4, ip, r4, r3
+ 196 006e 9C44     		add	ip, ip, r3
+ 197 0070 DB17     		asrs	r3, r3, #31
+ 198 0072 C3EB2C23 		rsb	r3, r3, ip, asr #8
+  37:Src/lcd_patterns.c ****             uint8_t r, g, b;
+ 199              		.loc 1 37 21 view .LVU53
+ 200 0076 DBB2     		uxtb	r3, r3
+ 201              	.LVL22:
+  38:Src/lcd_patterns.c ****             
+ 202              		.loc 1 38 13 is_stmt 1 view .LVU54
+  40:Src/lcd_patterns.c ****             {
+ 203              		.loc 1 40 13 view .LVU55
+  40:Src/lcd_patterns.c ****             {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 6
+
+
+ 204              		.loc 1 40 16 is_stmt 0 view .LVU56
+ 205 0078 542B     		cmp	r3, #84
+ 206 007a CBD8     		bhi	.L6
+  42:Src/lcd_patterns.c ****                 g = 255 - hue * 3;
+ 207              		.loc 1 42 17 is_stmt 1 view .LVU57
+  42:Src/lcd_patterns.c ****                 g = 255 - hue * 3;
+ 208              		.loc 1 42 19 is_stmt 0 view .LVU58
+ 209 007c 03EB4303 		add	r3, r3, r3, lsl #1
+ 210              	.LVL23:
+  42:Src/lcd_patterns.c ****                 g = 255 - hue * 3;
+ 211              		.loc 1 42 19 view .LVU59
+ 212 0080 DBB2     		uxtb	r3, r3
+ 213              	.LVL24:
+  43:Src/lcd_patterns.c ****                 b = 0;
+ 214              		.loc 1 43 17 is_stmt 1 view .LVU60
+ 215 0082 6FEA030E 		mvn	lr, r3
+ 216 0086 5FFA8EFE 		uxtb	lr, lr
+ 217              	.LVL25:
+  44:Src/lcd_patterns.c ****             }
+ 218              		.loc 1 44 17 view .LVU61
+  44:Src/lcd_patterns.c ****             }
+ 219              		.loc 1 44 19 is_stmt 0 view .LVU62
+ 220 008a 4FF0000C 		mov	ip, #0
+ 221              	.LVL26:
+  44:Src/lcd_patterns.c ****             }
+ 222              		.loc 1 44 19 view .LVU63
+ 223 008e D2E7     		b	.L7
+ 224              	.LVL27:
+ 225              	.L8:
+  55:Src/lcd_patterns.c ****                 r = 0;
+ 226              		.loc 1 55 17 is_stmt 1 view .LVU64
+  55:Src/lcd_patterns.c ****                 r = 0;
+ 227              		.loc 1 55 21 is_stmt 0 view .LVU65
+ 228 0090 5633     		adds	r3, r3, #86
+ 229              	.LVL28:
+  55:Src/lcd_patterns.c ****                 r = 0;
+ 230              		.loc 1 55 21 view .LVU66
+ 231 0092 DBB2     		uxtb	r3, r3
+ 232              	.LVL29:
+  56:Src/lcd_patterns.c ****                 g = hue * 3;
+ 233              		.loc 1 56 17 is_stmt 1 view .LVU67
+  57:Src/lcd_patterns.c ****                 b = 255 - hue * 3;
+ 234              		.loc 1 57 17 view .LVU68
+  57:Src/lcd_patterns.c ****                 b = 255 - hue * 3;
+ 235              		.loc 1 57 19 is_stmt 0 view .LVU69
+ 236 0094 03EB4303 		add	r3, r3, r3, lsl #1
+ 237              	.LVL30:
+  57:Src/lcd_patterns.c ****                 b = 255 - hue * 3;
+ 238              		.loc 1 57 19 view .LVU70
+ 239 0098 5FFA83FE 		uxtb	lr, r3
+ 240              	.LVL31:
+  58:Src/lcd_patterns.c ****             }
+ 241              		.loc 1 58 17 is_stmt 1 view .LVU71
+ 242 009c 6FEA0E03 		mvn	r3, lr
+ 243 00a0 5FFA83FC 		uxtb	ip, r3
+ 244              	.LVL32:
+  56:Src/lcd_patterns.c ****                 g = hue * 3;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 7
+
+
+ 245              		.loc 1 56 19 is_stmt 0 view .LVU72
+ 246 00a4 0023     		movs	r3, #0
+ 247 00a6 C6E7     		b	.L7
+ 248              	.LVL33:
+ 249              	.L20:
+  56:Src/lcd_patterns.c ****                 g = hue * 3;
+ 250              		.loc 1 56 19 view .LVU73
+ 251              	.LBE39:
+ 252              	.LBE40:
+  33:Src/lcd_patterns.c ****     {
+ 253              		.loc 1 33 43 is_stmt 1 discriminator 2 view .LVU74
+ 254 00a8 0130     		adds	r0, r0, #1
+ 255              	.LVL34:
+  33:Src/lcd_patterns.c ****     {
+ 256              		.loc 1 33 43 is_stmt 0 discriminator 2 view .LVU75
+ 257 00aa 80B2     		uxth	r0, r0
+ 258              	.LVL35:
+  33:Src/lcd_patterns.c ****     {
+ 259              		.loc 1 33 28 is_stmt 1 discriminator 1 view .LVU76
+ 260 00ac B0F5887F 		cmp	r0, #272
+ 261 00b0 01D2     		bcs	.L21
+ 262              	.LBB41:
+  35:Src/lcd_patterns.c ****         {
+ 263              		.loc 1 35 23 is_stmt 0 view .LVU77
+ 264 00b2 0022     		movs	r2, #0
+ 265              	.LVL36:
+  35:Src/lcd_patterns.c ****         {
+ 266              		.loc 1 35 23 view .LVU78
+ 267 00b4 D2E7     		b	.L10
+ 268              	.LVL37:
+ 269              	.L21:
+  35:Src/lcd_patterns.c ****         {
+ 270              		.loc 1 35 23 view .LVU79
+ 271              	.LBE41:
+ 272              	.LBE42:
+  63:Src/lcd_patterns.c ****         }
+  64:Src/lcd_patterns.c ****     }
+  65:Src/lcd_patterns.c **** }
+ 273              		.loc 1 65 1 view .LVU80
+ 274 00b6 10BD     		pop	{r4, pc}
+ 275              	.LVL38:
+ 276              	.L19:
+ 277              	.LCFI1:
+ 278              		.cfi_def_cfa_offset 0
+ 279              		.cfi_restore 4
+ 280              		.cfi_restore 14
+ 281              	.LBB43:
+  33:Src/lcd_patterns.c ****     {
+ 282              		.loc 1 33 43 is_stmt 1 discriminator 2 view .LVU81
+ 283 00b8 0130     		adds	r0, r0, #1
+ 284              	.LVL39:
+  33:Src/lcd_patterns.c ****     {
+ 285              		.loc 1 33 43 is_stmt 0 discriminator 2 view .LVU82
+ 286 00ba 80B2     		uxth	r0, r0
+ 287              	.LVL40:
+  33:Src/lcd_patterns.c ****     {
+ 288              		.loc 1 33 43 discriminator 2 view .LVU83
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 8
+
+
+ 289 00bc A1E7     		b	.L13
+ 290              	.LVL41:
+ 291              	.L18:
+  33:Src/lcd_patterns.c ****     {
+ 292              		.loc 1 33 43 discriminator 2 view .LVU84
+ 293 00be 7047     		bx	lr
+ 294              	.L23:
+ 295              		.align	2
+ 296              	.L22:
+ 297 00c0 89888888 		.word	-2004318071
+ 298              	.LBE43:
+ 299              		.cfi_endproc
+ 300              	.LFE143:
+ 302              		.section	.text.LCD_Pattern_Checkerboard,"ax",%progbits
+ 303              		.align	1
+ 304              		.global	LCD_Pattern_Checkerboard
+ 305              		.syntax unified
+ 306              		.thumb
+ 307              		.thumb_func
+ 309              	LCD_Pattern_Checkerboard:
+ 310              	.LVL42:
+ 311              	.LFB144:
+  66:Src/lcd_patterns.c **** 
+  67:Src/lcd_patterns.c **** /* Checkerboard pattern */
+  68:Src/lcd_patterns.c **** void LCD_Pattern_Checkerboard(uint32_t size)
+  69:Src/lcd_patterns.c **** {
+ 312              		.loc 1 69 1 is_stmt 1 view -0
+ 313              		.cfi_startproc
+ 314              		@ args = 0, pretend = 0, frame = 0
+ 315              		@ frame_needed = 0, uses_anonymous_args = 0
+ 316              		@ link register save eliminated.
+  70:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 317              		.loc 1 70 5 view .LVU86
+ 318              	.LBB44:
+ 319              		.loc 1 70 10 view .LVU87
+ 320              		.loc 1 70 19 is_stmt 0 view .LVU88
+ 321 0000 0021     		movs	r1, #0
+ 322              	.LVL43:
+ 323              	.L32:
+ 324              		.loc 1 70 28 is_stmt 1 discriminator 1 view .LVU89
+ 325 0002 B1F5887F 		cmp	r1, #272
+ 326 0006 2CD2     		bcs	.L37
+ 327              	.LBB45:
+  71:Src/lcd_patterns.c ****     {
+  72:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+ 328              		.loc 1 72 23 is_stmt 0 view .LVU90
+ 329 0008 0022     		movs	r2, #0
+ 330              	.LVL44:
+ 331              		.loc 1 72 32 is_stmt 1 discriminator 1 view .LVU91
+ 332 000a B2F5F07F 		cmp	r2, #480
+ 333 000e 25D2     		bcs	.L38
+ 334              	.LBE45:
+ 335              	.LBE44:
+  69:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 336              		.loc 1 69 1 is_stmt 0 view .LVU92
+ 337 0010 10B4     		push	{r4}
+ 338              	.LCFI2:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 9
+
+
+ 339              		.cfi_def_cfa_offset 4
+ 340              		.cfi_offset 4, -4
+ 341 0012 0EE0     		b	.L27
+ 342              	.L29:
+ 343              	.LBB52:
+ 344              	.LBB50:
+ 345              	.LBB46:
+  73:Src/lcd_patterns.c ****         {
+  74:Src/lcd_patterns.c ****             uint32_t color = ((x / size + y / size) & 1) ? 0xFFFFFFFF : 0xFF000000;
+ 346              		.loc 1 74 71 discriminator 2 view .LVU93
+ 347 0014 4FF07F44 		mov	r4, #-16777216
+ 348              	.L26:
+ 349              	.LVL45:
+  75:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 350              		.loc 1 75 13 is_stmt 1 view .LVU94
+ 351              	.LBB47:
+ 352              	.LBI47:
+  12:Src/lcd_patterns.c **** {
+ 353              		.loc 1 12 20 view .LVU95
+ 354              	.LBB48:
+  14:Src/lcd_patterns.c ****     {
+ 355              		.loc 1 14 5 view .LVU96
+  16:Src/lcd_patterns.c ****     }
+ 356              		.loc 1 16 9 view .LVU97
+  16:Src/lcd_patterns.c ****     }
+ 357              		.loc 1 16 41 is_stmt 0 view .LVU98
+ 358 0018 C1EB0113 		rsb	r3, r1, r1, lsl #4
+  16:Src/lcd_patterns.c ****     }
+ 359              		.loc 1 16 53 view .LVU99
+ 360 001c 02EB4313 		add	r3, r2, r3, lsl #5
+  16:Src/lcd_patterns.c ****     }
+ 361              		.loc 1 16 38 view .LVU100
+ 362 0020 9B00     		lsls	r3, r3, #2
+ 363 0022 03F14043 		add	r3, r3, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 364              		.loc 1 16 58 view .LVU101
+ 365 0026 1C60     		str	r4, [r3]
+ 366              	.LVL46:
+  16:Src/lcd_patterns.c ****     }
+ 367              		.loc 1 16 58 view .LVU102
+ 368              	.LBE48:
+ 369              	.LBE47:
+ 370              	.LBE46:
+  72:Src/lcd_patterns.c ****         {
+ 371              		.loc 1 72 46 is_stmt 1 discriminator 2 view .LVU103
+ 372 0028 0132     		adds	r2, r2, #1
+ 373              	.LVL47:
+  72:Src/lcd_patterns.c ****         {
+ 374              		.loc 1 72 46 is_stmt 0 discriminator 2 view .LVU104
+ 375 002a 92B2     		uxth	r2, r2
+ 376              	.LVL48:
+ 377              	.L28:
+  72:Src/lcd_patterns.c ****         {
+ 378              		.loc 1 72 32 is_stmt 1 discriminator 1 view .LVU105
+ 379 002c B2F5F07F 		cmp	r2, #480
+ 380 0030 0AD2     		bcs	.L39
+ 381              	.LVL49:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 10
+
+
+ 382              	.L27:
+ 383              	.LBB49:
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 384              		.loc 1 74 13 view .LVU106
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 385              		.loc 1 74 34 is_stmt 0 view .LVU107
+ 386 0032 B2FBF0F3 		udiv	r3, r2, r0
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 387              		.loc 1 74 45 view .LVU108
+ 388 0036 B1FBF0F4 		udiv	r4, r1, r0
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 389              		.loc 1 74 41 view .LVU109
+ 390 003a 2344     		add	r3, r3, r4
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 391              		.loc 1 74 71 view .LVU110
+ 392 003c 13F0010F 		tst	r3, #1
+ 393 0040 E8D0     		beq	.L29
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 394              		.loc 1 74 71 discriminator 1 view .LVU111
+ 395 0042 4FF0FF34 		mov	r4, #-1
+ 396 0046 E7E7     		b	.L26
+ 397              	.LVL50:
+ 398              	.L39:
+  74:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 399              		.loc 1 74 71 discriminator 1 view .LVU112
+ 400              	.LBE49:
+ 401              	.LBE50:
+  70:Src/lcd_patterns.c ****     {
+ 402              		.loc 1 70 43 is_stmt 1 discriminator 2 view .LVU113
+ 403 0048 0131     		adds	r1, r1, #1
+ 404              	.LVL51:
+  70:Src/lcd_patterns.c ****     {
+ 405              		.loc 1 70 43 is_stmt 0 discriminator 2 view .LVU114
+ 406 004a 89B2     		uxth	r1, r1
+ 407              	.LVL52:
+  70:Src/lcd_patterns.c ****     {
+ 408              		.loc 1 70 28 is_stmt 1 discriminator 1 view .LVU115
+ 409 004c B1F5887F 		cmp	r1, #272
+ 410 0050 01D2     		bcs	.L40
+ 411              	.LBB51:
+  72:Src/lcd_patterns.c ****         {
+ 412              		.loc 1 72 23 is_stmt 0 view .LVU116
+ 413 0052 0022     		movs	r2, #0
+ 414              	.LVL53:
+  72:Src/lcd_patterns.c ****         {
+ 415              		.loc 1 72 23 view .LVU117
+ 416 0054 EAE7     		b	.L28
+ 417              	.LVL54:
+ 418              	.L40:
+  72:Src/lcd_patterns.c ****         {
+ 419              		.loc 1 72 23 view .LVU118
+ 420              	.LBE51:
+ 421              	.LBE52:
+  76:Src/lcd_patterns.c ****         }
+  77:Src/lcd_patterns.c ****     }
+  78:Src/lcd_patterns.c **** }
+ 422              		.loc 1 78 1 view .LVU119
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 11
+
+
+ 423 0056 5DF8044B 		ldr	r4, [sp], #4
+ 424              	.LCFI3:
+ 425              		.cfi_restore 4
+ 426              		.cfi_def_cfa_offset 0
+ 427              	.LVL55:
+ 428              		.loc 1 78 1 view .LVU120
+ 429 005a 7047     		bx	lr
+ 430              	.LVL56:
+ 431              	.L38:
+ 432              	.LBB53:
+  70:Src/lcd_patterns.c ****     {
+ 433              		.loc 1 70 43 is_stmt 1 discriminator 2 view .LVU121
+ 434 005c 0131     		adds	r1, r1, #1
+ 435              	.LVL57:
+  70:Src/lcd_patterns.c ****     {
+ 436              		.loc 1 70 43 is_stmt 0 discriminator 2 view .LVU122
+ 437 005e 89B2     		uxth	r1, r1
+ 438              	.LVL58:
+  70:Src/lcd_patterns.c ****     {
+ 439              		.loc 1 70 43 discriminator 2 view .LVU123
+ 440 0060 CFE7     		b	.L32
+ 441              	.LVL59:
+ 442              	.L37:
+  70:Src/lcd_patterns.c ****     {
+ 443              		.loc 1 70 43 discriminator 2 view .LVU124
+ 444 0062 7047     		bx	lr
+ 445              	.LBE53:
+ 446              		.cfi_endproc
+ 447              	.LFE144:
+ 449              		.section	.text.LCD_Pattern_Gradient,"ax",%progbits
+ 450              		.align	1
+ 451              		.global	LCD_Pattern_Gradient
+ 452              		.syntax unified
+ 453              		.thumb
+ 454              		.thumb_func
+ 456              	LCD_Pattern_Gradient:
+ 457              	.LFB145:
+  79:Src/lcd_patterns.c **** 
+  80:Src/lcd_patterns.c **** /* Horizontal gradient */
+  81:Src/lcd_patterns.c **** void LCD_Pattern_Gradient(void)
+  82:Src/lcd_patterns.c **** {
+ 458              		.loc 1 82 1 is_stmt 1 view -0
+ 459              		.cfi_startproc
+ 460              		@ args = 0, pretend = 0, frame = 0
+ 461              		@ frame_needed = 0, uses_anonymous_args = 0
+ 462              		@ link register save eliminated.
+  83:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 463              		.loc 1 83 5 view .LVU126
+ 464              	.LBB54:
+ 465              		.loc 1 83 10 view .LVU127
+ 466              	.LVL60:
+ 467              		.loc 1 83 19 is_stmt 0 view .LVU128
+ 468 0000 0020     		movs	r0, #0
+ 469              		.loc 1 83 5 view .LVU129
+ 470 0002 20E0     		b	.L42
+ 471              	.LVL61:
+ 472              	.L43:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 12
+
+
+ 473              	.LBB55:
+ 474              	.LBB56:
+  84:Src/lcd_patterns.c ****     {
+  85:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+  86:Src/lcd_patterns.c ****         {
+  87:Src/lcd_patterns.c ****             uint8_t intensity = (x * 255) / LCD_WIDTH;
+ 475              		.loc 1 87 13 is_stmt 1 view .LVU130
+ 476              		.loc 1 87 36 is_stmt 0 view .LVU131
+ 477 0004 C1EB0123 		rsb	r3, r1, r1, lsl #8
+ 478              		.loc 1 87 43 view .LVU132
+ 479 0008 124A     		ldr	r2, .L47
+ 480 000a 82FB03C2 		smull	ip, r2, r2, r3
+ 481 000e 1A44     		add	r2, r2, r3
+ 482 0010 DB17     		asrs	r3, r3, #31
+ 483 0012 C3EB2223 		rsb	r3, r3, r2, asr #8
+ 484              	.LVL62:
+  88:Src/lcd_patterns.c ****             uint32_t color = 0xFF000000 | (intensity << 16) | (intensity << 8) | intensity;
+ 485              		.loc 1 88 13 is_stmt 1 view .LVU133
+ 486              		.loc 1 88 54 is_stmt 0 view .LVU134
+ 487 0016 DBB2     		uxtb	r3, r3
+ 488              		.loc 1 88 61 view .LVU135
+ 489 0018 03EB032C 		add	ip, r3, r3, lsl #8
+ 490 001c 4FEA0C22 		lsl	r2, ip, #8
+ 491              		.loc 1 88 80 view .LVU136
+ 492 0020 1343     		orrs	r3, r3, r2
+ 493              	.LVL63:
+ 494              		.loc 1 88 22 view .LVU137
+ 495 0022 43F07F43 		orr	r3, r3, #-16777216
+ 496              	.LVL64:
+  89:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 497              		.loc 1 89 13 is_stmt 1 view .LVU138
+ 498              	.LBB57:
+ 499              	.LBI57:
+  12:Src/lcd_patterns.c **** {
+ 500              		.loc 1 12 20 view .LVU139
+ 501              	.LBB58:
+  14:Src/lcd_patterns.c ****     {
+ 502              		.loc 1 14 5 view .LVU140
+  16:Src/lcd_patterns.c ****     }
+ 503              		.loc 1 16 9 view .LVU141
+  16:Src/lcd_patterns.c ****     }
+ 504              		.loc 1 16 41 is_stmt 0 view .LVU142
+ 505 0026 C0EB001C 		rsb	ip, r0, r0, lsl #4
+ 506 002a 4FEA4C12 		lsl	r2, ip, #5
+  16:Src/lcd_patterns.c ****     }
+ 507              		.loc 1 16 53 view .LVU143
+ 508 002e 0A44     		add	r2, r2, r1
+  16:Src/lcd_patterns.c ****     }
+ 509              		.loc 1 16 38 view .LVU144
+ 510 0030 9200     		lsls	r2, r2, #2
+ 511 0032 02F14042 		add	r2, r2, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 512              		.loc 1 16 58 view .LVU145
+ 513 0036 1360     		str	r3, [r2]
+ 514              	.LVL65:
+  16:Src/lcd_patterns.c ****     }
+ 515              		.loc 1 16 58 view .LVU146
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 13
+
+
+ 516              	.LBE58:
+ 517              	.LBE57:
+ 518              	.LBE56:
+  85:Src/lcd_patterns.c ****         {
+ 519              		.loc 1 85 46 is_stmt 1 discriminator 3 view .LVU147
+ 520 0038 0131     		adds	r1, r1, #1
+ 521              	.LVL66:
+  85:Src/lcd_patterns.c ****         {
+ 522              		.loc 1 85 46 is_stmt 0 discriminator 3 view .LVU148
+ 523 003a 89B2     		uxth	r1, r1
+ 524              	.LVL67:
+ 525              	.L44:
+  85:Src/lcd_patterns.c ****         {
+ 526              		.loc 1 85 32 is_stmt 1 discriminator 1 view .LVU149
+ 527 003c B1F5F07F 		cmp	r1, #480
+ 528 0040 E0D3     		bcc	.L43
+ 529              	.LBE55:
+  83:Src/lcd_patterns.c ****     {
+ 530              		.loc 1 83 43 discriminator 2 view .LVU150
+ 531 0042 0130     		adds	r0, r0, #1
+ 532              	.LVL68:
+  83:Src/lcd_patterns.c ****     {
+ 533              		.loc 1 83 43 is_stmt 0 discriminator 2 view .LVU151
+ 534 0044 80B2     		uxth	r0, r0
+ 535              	.LVL69:
+ 536              	.L42:
+  83:Src/lcd_patterns.c ****     {
+ 537              		.loc 1 83 28 is_stmt 1 discriminator 1 view .LVU152
+ 538 0046 B0F5887F 		cmp	r0, #272
+ 539 004a 01D2     		bcs	.L46
+ 540              	.LBB59:
+  85:Src/lcd_patterns.c ****         {
+ 541              		.loc 1 85 23 is_stmt 0 view .LVU153
+ 542 004c 0021     		movs	r1, #0
+ 543 004e F5E7     		b	.L44
+ 544              	.L46:
+ 545              	.LBE59:
+ 546              	.LBE54:
+  90:Src/lcd_patterns.c ****         }
+  91:Src/lcd_patterns.c ****     }
+  92:Src/lcd_patterns.c **** }
+ 547              		.loc 1 92 1 view .LVU154
+ 548 0050 7047     		bx	lr
+ 549              	.L48:
+ 550 0052 00BF     		.align	2
+ 551              	.L47:
+ 552 0054 89888888 		.word	-2004318071
+ 553              		.cfi_endproc
+ 554              	.LFE145:
+ 556              		.section	.text.LCD_Pattern_Plasma,"ax",%progbits
+ 557              		.align	1
+ 558              		.global	LCD_Pattern_Plasma
+ 559              		.syntax unified
+ 560              		.thumb
+ 561              		.thumb_func
+ 563              	LCD_Pattern_Plasma:
+ 564              	.LVL70:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 14
+
+
+ 565              	.LFB146:
+  93:Src/lcd_patterns.c **** 
+  94:Src/lcd_patterns.c **** /* Plasma effect */
+  95:Src/lcd_patterns.c **** void LCD_Pattern_Plasma(uint32_t time)
+  96:Src/lcd_patterns.c **** {
+ 566              		.loc 1 96 1 is_stmt 1 view -0
+ 567              		.cfi_startproc
+ 568              		@ args = 0, pretend = 0, frame = 8
+ 569              		@ frame_needed = 0, uses_anonymous_args = 0
+ 570              		.loc 1 96 1 is_stmt 0 view .LVU156
+ 571 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 572              	.LCFI4:
+ 573              		.cfi_def_cfa_offset 20
+ 574              		.cfi_offset 4, -20
+ 575              		.cfi_offset 5, -16
+ 576              		.cfi_offset 6, -12
+ 577              		.cfi_offset 7, -8
+ 578              		.cfi_offset 14, -4
+ 579 0002 2DED068B 		vpush.64	{d8, d9, d10}
+ 580              	.LCFI5:
+ 581              		.cfi_def_cfa_offset 44
+ 582              		.cfi_offset 80, -44
+ 583              		.cfi_offset 81, -40
+ 584              		.cfi_offset 82, -36
+ 585              		.cfi_offset 83, -32
+ 586              		.cfi_offset 84, -28
+ 587              		.cfi_offset 85, -24
+ 588 0006 83B0     		sub	sp, sp, #12
+ 589              	.LCFI6:
+ 590              		.cfi_def_cfa_offset 56
+ 591 0008 09EE100A 		vmov	s18, r0	@ int
+  97:Src/lcd_patterns.c ****     float t = time * 0.01f;
+ 592              		.loc 1 97 5 is_stmt 1 view .LVU157
+ 593              		.loc 1 97 20 is_stmt 0 view .LVU158
+ 594 000c B8EE499A 		vcvt.f32.u32	s18, s18
+ 595              		.loc 1 97 11 view .LVU159
+ 596 0010 DFED4C7A 		vldr.32	s15, .L56
+ 597 0014 29EE279A 		vmul.f32	s18, s18, s15
+ 598              	.LVL71:
+  98:Src/lcd_patterns.c ****     
+  99:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 599              		.loc 1 99 5 is_stmt 1 view .LVU160
+ 600              	.LBB60:
+ 601              		.loc 1 99 10 view .LVU161
+ 602              		.loc 1 99 19 is_stmt 0 view .LVU162
+ 603 0018 0025     		movs	r5, #0
+ 604              		.loc 1 99 5 view .LVU163
+ 605 001a 89E0     		b	.L50
+ 606              	.LVL72:
+ 607              	.L51:
+ 608              	.LBB61:
+ 609              	.LBB62:
+ 100:Src/lcd_patterns.c ****     {
+ 101:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+ 102:Src/lcd_patterns.c ****         {
+ 103:Src/lcd_patterns.c ****             float fx = (float)x / 20.0f;
+ 610              		.loc 1 103 13 is_stmt 1 view .LVU164
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 15
+
+
+ 611              		.loc 1 103 24 is_stmt 0 view .LVU165
+ 612 001c 07EE904A 		vmov	s15, r4	@ int
+ 613 0020 B8EE677A 		vcvt.f32.u32	s14, s15
+ 614              		.loc 1 103 19 view .LVU166
+ 615 0024 F3EE047A 		vmov.f32	s15, #2.0e+1
+ 616 0028 87EE27AA 		vdiv.f32	s20, s14, s15
+ 617              	.LVL73:
+ 104:Src/lcd_patterns.c ****             float fy = (float)y / 20.0f;
+ 618              		.loc 1 104 13 is_stmt 1 view .LVU167
+ 619              		.loc 1 104 24 is_stmt 0 view .LVU168
+ 620 002c 07EE105A 		vmov	s14, r5	@ int
+ 621 0030 B8EE477A 		vcvt.f32.u32	s14, s14
+ 622              		.loc 1 104 19 view .LVU169
+ 623 0034 C7EE279A 		vdiv.f32	s19, s14, s15
+ 624              	.LVL74:
+ 105:Src/lcd_patterns.c ****             
+ 106:Src/lcd_patterns.c ****             float v = sinf(fx + t) + sinf(fy + t) + 
+ 625              		.loc 1 106 13 is_stmt 1 view .LVU170
+ 626              		.loc 1 106 23 is_stmt 0 view .LVU171
+ 627 0038 39EE0A0A 		vadd.f32	s0, s18, s20
+ 628 003c FFF7FEFF 		bl	sinf
+ 629              	.LVL75:
+ 630 0040 B0EE408A 		vmov.f32	s16, s0
+ 631              		.loc 1 106 38 discriminator 1 view .LVU172
+ 632 0044 39EE290A 		vadd.f32	s0, s18, s19
+ 633 0048 FFF7FEFF 		bl	sinf
+ 634              	.LVL76:
+ 635              		.loc 1 106 36 discriminator 2 view .LVU173
+ 636 004c 38EE008A 		vadd.f32	s16, s16, s0
+ 107:Src/lcd_patterns.c ****                      sinf((fx + fy + t) * 0.5f) +
+ 637              		.loc 1 107 31 view .LVU174
+ 638 0050 3AEE290A 		vadd.f32	s0, s20, s19
+ 639              		.loc 1 107 36 view .LVU175
+ 640 0054 30EE090A 		vadd.f32	s0, s0, s18
+ 641              		.loc 1 107 22 view .LVU176
+ 642 0058 F6EE008A 		vmov.f32	s17, #5.0e-1
+ 643 005c 20EE280A 		vmul.f32	s0, s0, s17
+ 644 0060 FFF7FEFF 		bl	sinf
+ 645              	.LVL77:
+ 106:Src/lcd_patterns.c ****                      sinf((fx + fy + t) * 0.5f) +
+ 646              		.loc 1 106 51 view .LVU177
+ 647 0064 38EE008A 		vadd.f32	s16, s16, s0
+ 108:Src/lcd_patterns.c ****                      sinf(sqrtf(fx * fx + fy * fy) + t);
+ 648              		.loc 1 108 36 view .LVU178
+ 649 0068 2AEE0AAA 		vmul.f32	s20, s20, s20
+ 650              	.LVL78:
+ 651              		.loc 1 108 46 view .LVU179
+ 652 006c 69EEA99A 		vmul.f32	s19, s19, s19
+ 653              	.LVL79:
+ 654              		.loc 1 108 27 view .LVU180
+ 655 0070 3AEE290A 		vadd.f32	s0, s20, s19
+ 656 0074 FFF7FEFF 		bl	sqrtf
+ 657              	.LVL80:
+ 658              		.loc 1 108 22 discriminator 1 view .LVU181
+ 659 0078 30EE090A 		vadd.f32	s0, s0, s18
+ 660 007c FFF7FEFF 		bl	sinf
+ 661              	.LVL81:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 16
+
+
+ 106:Src/lcd_patterns.c ****                      sinf((fx + fy + t) * 0.5f) +
+ 662              		.loc 1 106 19 view .LVU182
+ 663 0080 38EE008A 		vadd.f32	s16, s16, s0
+ 664              	.LVL82:
+ 109:Src/lcd_patterns.c ****             
+ 110:Src/lcd_patterns.c ****             v = (v + 4.0f) / 8.0f;  // Normalize to 0-1
+ 665              		.loc 1 110 13 is_stmt 1 view .LVU183
+ 666              		.loc 1 110 20 is_stmt 0 view .LVU184
+ 667 0084 B1EE00AA 		vmov.f32	s20, #4.0e+0
+ 668 0088 38EE0A8A 		vadd.f32	s16, s16, s20
+ 669              	.LVL83:
+ 670              		.loc 1 110 15 view .LVU185
+ 671 008c F4EE007A 		vmov.f32	s15, #1.25e-1
+ 672 0090 28EE278A 		vmul.f32	s16, s16, s15
+ 673              	.LVL84:
+ 111:Src/lcd_patterns.c ****             
+ 112:Src/lcd_patterns.c ****             uint8_t r = (uint8_t)(255 * (0.5f + 0.5f * sinf(v * 3.14159f)));
+ 674              		.loc 1 112 13 is_stmt 1 view .LVU186
+ 675              		.loc 1 112 56 is_stmt 0 view .LVU187
+ 676 0094 DFED2C7A 		vldr.32	s15, .L56+4
+ 677 0098 28EE278A 		vmul.f32	s16, s16, s15
+ 678              	.LVL85:
+ 679              		.loc 1 112 56 view .LVU188
+ 680 009c B0EE480A 		vmov.f32	s0, s16
+ 681 00a0 FFF7FEFF 		bl	sinf
+ 682              	.LVL86:
+ 683              		.loc 1 112 54 discriminator 1 view .LVU189
+ 684 00a4 20EE280A 		vmul.f32	s0, s0, s17
+ 685              		.loc 1 112 47 discriminator 1 view .LVU190
+ 686 00a8 30EE280A 		vadd.f32	s0, s0, s17
+ 687              		.loc 1 112 39 discriminator 1 view .LVU191
+ 688 00ac DFED279A 		vldr.32	s19, .L56+8
+ 689 00b0 20EE290A 		vmul.f32	s0, s0, s19
+ 690              		.loc 1 112 21 discriminator 1 view .LVU192
+ 691 00b4 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 692 00b8 CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 693 00bc 9DF80470 		ldrb	r7, [sp, #4]	@ zero_extendqisi2
+ 694              	.LVL87:
+ 113:Src/lcd_patterns.c ****             uint8_t g = (uint8_t)(255 * (0.5f + 0.5f * sinf(v * 3.14159f + 2.0f)));
+ 695              		.loc 1 113 13 is_stmt 1 view .LVU193
+ 696              		.loc 1 113 56 is_stmt 0 view .LVU194
+ 697 00c0 B0EE000A 		vmov.f32	s0, #2.0e+0
+ 698 00c4 38EE000A 		vadd.f32	s0, s16, s0
+ 699 00c8 FFF7FEFF 		bl	sinf
+ 700              	.LVL88:
+ 701              		.loc 1 113 54 discriminator 1 view .LVU195
+ 702 00cc 20EE280A 		vmul.f32	s0, s0, s17
+ 703              		.loc 1 113 47 discriminator 1 view .LVU196
+ 704 00d0 30EE280A 		vadd.f32	s0, s0, s17
+ 705              		.loc 1 113 39 discriminator 1 view .LVU197
+ 706 00d4 20EE290A 		vmul.f32	s0, s0, s19
+ 707              		.loc 1 113 21 discriminator 1 view .LVU198
+ 708 00d8 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 709 00dc CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 710 00e0 9DF80460 		ldrb	r6, [sp, #4]	@ zero_extendqisi2
+ 711              	.LVL89:
+ 114:Src/lcd_patterns.c ****             uint8_t b = (uint8_t)(255 * (0.5f + 0.5f * sinf(v * 3.14159f + 4.0f)));
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 17
+
+
+ 712              		.loc 1 114 13 is_stmt 1 view .LVU199
+ 713              		.loc 1 114 56 is_stmt 0 view .LVU200
+ 714 00e4 38EE0A0A 		vadd.f32	s0, s16, s20
+ 715 00e8 FFF7FEFF 		bl	sinf
+ 716              	.LVL90:
+ 717              		.loc 1 114 54 discriminator 1 view .LVU201
+ 718 00ec 20EE280A 		vmul.f32	s0, s0, s17
+ 719              		.loc 1 114 47 discriminator 1 view .LVU202
+ 720 00f0 30EE280A 		vadd.f32	s0, s0, s17
+ 721              		.loc 1 114 39 discriminator 1 view .LVU203
+ 722 00f4 20EE290A 		vmul.f32	s0, s0, s19
+ 723              		.loc 1 114 21 discriminator 1 view .LVU204
+ 724 00f8 FCEEC07A 		vcvt.u32.f32	s15, s0
+ 725 00fc CDED017A 		vstr.32	s15, [sp, #4]	@ int
+ 726 0100 9DF80420 		ldrb	r2, [sp, #4]	@ zero_extendqisi2
+ 727              	.LVL91:
+ 115:Src/lcd_patterns.c ****             
+ 116:Src/lcd_patterns.c ****             uint32_t color = 0xFF000000 | (r << 16) | (g << 8) | b;
+ 728              		.loc 1 116 13 is_stmt 1 view .LVU205
+ 729              		.loc 1 116 58 is_stmt 0 view .LVU206
+ 730 0104 3602     		lsls	r6, r6, #8
+ 731              	.LVL92:
+ 732              		.loc 1 116 53 view .LVU207
+ 733 0106 46EA0746 		orr	r6, r6, r7, lsl #16
+ 734              		.loc 1 116 64 view .LVU208
+ 735 010a 3243     		orrs	r2, r2, r6
+ 736              	.LVL93:
+ 737              		.loc 1 116 22 view .LVU209
+ 738 010c 42F07F42 		orr	r2, r2, #-16777216
+ 739              	.LVL94:
+ 117:Src/lcd_patterns.c ****             LCD_SetPixel(x, y, color);
+ 740              		.loc 1 117 13 is_stmt 1 view .LVU210
+ 741              	.LBB63:
+ 742              	.LBI63:
+  12:Src/lcd_patterns.c **** {
+ 743              		.loc 1 12 20 view .LVU211
+ 744              	.LBB64:
+  14:Src/lcd_patterns.c ****     {
+ 745              		.loc 1 14 5 view .LVU212
+  16:Src/lcd_patterns.c ****     }
+ 746              		.loc 1 16 9 view .LVU213
+  16:Src/lcd_patterns.c ****     }
+ 747              		.loc 1 16 41 is_stmt 0 view .LVU214
+ 748 0110 C5EB0513 		rsb	r3, r5, r5, lsl #4
+  16:Src/lcd_patterns.c ****     }
+ 749              		.loc 1 16 53 view .LVU215
+ 750 0114 04EB4313 		add	r3, r4, r3, lsl #5
+  16:Src/lcd_patterns.c ****     }
+ 751              		.loc 1 16 38 view .LVU216
+ 752 0118 9B00     		lsls	r3, r3, #2
+ 753 011a 03F14043 		add	r3, r3, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 754              		.loc 1 16 58 view .LVU217
+ 755 011e 1A60     		str	r2, [r3]
+ 756              	.LVL95:
+  16:Src/lcd_patterns.c ****     }
+ 757              		.loc 1 16 58 view .LVU218
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 18
+
+
+ 758              	.LBE64:
+ 759              	.LBE63:
+ 760              	.LBE62:
+ 101:Src/lcd_patterns.c ****         {
+ 761              		.loc 1 101 46 is_stmt 1 discriminator 3 view .LVU219
+ 762 0120 0134     		adds	r4, r4, #1
+ 763              	.LVL96:
+ 101:Src/lcd_patterns.c ****         {
+ 764              		.loc 1 101 46 is_stmt 0 discriminator 3 view .LVU220
+ 765 0122 A4B2     		uxth	r4, r4
+ 766              	.LVL97:
+ 767              	.L52:
+ 101:Src/lcd_patterns.c ****         {
+ 768              		.loc 1 101 32 is_stmt 1 discriminator 1 view .LVU221
+ 769 0124 B4F5F07F 		cmp	r4, #480
+ 770 0128 FFF478AF 		bcc	.L51
+ 771              	.LBE61:
+  99:Src/lcd_patterns.c ****     {
+ 772              		.loc 1 99 43 discriminator 2 view .LVU222
+ 773 012c 0135     		adds	r5, r5, #1
+ 774              	.LVL98:
+  99:Src/lcd_patterns.c ****     {
+ 775              		.loc 1 99 43 is_stmt 0 discriminator 2 view .LVU223
+ 776 012e ADB2     		uxth	r5, r5
+ 777              	.LVL99:
+ 778              	.L50:
+  99:Src/lcd_patterns.c ****     {
+ 779              		.loc 1 99 28 is_stmt 1 discriminator 1 view .LVU224
+ 780 0130 B5F5887F 		cmp	r5, #272
+ 781 0134 01D2     		bcs	.L55
+ 782              	.LBB65:
+ 101:Src/lcd_patterns.c ****         {
+ 783              		.loc 1 101 23 is_stmt 0 view .LVU225
+ 784 0136 0024     		movs	r4, #0
+ 785 0138 F4E7     		b	.L52
+ 786              	.L55:
+ 787              	.LBE65:
+ 788              	.LBE60:
+ 118:Src/lcd_patterns.c ****         }
+ 119:Src/lcd_patterns.c ****     }
+ 120:Src/lcd_patterns.c **** }
+ 789              		.loc 1 120 1 view .LVU226
+ 790 013a 03B0     		add	sp, sp, #12
+ 791              	.LCFI7:
+ 792              		.cfi_def_cfa_offset 44
+ 793              		@ sp needed
+ 794 013c BDEC068B 		vldm	sp!, {d8-d10}
+ 795              	.LCFI8:
+ 796              		.cfi_restore 84
+ 797              		.cfi_restore 85
+ 798              		.cfi_restore 82
+ 799              		.cfi_restore 83
+ 800              		.cfi_restore 80
+ 801              		.cfi_restore 81
+ 802              		.cfi_def_cfa_offset 20
+ 803              	.LVL100:
+ 804              		.loc 1 120 1 view .LVU227
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 19
+
+
+ 805 0140 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 806              	.LVL101:
+ 807              	.L57:
+ 808              		.loc 1 120 1 view .LVU228
+ 809 0142 00BF     		.align	2
+ 810              	.L56:
+ 811 0144 0AD7233C 		.word	1008981770
+ 812 0148 D00F4940 		.word	1078530000
+ 813 014c 00007F43 		.word	1132396544
+ 814              		.cfi_endproc
+ 815              	.LFE146:
+ 817              		.section	.text.LCD_Pattern_Circles,"ax",%progbits
+ 818              		.align	1
+ 819              		.global	LCD_Pattern_Circles
+ 820              		.syntax unified
+ 821              		.thumb
+ 822              		.thumb_func
+ 824              	LCD_Pattern_Circles:
+ 825              	.LVL102:
+ 826              	.LFB147:
+ 121:Src/lcd_patterns.c **** 
+ 122:Src/lcd_patterns.c **** /* Animated circles */
+ 123:Src/lcd_patterns.c **** void LCD_Pattern_Circles(uint32_t time)
+ 124:Src/lcd_patterns.c **** {
+ 827              		.loc 1 124 1 is_stmt 1 view -0
+ 828              		.cfi_startproc
+ 829              		@ args = 0, pretend = 0, frame = 0
+ 830              		@ frame_needed = 0, uses_anonymous_args = 0
+ 831              		.loc 1 124 1 is_stmt 0 view .LVU230
+ 832 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 833              	.LCFI9:
+ 834              		.cfi_def_cfa_offset 24
+ 835              		.cfi_offset 3, -24
+ 836              		.cfi_offset 4, -20
+ 837              		.cfi_offset 5, -16
+ 838              		.cfi_offset 6, -12
+ 839              		.cfi_offset 7, -8
+ 840              		.cfi_offset 14, -4
+ 841 0002 2DED028B 		vpush.64	{d8}
+ 842              	.LCFI10:
+ 843              		.cfi_def_cfa_offset 32
+ 844              		.cfi_offset 80, -32
+ 845              		.cfi_offset 81, -28
+ 846 0006 08EE100A 		vmov	s16, r0	@ int
+ 125:Src/lcd_patterns.c ****     LCD_Pattern_Clear(0xFF000000);
+ 847              		.loc 1 125 5 is_stmt 1 view .LVU231
+ 848 000a 4FF07F40 		mov	r0, #-16777216
+ 849              	.LVL103:
+ 850              		.loc 1 125 5 is_stmt 0 view .LVU232
+ 851 000e FFF7FEFF 		bl	LCD_Pattern_Clear
+ 852              	.LVL104:
+ 126:Src/lcd_patterns.c ****     
+ 127:Src/lcd_patterns.c ****     float t = time * 0.02f;
+ 853              		.loc 1 127 5 is_stmt 1 view .LVU233
+ 854              		.loc 1 127 20 is_stmt 0 view .LVU234
+ 855 0012 B8EE488A 		vcvt.f32.u32	s16, s16
+ 856              	.LVL105:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 20
+
+
+ 857              		.loc 1 127 11 view .LVU235
+ 858 0016 DFED2E7A 		vldr.32	s15, .L67
+ 859 001a 28EE278A 		vmul.f32	s16, s16, s15
+ 860              	.LVL106:
+ 128:Src/lcd_patterns.c ****     int cx = LCD_WIDTH / 2 + (int)(100 * sinf(t));
+ 861              		.loc 1 128 5 is_stmt 1 view .LVU236
+ 862              		.loc 1 128 42 is_stmt 0 view .LVU237
+ 863 001e B0EE480A 		vmov.f32	s0, s16
+ 864 0022 FFF7FEFF 		bl	sinf
+ 865              	.LVL107:
+ 866              		.loc 1 128 40 discriminator 1 view .LVU238
+ 867 0026 DFED2B7A 		vldr.32	s15, .L67+4
+ 868 002a 60EE277A 		vmul.f32	s15, s0, s15
+ 869              		.loc 1 128 30 discriminator 1 view .LVU239
+ 870 002e FDEEE77A 		vcvt.s32.f32	s15, s15
+ 871 0032 17EE907A 		vmov	r7, s15	@ int
+ 872              		.loc 1 128 9 discriminator 1 view .LVU240
+ 873 0036 F037     		adds	r7, r7, #240
+ 874              	.LVL108:
+ 129:Src/lcd_patterns.c ****     int cy = LCD_HEIGHT / 2 + (int)(50 * cosf(t * 1.3f));
+ 875              		.loc 1 129 5 is_stmt 1 view .LVU241
+ 876              		.loc 1 129 42 is_stmt 0 view .LVU242
+ 877 0038 9FED270A 		vldr.32	s0, .L67+8
+ 878 003c 28EE000A 		vmul.f32	s0, s16, s0
+ 879 0040 FFF7FEFF 		bl	cosf
+ 880              	.LVL109:
+ 881              		.loc 1 129 40 discriminator 1 view .LVU243
+ 882 0044 DFED257A 		vldr.32	s15, .L67+12
+ 883 0048 60EE277A 		vmul.f32	s15, s0, s15
+ 884              		.loc 1 129 31 discriminator 1 view .LVU244
+ 885 004c FDEEE77A 		vcvt.s32.f32	s15, s15
+ 886 0050 17EE906A 		vmov	r6, s15	@ int
+ 887              		.loc 1 129 9 discriminator 1 view .LVU245
+ 888 0054 8836     		adds	r6, r6, #136
+ 889              	.LVL110:
+ 130:Src/lcd_patterns.c ****     
+ 131:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 890              		.loc 1 131 5 is_stmt 1 view .LVU246
+ 891              	.LBB66:
+ 892              		.loc 1 131 10 view .LVU247
+ 893              		.loc 1 131 19 is_stmt 0 view .LVU248
+ 894 0056 0025     		movs	r5, #0
+ 895              		.loc 1 131 5 view .LVU249
+ 896 0058 31E0     		b	.L59
+ 897              	.LVL111:
+ 898              	.L60:
+ 899              	.LBB67:
+ 132:Src/lcd_patterns.c ****     {
+ 133:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+ 900              		.loc 1 133 46 is_stmt 1 discriminator 2 view .LVU250
+ 901 005a 0134     		adds	r4, r4, #1
+ 902              	.LVL112:
+ 903              		.loc 1 133 46 is_stmt 0 discriminator 2 view .LVU251
+ 904 005c A4B2     		uxth	r4, r4
+ 905              	.LVL113:
+ 906              	.L62:
+ 907              		.loc 1 133 32 is_stmt 1 discriminator 1 view .LVU252
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 21
+
+
+ 908 005e B4F5F07F 		cmp	r4, #480
+ 909 0062 2AD2     		bcs	.L65
+ 910              	.LBB68:
+ 134:Src/lcd_patterns.c ****         {
+ 135:Src/lcd_patterns.c ****             int dx = x - cx;
+ 911              		.loc 1 135 13 view .LVU253
+ 912              		.loc 1 135 17 is_stmt 0 view .LVU254
+ 913 0064 E31B     		subs	r3, r4, r7
+ 136:Src/lcd_patterns.c ****             int dy = y - cy;
+ 914              		.loc 1 136 13 is_stmt 1 view .LVU255
+ 915              		.loc 1 136 17 is_stmt 0 view .LVU256
+ 916 0066 AA1B     		subs	r2, r5, r6
+ 917              	.LVL114:
+ 137:Src/lcd_patterns.c ****             int dist = (int)sqrtf(dx * dx + dy * dy);
+ 918              		.loc 1 137 13 is_stmt 1 view .LVU257
+ 919              		.loc 1 137 48 is_stmt 0 view .LVU258
+ 920 0068 02FB02F2 		mul	r2, r2, r2
+ 921              	.LVL115:
+ 922              		.loc 1 137 43 view .LVU259
+ 923 006c 03FB0323 		mla	r3, r3, r3, r2
+ 924 0070 00EE103A 		vmov	s0, r3	@ int
+ 925              		.loc 1 137 29 view .LVU260
+ 926 0074 B8EEC00A 		vcvt.f32.s32	s0, s0
+ 927 0078 FFF7FEFF 		bl	sqrtf
+ 928              	.LVL116:
+ 929              		.loc 1 137 17 discriminator 1 view .LVU261
+ 930 007c FDEEC07A 		vcvt.s32.f32	s15, s0
+ 931 0080 17EE903A 		vmov	r3, s15	@ int
+ 932              	.LVL117:
+ 138:Src/lcd_patterns.c ****             
+ 139:Src/lcd_patterns.c ****             if (dist < 80)
+ 933              		.loc 1 139 13 is_stmt 1 view .LVU262
+ 934              		.loc 1 139 16 is_stmt 0 view .LVU263
+ 935 0084 4F2B     		cmp	r3, #79
+ 936 0086 E8DC     		bgt	.L60
+ 937              	.LBB69:
+ 140:Src/lcd_patterns.c ****             {
+ 141:Src/lcd_patterns.c ****                 uint8_t intensity = 255 - (dist * 255) / 80;
+ 938              		.loc 1 141 17 is_stmt 1 view .LVU264
+ 939              		.loc 1 141 49 is_stmt 0 view .LVU265
+ 940 0088 C3EB0323 		rsb	r3, r3, r3, lsl #8
+ 941              	.LVL118:
+ 942              		.loc 1 141 56 view .LVU266
+ 943 008c 144A     		ldr	r2, .L67+16
+ 944 008e 82FB0312 		smull	r1, r2, r2, r3
+ 945 0092 DB17     		asrs	r3, r3, #31
+ 946 0094 A3EB6213 		sub	r3, r3, r2, asr #5
+ 947              		.loc 1 141 41 view .LVU267
+ 948 0098 DBB2     		uxtb	r3, r3
+ 949              		.loc 1 141 25 view .LVU268
+ 950 009a 013B     		subs	r3, r3, #1
+ 951 009c DBB2     		uxtb	r3, r3
+ 952              	.LVL119:
+ 142:Src/lcd_patterns.c ****                 uint32_t color = 0xFF000000 | (intensity << 16) | (intensity << 8) | 0xFF;
+ 953              		.loc 1 142 17 is_stmt 1 view .LVU269
+ 954              		.loc 1 142 65 is_stmt 0 view .LVU270
+ 955 009e 03EB0323 		add	r3, r3, r3, lsl #8
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 22
+
+
+ 956              	.LVL120:
+ 957              		.loc 1 142 26 view .LVU271
+ 958 00a2 104A     		ldr	r2, .L67+20
+ 959              	.LVL121:
+ 960              		.loc 1 142 26 view .LVU272
+ 961 00a4 42EA0322 		orr	r2, r2, r3, lsl #8
+ 962              	.LVL122:
+ 143:Src/lcd_patterns.c ****                 LCD_SetPixel(x, y, color);
+ 963              		.loc 1 143 17 is_stmt 1 view .LVU273
+ 964              	.LBB70:
+ 965              	.LBI70:
+  12:Src/lcd_patterns.c **** {
+ 966              		.loc 1 12 20 view .LVU274
+ 967              	.LBB71:
+  14:Src/lcd_patterns.c ****     {
+ 968              		.loc 1 14 5 view .LVU275
+  16:Src/lcd_patterns.c ****     }
+ 969              		.loc 1 16 9 view .LVU276
+  16:Src/lcd_patterns.c ****     }
+ 970              		.loc 1 16 41 is_stmt 0 view .LVU277
+ 971 00a8 C5EB0513 		rsb	r3, r5, r5, lsl #4
+  16:Src/lcd_patterns.c ****     }
+ 972              		.loc 1 16 53 view .LVU278
+ 973 00ac 04EB4313 		add	r3, r4, r3, lsl #5
+  16:Src/lcd_patterns.c ****     }
+ 974              		.loc 1 16 38 view .LVU279
+ 975 00b0 9B00     		lsls	r3, r3, #2
+ 976 00b2 03F14043 		add	r3, r3, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 977              		.loc 1 16 58 view .LVU280
+ 978 00b6 1A60     		str	r2, [r3]
+ 979              	.LVL123:
+  18:Src/lcd_patterns.c **** 
+ 980              		.loc 1 18 1 view .LVU281
+ 981 00b8 CFE7     		b	.L60
+ 982              	.LVL124:
+ 983              	.L65:
+  18:Src/lcd_patterns.c **** 
+ 984              		.loc 1 18 1 view .LVU282
+ 985              	.LBE71:
+ 986              	.LBE70:
+ 987              	.LBE69:
+ 988              	.LBE68:
+ 989              	.LBE67:
+ 131:Src/lcd_patterns.c ****     {
+ 990              		.loc 1 131 43 is_stmt 1 discriminator 2 view .LVU283
+ 991 00ba 0135     		adds	r5, r5, #1
+ 992              	.LVL125:
+ 131:Src/lcd_patterns.c ****     {
+ 993              		.loc 1 131 43 is_stmt 0 discriminator 2 view .LVU284
+ 994 00bc ADB2     		uxth	r5, r5
+ 995              	.LVL126:
+ 996              	.L59:
+ 131:Src/lcd_patterns.c ****     {
+ 997              		.loc 1 131 28 is_stmt 1 discriminator 1 view .LVU285
+ 998 00be B5F5887F 		cmp	r5, #272
+ 999 00c2 01D2     		bcs	.L66
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 23
+
+
+ 1000              	.LBB72:
+ 133:Src/lcd_patterns.c ****         {
+ 1001              		.loc 1 133 23 is_stmt 0 view .LVU286
+ 1002 00c4 0024     		movs	r4, #0
+ 1003 00c6 CAE7     		b	.L62
+ 1004              	.L66:
+ 1005              	.LBE72:
+ 1006              	.LBE66:
+ 144:Src/lcd_patterns.c ****             }
+ 145:Src/lcd_patterns.c ****         }
+ 146:Src/lcd_patterns.c ****     }
+ 147:Src/lcd_patterns.c **** }
+ 1007              		.loc 1 147 1 view .LVU287
+ 1008 00c8 BDEC028B 		vldm	sp!, {d8}
+ 1009              	.LCFI11:
+ 1010              		.cfi_restore 80
+ 1011              		.cfi_restore 81
+ 1012              		.cfi_def_cfa_offset 24
+ 1013              	.LVL127:
+ 1014              		.loc 1 147 1 view .LVU288
+ 1015 00cc F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 1016              	.LVL128:
+ 1017              	.L68:
+ 1018              		.loc 1 147 1 view .LVU289
+ 1019 00ce 00BF     		.align	2
+ 1020              	.L67:
+ 1021 00d0 0AD7A33C 		.word	1017370378
+ 1022 00d4 0000C842 		.word	1120403456
+ 1023 00d8 6666A63F 		.word	1067869798
+ 1024 00dc 00004842 		.word	1112014848
+ 1025 00e0 67666666 		.word	1717986919
+ 1026 00e4 FF0000FF 		.word	-16776961
+ 1027              		.cfi_endproc
+ 1028              	.LFE147:
+ 1030              		.section	.text.LCD_Pattern_TestColors,"ax",%progbits
+ 1031              		.align	1
+ 1032              		.global	LCD_Pattern_TestColors
+ 1033              		.syntax unified
+ 1034              		.thumb
+ 1035              		.thumb_func
+ 1037              	LCD_Pattern_TestColors:
+ 1038              	.LFB148:
+ 148:Src/lcd_patterns.c **** 
+ 149:Src/lcd_patterns.c **** /* Test color bars */
+ 150:Src/lcd_patterns.c **** void LCD_Pattern_TestColors(void)
+ 151:Src/lcd_patterns.c **** {
+ 1039              		.loc 1 151 1 is_stmt 1 view -0
+ 1040              		.cfi_startproc
+ 1041              		@ args = 0, pretend = 0, frame = 32
+ 1042              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1043              		@ link register save eliminated.
+ 1044 0000 10B4     		push	{r4}
+ 1045              	.LCFI12:
+ 1046              		.cfi_def_cfa_offset 4
+ 1047              		.cfi_offset 4, -4
+ 1048 0002 89B0     		sub	sp, sp, #36
+ 1049              	.LCFI13:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 24
+
+
+ 1050              		.cfi_def_cfa_offset 40
+ 152:Src/lcd_patterns.c ****     uint32_t colors[] = {
+ 1051              		.loc 1 152 5 view .LVU291
+ 1052              		.loc 1 152 14 is_stmt 0 view .LVU292
+ 1053 0004 01AC     		add	r4, sp, #4
+ 1054 0006 DFF864C0 		ldr	ip, .L78+4
+ 1055 000a BCE80F00 		ldmia	ip!, {r0, r1, r2, r3}
+ 1056 000e 0FC4     		stmia	r4!, {r0, r1, r2, r3}
+ 1057 0010 9CE80700 		ldm	ip, {r0, r1, r2}
+ 1058 0014 84E80700 		stm	r4, {r0, r1, r2}
+ 153:Src/lcd_patterns.c ****         0xFFFFFFFF,  // White
+ 154:Src/lcd_patterns.c ****         0xFFFFFF00,  // Yellow
+ 155:Src/lcd_patterns.c ****         0xFF00FFFF,  // Cyan
+ 156:Src/lcd_patterns.c ****         0xFF00FF00,  // Green
+ 157:Src/lcd_patterns.c ****         0xFFFF00FF,  // Magenta
+ 158:Src/lcd_patterns.c ****         0xFFFF0000,  // Red
+ 159:Src/lcd_patterns.c ****         0xFF0000FF   // Blue
+ 160:Src/lcd_patterns.c ****     };
+ 161:Src/lcd_patterns.c ****     
+ 162:Src/lcd_patterns.c ****     uint16_t bar_width = LCD_WIDTH / 7;
+ 1059              		.loc 1 162 5 is_stmt 1 view .LVU293
+ 1060              	.LVL129:
+ 163:Src/lcd_patterns.c ****     
+ 164:Src/lcd_patterns.c ****     for (uint16_t y = 0; y < LCD_HEIGHT; y++)
+ 1061              		.loc 1 164 5 view .LVU294
+ 1062              	.LBB73:
+ 1063              		.loc 1 164 10 view .LVU295
+ 1064              		.loc 1 164 19 is_stmt 0 view .LVU296
+ 1065 0018 0020     		movs	r0, #0
+ 1066              		.loc 1 164 5 view .LVU297
+ 1067 001a 1BE0     		b	.L70
+ 1068              	.LVL130:
+ 1069              	.L71:
+ 1070              	.LBB74:
+ 165:Src/lcd_patterns.c ****     {
+ 166:Src/lcd_patterns.c ****         for (uint16_t x = 0; x < LCD_WIDTH; x++)
+ 1071              		.loc 1 166 46 is_stmt 1 discriminator 2 view .LVU298
+ 1072 001c 0132     		adds	r2, r2, #1
+ 1073              	.LVL131:
+ 1074              		.loc 1 166 46 is_stmt 0 discriminator 2 view .LVU299
+ 1075 001e 92B2     		uxth	r2, r2
+ 1076              	.LVL132:
+ 1077              	.L73:
+ 1078              		.loc 1 166 32 is_stmt 1 discriminator 1 view .LVU300
+ 1079 0020 B2F5F07F 		cmp	r2, #480
+ 1080 0024 14D2     		bcs	.L76
+ 1081              	.LBB75:
+ 167:Src/lcd_patterns.c ****         {
+ 168:Src/lcd_patterns.c ****             uint8_t bar = x / bar_width;
+ 1082              		.loc 1 168 13 view .LVU301
+ 1083              		.loc 1 168 21 is_stmt 0 view .LVU302
+ 1084 0026 104B     		ldr	r3, .L78
+ 1085 0028 A3FB0213 		umull	r1, r3, r3, r2
+ 1086 002c C3F38713 		ubfx	r3, r3, #6, #8
+ 1087              	.LVL133:
+ 169:Src/lcd_patterns.c ****             if (bar < 7)
+ 1088              		.loc 1 169 13 is_stmt 1 view .LVU303
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 25
+
+
+ 1089              		.loc 1 169 16 is_stmt 0 view .LVU304
+ 1090 0030 062B     		cmp	r3, #6
+ 1091 0032 F3D8     		bhi	.L71
+ 170:Src/lcd_patterns.c ****             {
+ 171:Src/lcd_patterns.c ****                 LCD_SetPixel(x, y, colors[bar]);
+ 1092              		.loc 1 171 17 is_stmt 1 view .LVU305
+ 1093 0034 08A9     		add	r1, sp, #32
+ 1094 0036 01EB8303 		add	r3, r1, r3, lsl #2
+ 1095              	.LVL134:
+ 1096              		.loc 1 171 17 is_stmt 0 view .LVU306
+ 1097 003a 53F81C4C 		ldr	r4, [r3, #-28]
+ 1098              	.LVL135:
+ 1099              	.LBB76:
+ 1100              	.LBI76:
+  12:Src/lcd_patterns.c **** {
+ 1101              		.loc 1 12 20 is_stmt 1 view .LVU307
+ 1102              	.LBB77:
+  14:Src/lcd_patterns.c ****     {
+ 1103              		.loc 1 14 5 view .LVU308
+  16:Src/lcd_patterns.c ****     }
+ 1104              		.loc 1 16 9 view .LVU309
+  16:Src/lcd_patterns.c ****     }
+ 1105              		.loc 1 16 41 is_stmt 0 view .LVU310
+ 1106 003e C0EB0011 		rsb	r1, r0, r0, lsl #4
+ 1107 0042 4B01     		lsls	r3, r1, #5
+  16:Src/lcd_patterns.c ****     }
+ 1108              		.loc 1 16 53 view .LVU311
+ 1109 0044 1344     		add	r3, r3, r2
+  16:Src/lcd_patterns.c ****     }
+ 1110              		.loc 1 16 38 view .LVU312
+ 1111 0046 9B00     		lsls	r3, r3, #2
+ 1112 0048 03F14043 		add	r3, r3, #-1073741824
+  16:Src/lcd_patterns.c ****     }
+ 1113              		.loc 1 16 58 view .LVU313
+ 1114 004c 1C60     		str	r4, [r3]
+ 1115              	.LVL136:
+  18:Src/lcd_patterns.c **** 
+ 1116              		.loc 1 18 1 view .LVU314
+ 1117 004e E5E7     		b	.L71
+ 1118              	.LVL137:
+ 1119              	.L76:
+  18:Src/lcd_patterns.c **** 
+ 1120              		.loc 1 18 1 view .LVU315
+ 1121              	.LBE77:
+ 1122              	.LBE76:
+ 1123              	.LBE75:
+ 1124              	.LBE74:
+ 164:Src/lcd_patterns.c ****     {
+ 1125              		.loc 1 164 43 is_stmt 1 discriminator 2 view .LVU316
+ 1126 0050 0130     		adds	r0, r0, #1
+ 1127              	.LVL138:
+ 164:Src/lcd_patterns.c ****     {
+ 1128              		.loc 1 164 43 is_stmt 0 discriminator 2 view .LVU317
+ 1129 0052 80B2     		uxth	r0, r0
+ 1130              	.LVL139:
+ 1131              	.L70:
+ 164:Src/lcd_patterns.c ****     {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 26
+
+
+ 1132              		.loc 1 164 28 is_stmt 1 discriminator 1 view .LVU318
+ 1133 0054 B0F5887F 		cmp	r0, #272
+ 1134 0058 01D2     		bcs	.L77
+ 1135              	.LBB78:
+ 166:Src/lcd_patterns.c ****         {
+ 1136              		.loc 1 166 23 is_stmt 0 view .LVU319
+ 1137 005a 0022     		movs	r2, #0
+ 1138 005c E0E7     		b	.L73
+ 1139              	.L77:
+ 1140              	.LBE78:
+ 1141              	.LBE73:
+ 172:Src/lcd_patterns.c ****             }
+ 173:Src/lcd_patterns.c ****         }
+ 174:Src/lcd_patterns.c ****     }
+ 175:Src/lcd_patterns.c **** }
+ 1142              		.loc 1 175 1 view .LVU320
+ 1143 005e 09B0     		add	sp, sp, #36
+ 1144              	.LCFI14:
+ 1145              		.cfi_def_cfa_offset 4
+ 1146              		@ sp needed
+ 1147 0060 5DF8044B 		ldr	r4, [sp], #4
+ 1148              	.LCFI15:
+ 1149              		.cfi_restore 4
+ 1150              		.cfi_def_cfa_offset 0
+ 1151 0064 7047     		bx	lr
+ 1152              	.L79:
+ 1153 0066 00BF     		.align	2
+ 1154              	.L78:
+ 1155 0068 F1F0F0F0 		.word	-252645135
+ 1156 006c 00000000 		.word	.LANCHOR0
+ 1157              		.cfi_endproc
+ 1158              	.LFE148:
+ 1160              		.section	.rodata
+ 1161              		.align	2
+ 1162              		.set	.LANCHOR0,. + 0
+ 1163              	.LC0:
+ 1164 0000 FFFFFFFF 		.word	-1
+ 1165 0004 00FFFFFF 		.word	-256
+ 1166 0008 FFFF00FF 		.word	-16711681
+ 1167 000c 00FF00FF 		.word	-16711936
+ 1168 0010 FF00FFFF 		.word	-65281
+ 1169 0014 0000FFFF 		.word	-65536
+ 1170 0018 FF0000FF 		.word	-16776961
+ 1171              		.text
+ 1172              	.Letext0:
+ 1173              		.file 2 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 1174              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 1175              		.file 4 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s 			page 27
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 lcd_patterns.c
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:21     .text.LCD_Pattern_Clear:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:27     .text.LCD_Pattern_Clear:00000000 LCD_Pattern_Clear
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:65     .text.LCD_Pattern_Rainbow:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:71     .text.LCD_Pattern_Rainbow:00000000 LCD_Pattern_Rainbow
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:297    .text.LCD_Pattern_Rainbow:000000c0 $d
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:303    .text.LCD_Pattern_Checkerboard:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:309    .text.LCD_Pattern_Checkerboard:00000000 LCD_Pattern_Checkerboard
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:450    .text.LCD_Pattern_Gradient:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:456    .text.LCD_Pattern_Gradient:00000000 LCD_Pattern_Gradient
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:552    .text.LCD_Pattern_Gradient:00000054 $d
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:557    .text.LCD_Pattern_Plasma:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:563    .text.LCD_Pattern_Plasma:00000000 LCD_Pattern_Plasma
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:811    .text.LCD_Pattern_Plasma:00000144 $d
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:818    .text.LCD_Pattern_Circles:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:824    .text.LCD_Pattern_Circles:00000000 LCD_Pattern_Circles
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:1021   .text.LCD_Pattern_Circles:000000d0 $d
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:1031   .text.LCD_Pattern_TestColors:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:1037   .text.LCD_Pattern_TestColors:00000000 LCD_Pattern_TestColors
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:1155   .text.LCD_Pattern_TestColors:00000068 $d
+C:\Users\jason\AppData\Local\Temp\ccX0qa2Q.s:1161   .rodata:00000000 $d
+
+UNDEFINED SYMBOLS
+sinf
+sqrtf
+cosf

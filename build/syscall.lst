@@ -1,0 +1,369 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"syscall.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Middlewares/Third_Party/FatFs/src/option/syscall.c"
+  20              		.section	.text.ff_cre_syncobj,"ax",%progbits
+  21              		.align	1
+  22              		.global	ff_cre_syncobj
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	ff_cre_syncobj:
+  28              	.LVL0:
+  29              	.LFB146:
+   1:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+   2:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* Sample code of OS dependent controls for FatFs                         */
+   3:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* (C)ChaN, 2014                                                          */
+   4:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*   Portions COPYRIGHT 2017 STMicroelectronics                           */
+   5:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*   Portions Copyright (C) 2014, ChaN, all right reserved                */
+   6:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+   7:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+   8:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /**
+   9:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   ******************************************************************************
+  10:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   * @attention
+  11:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   *
+  12:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   * Copyright (c) 2017 STMicroelectronics. All rights reserved.
+  13:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   *
+  14:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   * This software component is licensed by ST under BSD 3-Clause license,
+  15:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   * the "License"; You may not use this file except in compliance with the
+  16:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   * License. You may obtain a copy of the License at:
+  17:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   *                       opensource.org/licenses/BSD-3-Clause
+  18:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   *
+  19:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   ******************************************************************************
+  20:Middlewares/Third_Party/FatFs/src/option/syscall.c **** **/
+  21:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  22:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  23:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  24:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #include "../ff.h"
+  25:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  26:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  27:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _FS_REENTRANT
+  28:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  29:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* Create a Synchronization Object                                        */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 2
+
+
+  30:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  31:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* This function is called in f_mount() function to create a new
+  32:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /  synchronization object, such as semaphore and mutex. When a 0 is returned,
+  33:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /  the f_mount() function fails with FR_INT_ERR.
+  34:Middlewares/Third_Party/FatFs/src/option/syscall.c **** */
+  35:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  36:Middlewares/Third_Party/FatFs/src/option/syscall.c **** int ff_cre_syncobj (	/* 1:Function succeeded, 0:Could not create the sync object */
+  37:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 	BYTE vol,			/* Corresponding volume (logical drive number) */
+  38:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 	_SYNC_t *sobj		/* Pointer to return the created sync object */
+  39:Middlewares/Third_Party/FatFs/src/option/syscall.c **** )
+  40:Middlewares/Third_Party/FatFs/src/option/syscall.c **** {
+  30              		.loc 1 40 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 8
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 40 1 is_stmt 0 view .LVU1
+  35 0000 10B5     		push	{r4, lr}
+  36              	.LCFI0:
+  37              		.cfi_def_cfa_offset 8
+  38              		.cfi_offset 4, -8
+  39              		.cfi_offset 14, -4
+  40 0002 82B0     		sub	sp, sp, #8
+  41              	.LCFI1:
+  42              		.cfi_def_cfa_offset 16
+  43 0004 0C46     		mov	r4, r1
+  41:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  42:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     int ret;
+  44              		.loc 1 42 5 is_stmt 1 view .LVU2
+  43:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _USE_MUTEX
+  44:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  45:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if (osCMSIS < 0x20000U)
+  46:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     osMutexDef(MTX);
+  47:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     *sobj = osMutexCreate(osMutex(MTX));
+  48:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+  49:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     *sobj = osMutexNew(NULL);
+  50:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+  51:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  52:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+  53:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  54:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if (osCMSIS < 0x20000U)
+  55:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     osSemaphoreDef(SEM);
+  45              		.loc 1 55 5 view .LVU3
+  46 0006 0023     		movs	r3, #0
+  47 0008 0093     		str	r3, [sp]
+  48 000a 0193     		str	r3, [sp, #4]
+  56:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     *sobj = osSemaphoreCreate(osSemaphore(SEM), 1);
+  49              		.loc 1 56 5 view .LVU4
+  50              		.loc 1 56 13 is_stmt 0 view .LVU5
+  51 000c 0121     		movs	r1, #1
+  52              	.LVL1:
+  53              		.loc 1 56 13 view .LVU6
+  54 000e 6846     		mov	r0, sp
+  55              	.LVL2:
+  56              		.loc 1 56 13 view .LVU7
+  57 0010 FFF7FEFF 		bl	osSemaphoreCreate
+  58              	.LVL3:
+  59              		.loc 1 56 11 discriminator 1 view .LVU8
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 3
+
+
+  60 0014 2060     		str	r0, [r4]
+  57:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+  58:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     *sobj = osSemaphoreNew(1, 1, NULL);
+  59:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+  60:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  61:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+  62:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     ret = (*sobj != NULL);
+  61              		.loc 1 62 5 is_stmt 1 view .LVU9
+  62              	.LVL4:
+  63:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  64:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     return ret;
+  63              		.loc 1 64 5 view .LVU10
+  65:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+  64              		.loc 1 65 1 is_stmt 0 view .LVU11
+  65 0016 0038     		subs	r0, r0, #0
+  66              	.LVL5:
+  67              		.loc 1 65 1 view .LVU12
+  68 0018 18BF     		it	ne
+  69 001a 0120     		movne	r0, #1
+  70 001c 02B0     		add	sp, sp, #8
+  71              	.LCFI2:
+  72              		.cfi_def_cfa_offset 8
+  73              		@ sp needed
+  74 001e 10BD     		pop	{r4, pc}
+  75              		.loc 1 65 1 view .LVU13
+  76              		.cfi_endproc
+  77              	.LFE146:
+  79              		.section	.text.ff_del_syncobj,"ax",%progbits
+  80              		.align	1
+  81              		.global	ff_del_syncobj
+  82              		.syntax unified
+  83              		.thumb
+  84              		.thumb_func
+  86              	ff_del_syncobj:
+  87              	.LVL6:
+  88              	.LFB147:
+  66:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  67:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  68:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  69:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  70:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* Delete a Synchronization Object                                        */
+  71:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  72:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* This function is called in f_mount() function to delete a synchronization
+  73:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /  object that created with ff_cre_syncobj() function. When a 0 is returned,
+  74:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /  the f_mount() function fails with FR_INT_ERR.
+  75:Middlewares/Third_Party/FatFs/src/option/syscall.c **** */
+  76:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  77:Middlewares/Third_Party/FatFs/src/option/syscall.c **** int ff_del_syncobj (	/* 1:Function succeeded, 0:Could not delete due to any error */
+  78:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 	_SYNC_t sobj		/* Sync object tied to the logical drive to be deleted */
+  79:Middlewares/Third_Party/FatFs/src/option/syscall.c **** )
+  80:Middlewares/Third_Party/FatFs/src/option/syscall.c **** {
+  89              		.loc 1 80 1 is_stmt 1 view -0
+  90              		.cfi_startproc
+  91              		@ args = 0, pretend = 0, frame = 0
+  92              		@ frame_needed = 0, uses_anonymous_args = 0
+  93              		.loc 1 80 1 is_stmt 0 view .LVU15
+  94 0000 08B5     		push	{r3, lr}
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 4
+
+
+  95              	.LCFI3:
+  96              		.cfi_def_cfa_offset 8
+  97              		.cfi_offset 3, -8
+  98              		.cfi_offset 14, -4
+  81:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _USE_MUTEX
+  82:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     osMutexDelete (sobj);
+  83:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+  84:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     osSemaphoreDelete (sobj);
+  99              		.loc 1 84 5 is_stmt 1 view .LVU16
+ 100 0002 FFF7FEFF 		bl	osSemaphoreDelete
+ 101              	.LVL7:
+  85:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+  86:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     return 1;
+ 102              		.loc 1 86 5 view .LVU17
+  87:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+ 103              		.loc 1 87 1 is_stmt 0 view .LVU18
+ 104 0006 0120     		movs	r0, #1
+ 105 0008 08BD     		pop	{r3, pc}
+ 106              		.cfi_endproc
+ 107              	.LFE147:
+ 109              		.section	.text.ff_req_grant,"ax",%progbits
+ 110              		.align	1
+ 111              		.global	ff_req_grant
+ 112              		.syntax unified
+ 113              		.thumb
+ 114              		.thumb_func
+ 116              	ff_req_grant:
+ 117              	.LVL8:
+ 118              	.LFB148:
+  88:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  89:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  90:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  91:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  92:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* Request Grant to Access the Volume                                     */
+  93:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+  94:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* This function is called on entering file functions to lock the volume.
+  95:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /  When a 0 is returned, the file function fails with FR_TIMEOUT.
+  96:Middlewares/Third_Party/FatFs/src/option/syscall.c **** */
+  97:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+  98:Middlewares/Third_Party/FatFs/src/option/syscall.c **** int ff_req_grant (	/* 1:Got a grant to access the volume, 0:Could not get a grant */
+  99:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 	_SYNC_t sobj	/* Sync object to wait */
+ 100:Middlewares/Third_Party/FatFs/src/option/syscall.c **** )
+ 101:Middlewares/Third_Party/FatFs/src/option/syscall.c **** {
+ 119              		.loc 1 101 1 is_stmt 1 view -0
+ 120              		.cfi_startproc
+ 121              		@ args = 0, pretend = 0, frame = 0
+ 122              		@ frame_needed = 0, uses_anonymous_args = 0
+ 123              		.loc 1 101 1 is_stmt 0 view .LVU20
+ 124 0000 08B5     		push	{r3, lr}
+ 125              	.LCFI4:
+ 126              		.cfi_def_cfa_offset 8
+ 127              		.cfi_offset 3, -8
+ 128              		.cfi_offset 14, -4
+ 102:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   int ret = 0;
+ 129              		.loc 1 102 3 is_stmt 1 view .LVU21
+ 130              	.LVL9:
+ 103:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if (osCMSIS < 0x20000U)
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 5
+
+
+ 104:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 105:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _USE_MUTEX
+ 106:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   if(osMutexWait(sobj, _FS_TIMEOUT) == osOK)
+ 107:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+ 108:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   if(osSemaphoreWait(sobj, _FS_TIMEOUT) == osOK)
+ 131              		.loc 1 108 3 view .LVU22
+ 132              		.loc 1 108 6 is_stmt 0 view .LVU23
+ 133 0002 4FF47A71 		mov	r1, #1000
+ 134 0006 FFF7FEFF 		bl	osSemaphoreWait
+ 135              	.LVL10:
+ 136              		.loc 1 108 5 discriminator 1 view .LVU24
+ 137 000a 08B1     		cbz	r0, .L7
+ 102:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   int ret = 0;
+ 138              		.loc 1 102 7 view .LVU25
+ 139 000c 0020     		movs	r0, #0
+ 140              	.LVL11:
+ 141              	.L5:
+ 109:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+ 110:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 111:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+ 112:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 113:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _USE_MUTEX
+ 114:Middlewares/Third_Party/FatFs/src/option/syscall.c ****    if(osMutexAcquire(sobj, _FS_TIMEOUT) == osOK)
+ 115:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+ 116:Middlewares/Third_Party/FatFs/src/option/syscall.c ****    if(osSemaphoreAcquire(sobj, _FS_TIMEOUT) == osOK)
+ 117:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+ 118:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 119:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+ 120:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   {
+ 121:Middlewares/Third_Party/FatFs/src/option/syscall.c ****     ret = 1;
+ 122:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   }
+ 123:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 124:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   return ret;
+ 125:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+ 142              		.loc 1 125 1 view .LVU26
+ 143 000e 08BD     		pop	{r3, pc}
+ 144              	.LVL12:
+ 145              	.L7:
+ 121:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   }
+ 146              		.loc 1 121 9 view .LVU27
+ 147 0010 0120     		movs	r0, #1
+ 148              	.LVL13:
+ 124:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+ 149              		.loc 1 124 3 is_stmt 1 view .LVU28
+ 124:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+ 150              		.loc 1 124 10 is_stmt 0 view .LVU29
+ 151 0012 FCE7     		b	.L5
+ 152              		.cfi_endproc
+ 153              	.LFE148:
+ 155              		.section	.text.ff_rel_grant,"ax",%progbits
+ 156              		.align	1
+ 157              		.global	ff_rel_grant
+ 158              		.syntax unified
+ 159              		.thumb
+ 160              		.thumb_func
+ 162              	ff_rel_grant:
+ 163              	.LVL14:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 6
+
+
+ 164              	.LFB149:
+ 126:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 127:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 128:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 129:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+ 130:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* Release Grant to Access the Volume                                     */
+ 131:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /*------------------------------------------------------------------------*/
+ 132:Middlewares/Third_Party/FatFs/src/option/syscall.c **** /* This function is called on leaving file functions to unlock the volume.
+ 133:Middlewares/Third_Party/FatFs/src/option/syscall.c **** */
+ 134:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 
+ 135:Middlewares/Third_Party/FatFs/src/option/syscall.c **** void ff_rel_grant (
+ 136:Middlewares/Third_Party/FatFs/src/option/syscall.c **** 	_SYNC_t sobj	/* Sync object to be signaled */
+ 137:Middlewares/Third_Party/FatFs/src/option/syscall.c **** )
+ 138:Middlewares/Third_Party/FatFs/src/option/syscall.c **** {
+ 165              		.loc 1 138 1 is_stmt 1 view -0
+ 166              		.cfi_startproc
+ 167              		@ args = 0, pretend = 0, frame = 0
+ 168              		@ frame_needed = 0, uses_anonymous_args = 0
+ 169              		.loc 1 138 1 is_stmt 0 view .LVU31
+ 170 0000 08B5     		push	{r3, lr}
+ 171              	.LCFI5:
+ 172              		.cfi_def_cfa_offset 8
+ 173              		.cfi_offset 3, -8
+ 174              		.cfi_offset 14, -4
+ 139:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #if _USE_MUTEX
+ 140:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   osMutexRelease(sobj);
+ 141:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #else
+ 142:Middlewares/Third_Party/FatFs/src/option/syscall.c ****   osSemaphoreRelease(sobj);
+ 175              		.loc 1 142 3 is_stmt 1 view .LVU32
+ 176 0002 FFF7FEFF 		bl	osSemaphoreRelease
+ 177              	.LVL15:
+ 143:Middlewares/Third_Party/FatFs/src/option/syscall.c **** #endif
+ 144:Middlewares/Third_Party/FatFs/src/option/syscall.c **** }
+ 178              		.loc 1 144 1 is_stmt 0 view .LVU33
+ 179 0006 08BD     		pop	{r3, pc}
+ 180              		.cfi_endproc
+ 181              	.LFE149:
+ 183              		.text
+ 184              	.Letext0:
+ 185              		.file 2 "Middlewares/Third_Party/FatFs/src/option/../integer.h"
+ 186              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 187              		.file 4 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 188              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM7/r0p1/portmacro.h"
+ 189              		.file 6 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
+ 190              		.file 7 "Middlewares/Third_Party/FreeRTOS/Source/include/queue.h"
+ 191              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/include/semphr.h"
+ 192              		.file 9 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS/cmsis_os.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 syscall.c
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:21     .text.ff_cre_syncobj:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:27     .text.ff_cre_syncobj:00000000 ff_cre_syncobj
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:80     .text.ff_del_syncobj:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:86     .text.ff_del_syncobj:00000000 ff_del_syncobj
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:110    .text.ff_req_grant:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:116    .text.ff_req_grant:00000000 ff_req_grant
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:156    .text.ff_rel_grant:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccIEGsxr.s:162    .text.ff_rel_grant:00000000 ff_rel_grant
+
+UNDEFINED SYMBOLS
+osSemaphoreCreate
+osSemaphoreDelete
+osSemaphoreWait
+osSemaphoreRelease

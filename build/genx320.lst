@@ -1,0 +1,3936 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"genx320.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/genx320.c"
+  20              		.section	.text.GenX320_I2C_Write32,"ax",%progbits
+  21              		.align	1
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	GenX320_I2C_Write32:
+  27              	.LVL0:
+  28              	.LFB159:
+   1:Src/genx320.c **** /**
+   2:Src/genx320.c ****   ******************************************************************************
+   3:Src/genx320.c ****   * @file    genx320.c
+   4:Src/genx320.c ****   * @brief   Prophesee GenX320 Dynamic Vision Sensor driver implementation
+   5:Src/genx320.c ****   *          Based on OpenEB register map for GenX320ES
+   6:Src/genx320.c ****   ******************************************************************************
+   7:Src/genx320.c ****   */
+   8:Src/genx320.c **** 
+   9:Src/genx320.c **** /* Includes ------------------------------------------------------------------*/
+  10:Src/genx320.c **** #include "genx320.h"
+  11:Src/genx320.c **** #include "main.h"
+  12:Src/genx320.c **** #include <string.h>
+  13:Src/genx320.c **** #include <stdio.h>
+  14:Src/genx320.c **** 
+  15:Src/genx320.c **** /* Private defines -----------------------------------------------------------*/
+  16:Src/genx320.c **** #define GENX320_I2C_TIMEOUT     1000  /* I2C timeout in ms */
+  17:Src/genx320.c **** #define GENX320_RESET_DELAY     50    /* Reset delay in ms */
+  18:Src/genx320.c **** 
+  19:Src/genx320.c **** /* GenX320 Register Addresses (from OpenEB genx320es_registermap.h) */
+  20:Src/genx320.c **** #define REG_TOP_CHICKEN         0x0064  /* Standby and mode control */
+  21:Src/genx320.c **** #define REG_IO_CTRL0            0x0600  /* IO control 0 */
+  22:Src/genx320.c **** #define REG_IO_CTRL1            0x0604  /* IO control 1 */
+  23:Src/genx320.c **** #define REG_IO_CTRL2            0x0608  /* IO control 2 - parallel interface pins */
+  24:Src/genx320.c **** #define REG_IO_CTRL3            0x060C  /* IO control 3 */
+  25:Src/genx320.c **** 
+  26:Src/genx320.c **** #define REG_EHC_PIPELINE_CTRL   0x4000  /* EHC pipeline control */
+  27:Src/genx320.c **** #define REG_ERC_PIPELINE_CTRL   0x6000  /* ERC pipeline control */
+  28:Src/genx320.c **** #define REG_EDF_PIPELINE_CTRL   0x7000  /* EDF pipeline control */
+  29:Src/genx320.c **** #define REG_EDF_CONTROL         0x7044  /* EDF format control */
+  30:Src/genx320.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 2
+
+
+  31:Src/genx320.c **** #define REG_CPI_PIPELINE_CTRL   0x8000  /* CPI (Camera Parallel Interface) control */
+  32:Src/genx320.c **** #define REG_CPI_PIPELINE_STATUS 0x8004  /* CPI status */
+  33:Src/genx320.c **** #define REG_CPI_IF_CTRL         0x8018  /* CPI interface control */
+  34:Src/genx320.c **** 
+  35:Src/genx320.c **** #define REG_RO_READOUT_CTRL     0x9000  /* Readout control */
+  36:Src/genx320.c **** #define REG_RO_TIME_BASE_CTRL   0x9008  /* Time base control */
+  37:Src/genx320.c **** #define REG_RO_LP_CTRL          0x9028  /* Low power control */
+  38:Src/genx320.c **** 
+  39:Src/genx320.c **** #define REG_MIPI_CSI_CTRL       0xB000  /* MIPI CSI control */
+  40:Src/genx320.c **** #define REG_MIPI_PLL_CTRL       0xB00C  /* MIPI PLL control */
+  41:Src/genx320.c **** 
+  42:Src/genx320.c **** /* Bias registers */
+  43:Src/genx320.c **** #define REG_BIAS_BASE           0x1000
+  44:Src/genx320.c **** #define REG_BIAS_DIFF_ON        0x1000
+  45:Src/genx320.c **** #define REG_BIAS_DIFF_OFF       0x1004
+  46:Src/genx320.c **** #define REG_BIAS_FO             0x1100
+  47:Src/genx320.c **** #define REG_BIAS_HPF            0x1104
+  48:Src/genx320.c **** #define REG_BIAS_REFR           0x1108
+  49:Src/genx320.c **** 
+  50:Src/genx320.c **** /* Private function prototypes -----------------------------------------------*/
+  51:Src/genx320.c **** static GenX320_Status_t GenX320_I2C_Write32(GenX320_Handle_t *hgenx, uint32_t reg, uint32_t value);
+  52:Src/genx320.c **** static GenX320_Status_t GenX320_I2C_Read32(GenX320_Handle_t *hgenx, uint32_t reg, uint32_t *value);
+  53:Src/genx320.c **** 
+  54:Src/genx320.c **** /* Debug output (defined in main.c) */
+  55:Src/genx320.c **** extern void Debug_Print(const char *str);
+  56:Src/genx320.c **** 
+  57:Src/genx320.c **** /* Write and verify helper - writes a value then reads it back to confirm */
+  58:Src/genx320.c **** static GenX320_Status_t GenX320_WriteVerify(GenX320_Handle_t *hgenx, uint32_t reg, uint32_t value, 
+  59:Src/genx320.c **** {
+  60:Src/genx320.c ****     char dbg[100];
+  61:Src/genx320.c ****     uint32_t readback = 0;
+  62:Src/genx320.c ****     GenX320_Status_t status;
+  63:Src/genx320.c ****     
+  64:Src/genx320.c ****     status = GenX320_I2C_Write32(hgenx, reg, value);
+  65:Src/genx320.c ****     if (status != GENX320_OK) {
+  66:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [FAIL] %s write failed!\r\n", name);
+  67:Src/genx320.c ****         Debug_Print(dbg);
+  68:Src/genx320.c ****         return status;
+  69:Src/genx320.c ****     }
+  70:Src/genx320.c ****     
+  71:Src/genx320.c ****     /* Small delay for register to settle */
+  72:Src/genx320.c ****     HAL_Delay(1);
+  73:Src/genx320.c ****     
+  74:Src/genx320.c ****     status = GenX320_I2C_Read32(hgenx, reg, &readback);
+  75:Src/genx320.c ****     if (status != GENX320_OK) {
+  76:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [FAIL] %s readback failed!\r\n", name);
+  77:Src/genx320.c ****         Debug_Print(dbg);
+  78:Src/genx320.c ****         return status;
+  79:Src/genx320.c ****     }
+  80:Src/genx320.c ****     
+  81:Src/genx320.c ****     if (readback != value) {
+  82:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [WARN] %s: wrote=0x%08lX read=0x%08lX\r\n", 
+  83:Src/genx320.c ****                  name, (unsigned long)value, (unsigned long)readback);
+  84:Src/genx320.c ****         Debug_Print(dbg);
+  85:Src/genx320.c ****     }
+  86:Src/genx320.c ****     
+  87:Src/genx320.c ****     return GENX320_OK;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 3
+
+
+  88:Src/genx320.c **** }
+  89:Src/genx320.c **** 
+  90:Src/genx320.c **** /* Exported functions --------------------------------------------------------*/
+  91:Src/genx320.c **** 
+  92:Src/genx320.c **** /**
+  93:Src/genx320.c ****   * @brief  Power on the camera via DCMI_PWR_EN pin
+  94:Src/genx320.c ****   */
+  95:Src/genx320.c **** void GenX320_PowerOn(void)
+  96:Src/genx320.c **** {
+  97:Src/genx320.c ****     /* DCMI_PWR_EN is on PH13 - set high to power on camera */
+  98:Src/genx320.c ****     HAL_GPIO_WritePin(DCMI_PWR_EN_GPIO_Port, DCMI_PWR_EN_Pin, GPIO_PIN_SET);
+  99:Src/genx320.c ****     HAL_Delay(100);  /* Wait for power to stabilize */
+ 100:Src/genx320.c **** }
+ 101:Src/genx320.c **** 
+ 102:Src/genx320.c **** /**
+ 103:Src/genx320.c ****   * @brief  Power off the camera via DCMI_PWR_EN pin
+ 104:Src/genx320.c ****   */
+ 105:Src/genx320.c **** void GenX320_PowerOff(void)
+ 106:Src/genx320.c **** {
+ 107:Src/genx320.c ****     HAL_GPIO_WritePin(DCMI_PWR_EN_GPIO_Port, DCMI_PWR_EN_Pin, GPIO_PIN_RESET);
+ 108:Src/genx320.c **** }
+ 109:Src/genx320.c **** 
+ 110:Src/genx320.c **** /**
+ 111:Src/genx320.c ****   * @brief  Initialize the GenX320 sensor with parallel output
+ 112:Src/genx320.c ****   *         Based on OFFICIAL OpenEB genx320mp_cx3_issd.h sequence!
+ 113:Src/genx320.c ****   *         CRITICAL: Must follow exact register order from official SDK
+ 114:Src/genx320.c ****   */
+ 115:Src/genx320.c **** GenX320_Status_t GenX320_Init(GenX320_Handle_t *hgenx, 
+ 116:Src/genx320.c ****                                I2C_HandleTypeDef *hi2c,
+ 117:Src/genx320.c ****                                DCMI_HandleTypeDef *hdcmi)
+ 118:Src/genx320.c **** {
+ 119:Src/genx320.c ****     GenX320_Status_t status;
+ 120:Src/genx320.c ****     uint32_t reg_val;
+ 121:Src/genx320.c ****     char dbg[100];
+ 122:Src/genx320.c ****     
+ 123:Src/genx320.c ****     if (hgenx == NULL || hi2c == NULL || hdcmi == NULL) {
+ 124:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 125:Src/genx320.c ****     }
+ 126:Src/genx320.c ****     
+ 127:Src/genx320.c ****     /* Store handles */
+ 128:Src/genx320.c ****     hgenx->hi2c = hi2c;
+ 129:Src/genx320.c ****     hgenx->hdcmi = hdcmi;
+ 130:Src/genx320.c ****     hgenx->timestamp_high = 0;
+ 131:Src/genx320.c ****     hgenx->streaming = false;
+ 132:Src/genx320.c ****     hgenx->frame_ready = false;
+ 133:Src/genx320.c ****     hgenx->event_count = 0;
+ 134:Src/genx320.c ****     
+ 135:Src/genx320.c ****     /* Power on the camera module */
+ 136:Src/genx320.c ****     GenX320_PowerOn();
+ 137:Src/genx320.c ****     HAL_Delay(100);
+ 138:Src/genx320.c ****     
+ 139:Src/genx320.c ****     /* Detect sensor - just check if it responds */
+ 140:Src/genx320.c ****     status = GenX320_Detect(hgenx);
+ 141:Src/genx320.c ****     if (status != GENX320_OK) {
+ 142:Src/genx320.c ****         Debug_Print("  [ERR] Sensor not detected!\r\n");
+ 143:Src/genx320.c ****         return status;
+ 144:Src/genx320.c ****     }
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 4
+
+
+ 145:Src/genx320.c ****     
+ 146:Src/genx320.c ****     Debug_Print("  [..] Reading chip ID...\r\n");
+ 147:Src/genx320.c ****     
+ 148:Src/genx320.c ****     /* Read chip ID at address 0x0000 */
+ 149:Src/genx320.c ****     status = GenX320_I2C_Read32(hgenx, 0x0000, &reg_val);
+ 150:Src/genx320.c ****     if (status == GENX320_OK) {
+ 151:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [OK] Chip ID: 0x%08lX\r\n", (unsigned long)reg_val);
+ 152:Src/genx320.c ****         Debug_Print(dbg);
+ 153:Src/genx320.c ****     }
+ 154:Src/genx320.c ****     
+ 155:Src/genx320.c ****     /* ================================================================
+ 156:Src/genx320.c ****      * OFFICIAL ISSD INIT SEQUENCE FROM genx320mp_cx3_issd.h
+ 157:Src/genx320.c ****      * This is the EXACT sequence used by Prophesee SDK!
+ 158:Src/genx320.c ****      * ================================================================ */
+ 159:Src/genx320.c ****     
+ 160:Src/genx320.c ****     Debug_Print("  [..] === OFFICIAL ISSD INIT SEQUENCE ===\r\n");
+ 161:Src/genx320.c ****     
+ 162:Src/genx320.c ****     /* === STEP 1: Mode control - standby === */
+ 163:Src/genx320.c ****     Debug_Print("  [..] Step 1: Enter standby mode...\r\n");
+ 164:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x001C, 0x00000001);  /* mode_ctrl: standby */
+ 165:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ 166:Src/genx320.c ****     
+ 167:Src/genx320.c ****     /* === STEP 2: SOFT RESET (Critical for GenX320MP!) === */
+ 168:Src/genx320.c ****     Debug_Print("  [..] Step 2: Soft reset pulse...\r\n");
+ 169:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xF004, 0x00000001);  /* reset_ctrl: assert reset */
+ 170:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ 171:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xF004, 0x00000000);  /* reset_ctrl: release reset */
+ 172:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ 173:Src/genx320.c ****     
+ 174:Src/genx320.c ****     /* Verify RISC-V is alive (optional debug - magic value is 0xCAFEBABE) */
+ 175:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0xF010, &reg_val);
+ 176:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RISC-V magic (0xF010) = 0x%08lX (exp 0xCAFEBABE)\r\n", (unsigned 
+ 177:Src/genx320.c ****     Debug_Print(dbg);
+ 178:Src/genx320.c ****     
+ 179:Src/genx320.c ****     /* === STEP 3: MIPI/PLL Configuration (needed even for CPI mode) === */
+ 180:Src/genx320.c ****     Debug_Print("  [..] Step 3: PLL/MIPI subsystem init...\r\n");
+ 181:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB010, 0x00000000);  /* mipi_dphy: reset */
+ 182:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB000, 0x1000C003);  /* mipi_csi/csi_ctrl: PLL config */
+ 183:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x704C, 0x00002710);  /* edf/edf_packet_timer_max */
+ 184:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7100, 0x0000FFFF);  /* edf/oflow_recovery_th */
+ 185:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00B8, 0x00000020);  /* top_ctrl: some enable */
+ 186:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00C0, 0x000000B8);  /* top_ctrl2 */
+ 187:Src/genx320.c ****     
+ 188:Src/genx320.c ****     /* PLL setup - from ISSD */
+ 189:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB000, 0x10008803);  /* mipi_csi: pkt_size=0x1000, clk config */
+ 190:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB024, 0x80003E80);  /* mipi_csi/blanking */
+ 191:Src/genx320.c ****     
+ 192:Src/genx320.c ****     /* === STEP 4: Bias Configuration (from ISSD) === */
+ 193:Src/genx320.c ****     Debug_Print("  [..] Step 4: Bias configuration...\r\n");
+ 194:Src/genx320.c ****     
+ 195:Src/genx320.c ****     /* Release bias reset */
+ 196:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1208, 0x00000030);
+ 197:Src/genx320.c ****     HAL_Delay(1);  /* 200us in ISSD */
+ 198:Src/genx320.c ****     
+ 199:Src/genx320.c ****     /* Bias values from official ISSD */
+ 200:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1104, 0x01010019);
+ 201:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1128, 0x01010019);
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 5
+
+
+ 202:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x110C, 0x01010015);
+ 203:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1130, 0x01010014);
+ 204:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1000, 0x0301003D);
+ 205:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1004, 0x03010022);
+ 206:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1008, 0x0101003F);
+ 207:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1100, 0x03010028);
+ 208:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1104, 0x01010019);
+ 209:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1108, 0x01010033);
+ 210:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x110C, 0x0101001C);
+ 211:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1110, 0x01010039);
+ 212:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1114, 0x0309000A);
+ 213:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1118, 0x03010038);
+ 214:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x111C, 0x03000074);
+ 215:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1120, 0x010000A4);
+ 216:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1208, 0x00000035);
+ 217:Src/genx320.c ****     
+ 218:Src/genx320.c ****     /* === STEP 5: Verify registers are being written === */
+ 219:Src/genx320.c ****     Debug_Print("  [..] Step 5: Verifying register writes...\r\n");
+ 220:Src/genx320.c ****     
+ 221:Src/genx320.c ****     /* Read back bias register to verify writes are working */
+ 222:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x1000, &reg_val);
+ 223:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  BIAS_DIFF_ON (0x1000) = 0x%08lX (exp 0x0301003D)\r\n", (unsigned 
+ 224:Src/genx320.c ****     Debug_Print(dbg);
+ 225:Src/genx320.c ****     
+ 226:Src/genx320.c ****     if (reg_val == 0x00000000 || reg_val == 0xFFFFFFFF) {
+ 227:Src/genx320.c ****         Debug_Print("  [WARN] Registers NOT being written! Sensor may be locked.\r\n");
+ 228:Src/genx320.c ****         Debug_Print("  [..] Trying alternate unlock sequence...\r\n");
+ 229:Src/genx320.c ****         
+ 230:Src/genx320.c ****         /* Try mode_ctrl unlock sequence */
+ 231:Src/genx320.c ****         GenX320_I2C_Write32(hgenx, 0x001C, 0x00000001);  /* standby */
+ 232:Src/genx320.c ****         HAL_Delay(50);
+ 233:Src/genx320.c ****         GenX320_I2C_Write32(hgenx, 0x001C, 0x00000000);  /* normal */
+ 234:Src/genx320.c ****         HAL_Delay(50);
+ 235:Src/genx320.c ****         
+ 236:Src/genx320.c ****         /* Re-apply critical registers */
+ 237:Src/genx320.c ****         GenX320_I2C_Write32(hgenx, 0x1000, 0x0301003D);
+ 238:Src/genx320.c ****         GenX320_I2C_Read32(hgenx, 0x1000, &reg_val);
+ 239:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  After unlock: BIAS = 0x%08lX\r\n", (unsigned long)reg_val);
+ 240:Src/genx320.c ****         Debug_Print(dbg);
+ 241:Src/genx320.c ****     }
+ 242:Src/genx320.c ****     
+ 243:Src/genx320.c ****     /* === STEP 6: Configure for CPI parallel mode (NOT MIPI) === */
+ 244:Src/genx320.c ****     Debug_Print("  [..] Step 6: Configure CPI parallel output...\r\n");
+ 245:Src/genx320.c ****     
+ 246:Src/genx320.c ****     /* Set mode_ctrl for PARALLEL interface (bit 2 = 1 for CPI) 
+ 247:Src/genx320.c ****      * 0x00 = MIPI mode
+ 248:Src/genx320.c ****      * 0x01 = Standby
+ 249:Src/genx320.c ****      * 0x04 = Parallel/CPI mode
+ 250:Src/genx320.c ****      */
+ 251:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x001C, 0x00000004);  /* mode_ctrl: PARALLEL mode! */
+ 252:Src/genx320.c ****     HAL_Delay(1);
+ 253:Src/genx320.c ****     
+ 254:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x001C, &reg_val);
+ 255:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  MODE_CTRL (0x001C) = 0x%08lX (exp 0x04=parallel)\r\n", (unsigned 
+ 256:Src/genx320.c ****     Debug_Print(dbg);
+ 257:Src/genx320.c ****     
+ 258:Src/genx320.c ****     /* === STEP 7: Configure CPI Output IO pins === */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 6
+
+
+ 259:Src/genx320.c ****     Debug_Print("  [..] Step 7: Enable CPI IO pins...\r\n");
+ 260:Src/genx320.c ****     
+ 261:Src/genx320.c ****     /* IO CTRL REGISTER MAP (from genx320es_registermap.h):
+ 262:Src/genx320.c ****      * io_ctrl2 (0x0608): PIXCLK (bits 20-24), HSYNC (bits 25-29)
+ 263:Src/genx320.c ****      * io_ctrl3 (0x060C): VSYNC (bits 0-4), D0-D4 
+ 264:Src/genx320.c ****      * io_ctrl4 (0x0610): D5, D6, D7
+ 265:Src/genx320.c ****      * 
+ 266:Src/genx320.c ****      * Each pin has: en(+0), pun(+1), pdn(+2), drive(+3), enzi(+4)
+ 267:Src/genx320.c ****      * For OUTPUT: en=1, pun=0, pdn=0, drive=1, enzi=0 = 0x09 per 5-bit field
+ 268:Src/genx320.c ****      */
+ 269:Src/genx320.c ****     
+ 270:Src/genx320.c ****     /* io_ctrl2: PIXCLK (bits 20-24) + HSYNC (bits 25-29) */
+ 271:Src/genx320.c ****     reg_val = (0x09 << 20) |  /* PIXCLK: en + drive */
+ 272:Src/genx320.c ****               (0x09 << 25);   /* HSYNC:  en + drive */
+ 273:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0608, reg_val);
+ 274:Src/genx320.c ****     
+ 275:Src/genx320.c ****     /* io_ctrl3: VSYNC (bits 0-4) + D0-D4 (bits 5-29) */
+ 276:Src/genx320.c ****     reg_val = (0x09 << 0)  |  /* VSYNC */
+ 277:Src/genx320.c ****               (0x09 << 5)  |  /* D0 */
+ 278:Src/genx320.c ****               (0x09 << 10) |  /* D1 */
+ 279:Src/genx320.c ****               (0x09 << 15) |  /* D2 */
+ 280:Src/genx320.c ****               (0x09 << 20) |  /* D3 */
+ 281:Src/genx320.c ****               (0x09 << 25);   /* D4 */
+ 282:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x060C, reg_val);
+ 283:Src/genx320.c ****     
+ 284:Src/genx320.c ****     /* io_ctrl4: D5-D7 (bits 0-14) */
+ 285:Src/genx320.c ****     reg_val = (0x09 << 0)  |  /* D5 */
+ 286:Src/genx320.c ****               (0x09 << 5)  |  /* D6 */
+ 287:Src/genx320.c ****               (0x09 << 10);   /* D7 */
+ 288:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0610, reg_val);
+ 289:Src/genx320.c ****     
+ 290:Src/genx320.c ****     /* Verify IO configuration */
+ 291:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0608, &reg_val);
+ 292:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl2 = 0x%08lX (pixclk+hsync)\r\n", (unsigned long)reg_val);
+ 293:Src/genx320.c ****     Debug_Print(dbg);
+ 294:Src/genx320.c ****     
+ 295:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x060C, &reg_val);
+ 296:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl3 = 0x%08lX (vsync+d0-d4)\r\n", (unsigned long)reg_val);
+ 297:Src/genx320.c ****     Debug_Print(dbg);
+ 298:Src/genx320.c ****     
+ 299:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0610, &reg_val);
+ 300:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl4 = 0x%08lX (d5-d7)\r\n", (unsigned long)reg_val);
+ 301:Src/genx320.c ****     Debug_Print(dbg);
+ 302:Src/genx320.c ****     
+ 303:Src/genx320.c ****     /* === STEP 8: Configure CPI pipeline === */
+ 304:Src/genx320.c ****     Debug_Print("  [..] Step 8: CPI pipeline config...\r\n");
+ 305:Src/genx320.c ****     
+ 306:Src/genx320.c ****     /* cpi/pipeline_control (0x8000):
+ 307:Src/genx320.c ****      * bit 0: enable = 1
+ 308:Src/genx320.c ****      * bit 5: output_if_mode = 1 (parallel)
+ 309:Src/genx320.c ****      * bit 6: output_width = 0 (8-bit)
+ 310:Src/genx320.c ****      * bit 10: clk_out_en = 1
+ 311:Src/genx320.c ****      * bit 11: clk_control_inversion = 1
+ 312:Src/genx320.c ****      * = 0x0C21
+ 313:Src/genx320.c ****      */
+ 314:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8000, 0x00000C21);
+ 315:Src/genx320.c ****     
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 7
+
+
+ 316:Src/genx320.c ****     /* cpi/output_if_control (0x8018): sync polarity */
+ 317:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8018, 0x00000000);  /* active HIGH */
+ 318:Src/genx320.c ****     
+ 319:Src/genx320.c ****     /* CPI packet timing */
+ 320:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8008, 0x00000800);  /* packet_size */
+ 321:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x800C, 0x08100001);  /* packet_period/blanking */
+ 322:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8010, 0x00000020);  /* frame_size */
+ 323:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8014, 0x00000001);  /* frame_blanking */
+ 324:Src/genx320.c ****     
+ 325:Src/genx320.c ****     /* Verify CPI config */
+ 326:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x8000, &reg_val);
+ 327:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_CTRL = 0x%08lX (exp 0x0C21)\r\n", (unsigned long)reg_val);
+ 328:Src/genx320.c ****     Debug_Print(dbg);
+ 329:Src/genx320.c ****     
+ 330:Src/genx320.c ****     /* === STEP 9: Event pipeline (EDF/ERC/EHC) === */
+ 331:Src/genx320.c ****     Debug_Print("  [..] Step 9: Event pipeline...\r\n");
+ 332:Src/genx320.c ****     
+ 333:Src/genx320.c ****     /* EDF - Event Data Formatter */
+ 334:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7000, 0x00000001);  /* edf/pipeline_control: enable */
+ 335:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7044, 0x00000002);  /* edf/control: format=EVT2.1 */
+ 336:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7048, 0x00000000);  /* edf/th_recovery */
+ 337:Src/genx320.c ****     
+ 338:Src/genx320.c ****     /* ERC/EHC bypass */
+ 339:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x6000, 0x00000005);  /* erc: enable + bypass */
+ 340:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x4000, 0x00000005);  /* ehc: enable + bypass */
+ 341:Src/genx320.c ****     
+ 342:Src/genx320.c ****     /* === STEP 10: Readout system === */
+ 343:Src/genx320.c ****     Debug_Print("  [..] Step 10: Readout system...\r\n");
+ 344:Src/genx320.c ****     
+ 345:Src/genx320.c ****     /* Configure readout */
+ 346:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x9008, 0x00000194);  /* ro/time_base_ctrl */
+ 347:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x9000, 0x00000200);  /* ro/readout_ctrl: digital pipe */
+ 348:Src/genx320.c ****     
+ 349:Src/genx320.c ****     /* Global control - sensor ready */
+ 350:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0000, 0x00000802);  /* global_ctrl */
+ 351:Src/genx320.c ****     
+ 352:Src/genx320.c ****     /* iph_mirr_ctrl enable */
+ 353:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0074, 0x00000001);
+ 354:Src/genx320.c ****     HAL_Delay(1);
+ 355:Src/genx320.c ****     
+ 356:Src/genx320.c ****     /* === COMPREHENSIVE DEBUG DUMP === */
+ 357:Src/genx320.c ****     Debug_Print("\r\n=== REGISTER DUMP ===\r\n");
+ 358:Src/genx320.c ****     
+ 359:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0000, &reg_val);
+ 360:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  GLOBAL_CTRL (0x0000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 361:Src/genx320.c ****     Debug_Print(dbg);
+ 362:Src/genx320.c ****     
+ 363:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x001C, &reg_val);
+ 364:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  MODE_CTRL (0x001C) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 365:Src/genx320.c ****     Debug_Print(dbg);
+ 366:Src/genx320.c ****     
+ 367:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0608, &reg_val);
+ 368:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL2 (0x0608) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 369:Src/genx320.c ****     Debug_Print(dbg);
+ 370:Src/genx320.c ****     
+ 371:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x060C, &reg_val);
+ 372:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL3 (0x060C) = 0x%08lX\r\n", (unsigned long)reg_val);
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 8
+
+
+ 373:Src/genx320.c ****     Debug_Print(dbg);
+ 374:Src/genx320.c ****     
+ 375:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0610, &reg_val);
+ 376:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL4 (0x0610) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 377:Src/genx320.c ****     Debug_Print(dbg);
+ 378:Src/genx320.c ****     
+ 379:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x8000, &reg_val);
+ 380:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_CTRL (0x8000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 381:Src/genx320.c ****     Debug_Print(dbg);
+ 382:Src/genx320.c ****     
+ 383:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x8004, &reg_val);
+ 384:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_STATUS (0x8004) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 385:Src/genx320.c ****     Debug_Print(dbg);
+ 386:Src/genx320.c ****     
+ 387:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x7000, &reg_val);
+ 388:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  EDF_CTRL (0x7000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 389:Src/genx320.c ****     Debug_Print(dbg);
+ 390:Src/genx320.c ****     
+ 391:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x9000, &reg_val);
+ 392:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RO_CTRL (0x9000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 393:Src/genx320.c ****     Debug_Print(dbg);
+ 394:Src/genx320.c ****     
+ 395:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x9008, &reg_val);
+ 396:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RO_TIMEBASE (0x9008) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 397:Src/genx320.c ****     Debug_Print(dbg);
+ 398:Src/genx320.c ****     
+ 399:Src/genx320.c ****     Debug_Print("=== END REGISTER DUMP ===\r\n\r\n");
+ 400:Src/genx320.c ****     
+ 401:Src/genx320.c ****     Debug_Print("  [OK] GenX320 init complete (CPI parallel mode)\r\n");
+ 402:Src/genx320.c ****     
+ 403:Src/genx320.c ****     return GENX320_OK;
+ 404:Src/genx320.c **** }
+ 405:Src/genx320.c **** 
+ 406:Src/genx320.c **** /**
+ 407:Src/genx320.c ****   * @brief  Detect if GenX320 sensor is present
+ 408:Src/genx320.c ****   */
+ 409:Src/genx320.c **** GenX320_Status_t GenX320_Detect(GenX320_Handle_t *hgenx)
+ 410:Src/genx320.c **** {
+ 411:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 412:Src/genx320.c ****     
+ 413:Src/genx320.c ****     if (hgenx == NULL || hgenx->hi2c == NULL) {
+ 414:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 415:Src/genx320.c ****     }
+ 416:Src/genx320.c ****     
+ 417:Src/genx320.c ****     /* Check if device responds at the I2C address */
+ 418:Src/genx320.c ****     hal_status = HAL_I2C_IsDeviceReady(hgenx->hi2c, GENX320_I2C_ADDR << 1, 3, 100);
+ 419:Src/genx320.c ****     
+ 420:Src/genx320.c ****     if (hal_status != HAL_OK) {
+ 421:Src/genx320.c ****         return GENX320_NOT_DETECTED;
+ 422:Src/genx320.c ****     }
+ 423:Src/genx320.c ****     
+ 424:Src/genx320.c ****     return GENX320_OK;
+ 425:Src/genx320.c **** }
+ 426:Src/genx320.c **** 
+ 427:Src/genx320.c **** /**
+ 428:Src/genx320.c ****   * @brief  Get default configuration
+ 429:Src/genx320.c ****   */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 9
+
+
+ 430:Src/genx320.c **** void GenX320_GetDefaultConfig(GenX320_Config_t *config)
+ 431:Src/genx320.c **** {
+ 432:Src/genx320.c ****     if (config == NULL) {
+ 433:Src/genx320.c ****         return;
+ 434:Src/genx320.c ****     }
+ 435:Src/genx320.c ****     
+ 436:Src/genx320.c ****     config->bias_diff_on = GENX320_BIAS_DIFF_ON_DEFAULT;
+ 437:Src/genx320.c ****     config->bias_diff_off = GENX320_BIAS_DIFF_OFF_DEFAULT;
+ 438:Src/genx320.c ****     config->bias_fo = GENX320_BIAS_FO_DEFAULT;
+ 439:Src/genx320.c ****     config->bias_hpf = GENX320_BIAS_HPF_DEFAULT;
+ 440:Src/genx320.c ****     config->bias_refr = GENX320_BIAS_REFR_DEFAULT;
+ 441:Src/genx320.c ****     config->td_enable = true;
+ 442:Src/genx320.c ****     config->afk_enable = false;
+ 443:Src/genx320.c ****     config->stc_enable = false;
+ 444:Src/genx320.c ****     config->roi_x_start = 0;
+ 445:Src/genx320.c ****     config->roi_x_end = GENX320_WIDTH - 1;
+ 446:Src/genx320.c ****     config->roi_y_start = 0;
+ 447:Src/genx320.c ****     config->roi_y_end = GENX320_HEIGHT - 1;
+ 448:Src/genx320.c **** }
+ 449:Src/genx320.c **** 
+ 450:Src/genx320.c **** /**
+ 451:Src/genx320.c ****   * @brief  Configure the GenX320 sensor
+ 452:Src/genx320.c ****   */
+ 453:Src/genx320.c **** GenX320_Status_t GenX320_Configure(GenX320_Handle_t *hgenx, 
+ 454:Src/genx320.c ****                                     GenX320_Config_t *config)
+ 455:Src/genx320.c **** {
+ 456:Src/genx320.c ****     if (hgenx == NULL || config == NULL) {
+ 457:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 458:Src/genx320.c ****     }
+ 459:Src/genx320.c ****     
+ 460:Src/genx320.c ****     /* Store configuration */
+ 461:Src/genx320.c ****     memcpy(&hgenx->config, config, sizeof(GenX320_Config_t));
+ 462:Src/genx320.c ****     
+ 463:Src/genx320.c ****     /* Note: Bias configuration requires specific register format
+ 464:Src/genx320.c ****      * From OpenEB, biases use a packed format with enable bits
+ 465:Src/genx320.c ****      * For now, skip detailed bias config - use defaults */
+ 466:Src/genx320.c ****     
+ 467:Src/genx320.c ****     return GENX320_OK;
+ 468:Src/genx320.c **** }
+ 469:Src/genx320.c **** 
+ 470:Src/genx320.c **** /**
+ 471:Src/genx320.c ****   * @brief  Start event streaming
+ 472:Src/genx320.c ****   *         Based on START sequence from OpenEB, adapted for CPI parallel
+ 473:Src/genx320.c ****   */
+ 474:Src/genx320.c **** GenX320_Status_t GenX320_StartStreaming(GenX320_Handle_t *hgenx,
+ 475:Src/genx320.c ****                                          uint32_t *event_buffer,
+ 476:Src/genx320.c ****                                          uint32_t buffer_size)
+ 477:Src/genx320.c **** {
+ 478:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 479:Src/genx320.c ****     char dbg[80];
+ 480:Src/genx320.c ****     uint32_t reg_val;
+ 481:Src/genx320.c ****     
+ 482:Src/genx320.c ****     if (hgenx == NULL || event_buffer == NULL) {
+ 483:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 484:Src/genx320.c ****     }
+ 485:Src/genx320.c ****     
+ 486:Src/genx320.c ****     Debug_Print("  [..] Starting streaming...\r\n");
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 10
+
+
+ 487:Src/genx320.c ****     
+ 488:Src/genx320.c ****     /* Clear buffer */
+ 489:Src/genx320.c ****     memset(event_buffer, 0, buffer_size);
+ 490:Src/genx320.c ****     
+ 491:Src/genx320.c ****     /* === Ensure sensor is out of low power === */
+ 492:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x9028, 0x00000000);  /* ro/lp_ctrl = 0 (exit LP) */
+ 493:Src/genx320.c ****     HAL_Delay(1);
+ 494:Src/genx320.c ****     
+ 495:Src/genx320.c ****     /* === Enable timebase (for timestamps) === */
+ 496:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x9008, 0x00000195);  /* time_base_ctrl enable */
+ 497:Src/genx320.c ****     
+ 498:Src/genx320.c ****     /* === ANALOG START: Clock and streaming enable === */
+ 499:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x002C, 0x0022C724);  /* clkctrl - streaming mode */
+ 500:Src/genx320.c ****     HAL_Delay(1);
+ 501:Src/genx320.c ****     
+ 502:Src/genx320.c ****     /* Global control - START STREAMING */
+ 503:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0000, 0x00000C02);  /* global_ctrl - streaming! */
+ 504:Src/genx320.c ****     HAL_Delay(5);
+ 505:Src/genx320.c ****     
+ 506:Src/genx320.c ****     /* Verify streaming state */
+ 507:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x0000, &reg_val);
+ 508:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  GLOBAL_CTRL = 0x%08lX\r\n", (unsigned long)reg_val);
+ 509:Src/genx320.c ****     Debug_Print(dbg);
+ 510:Src/genx320.c ****     
+ 511:Src/genx320.c ****     GenX320_I2C_Read32(hgenx, 0x8004, &reg_val);
+ 512:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_STATUS = 0x%08lX (empty=%lu, busy=%lu)\r\n", 
+ 513:Src/genx320.c ****              (unsigned long)reg_val,
+ 514:Src/genx320.c ****              (unsigned long)(reg_val & 1),
+ 515:Src/genx320.c ****              (unsigned long)((reg_val >> 1) & 1));
+ 516:Src/genx320.c ****     Debug_Print(dbg);
+ 517:Src/genx320.c ****     
+ 518:Src/genx320.c ****     Debug_Print("  [OK] Sensor streaming enabled\r\n");
+ 519:Src/genx320.c ****     
+ 520:Src/genx320.c ****     /* Start DCMI in continuous mode */
+ 521:Src/genx320.c ****     Debug_Print("  [..] Starting DCMI DMA...\r\n");
+ 522:Src/genx320.c ****     hal_status = HAL_DCMI_Start_DMA(hgenx->hdcmi, DCMI_MODE_CONTINUOUS,
+ 523:Src/genx320.c ****                                     (uint32_t)event_buffer, buffer_size / 4);
+ 524:Src/genx320.c ****     
+ 525:Src/genx320.c ****     if (hal_status != HAL_OK) {
+ 526:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [ERR] DCMI start failed: %d\r\n", hal_status);
+ 527:Src/genx320.c ****         Debug_Print(dbg);
+ 528:Src/genx320.c ****         return GENX320_ERROR;
+ 529:Src/genx320.c ****     }
+ 530:Src/genx320.c ****     
+ 531:Src/genx320.c ****     hgenx->streaming = true;
+ 532:Src/genx320.c ****     Debug_Print("  [OK] DCMI capture started\r\n");
+ 533:Src/genx320.c ****     
+ 534:Src/genx320.c ****     return GENX320_OK;
+ 535:Src/genx320.c **** }
+ 536:Src/genx320.c **** 
+ 537:Src/genx320.c **** /**
+ 538:Src/genx320.c ****   * @brief  Stop event streaming
+ 539:Src/genx320.c ****   *         Uses STOP sequence from OpenEB issd_genx320es_cx3_stop
+ 540:Src/genx320.c ****   */
+ 541:Src/genx320.c **** GenX320_Status_t GenX320_StopStreaming(GenX320_Handle_t *hgenx)
+ 542:Src/genx320.c **** {
+ 543:Src/genx320.c ****     if (hgenx == NULL) {
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 11
+
+
+ 544:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 545:Src/genx320.c ****     }
+ 546:Src/genx320.c ****     
+ 547:Src/genx320.c ****     Debug_Print("  [..] Stopping streaming (ISSD STOP)...\r\n");
+ 548:Src/genx320.c ****     
+ 549:Src/genx320.c ****     /* Stop DCMI first */
+ 550:Src/genx320.c ****     HAL_DCMI_Stop(hgenx->hdcmi);
+ 551:Src/genx320.c ****     
+ 552:Src/genx320.c ****     /* === ANALOG STOP sequence === */
+ 553:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00000000, 0x00000802);  /* global_ctrl - stop streaming */
+ 554:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0000002C, 0x00200624);  /* clkctrl - reduce clocks */
+ 555:Src/genx320.c ****     
+ 556:Src/genx320.c ****     /* === DIGITAL STOP sequence === */
+ 557:Src/genx320.c ****     /* Enter Low Power mode */
+ 558:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00009028, 0x00000002);  /* ro/lp_ctrl = 2 (enter LP) */
+ 559:Src/genx320.c ****     HAL_Delay(10);
+ 560:Src/genx320.c ****     
+ 561:Src/genx320.c ****     /* Disable timebase */
+ 562:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00009008, 0x00000194);  /* time_base_ctrl disable */
+ 563:Src/genx320.c ****     
+ 564:Src/genx320.c ****     hgenx->streaming = false;
+ 565:Src/genx320.c ****     Debug_Print("  [OK] Streaming stopped\r\n");
+ 566:Src/genx320.c ****     
+ 567:Src/genx320.c ****     return GENX320_OK;
+ 568:Src/genx320.c **** }
+ 569:Src/genx320.c **** 
+ 570:Src/genx320.c **** /**
+ 571:Src/genx320.c ****   * @brief  Reset the sensor
+ 572:Src/genx320.c ****   */
+ 573:Src/genx320.c **** GenX320_Status_t GenX320_Reset(GenX320_Handle_t *hgenx)
+ 574:Src/genx320.c **** {
+ 575:Src/genx320.c ****     if (hgenx == NULL) {
+ 576:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 577:Src/genx320.c ****     }
+ 578:Src/genx320.c ****     
+ 579:Src/genx320.c ****     /* Soft reset via standby toggle */
+ 580:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, REG_TOP_CHICKEN, 0x00000040);  /* standby = 1 */
+ 581:Src/genx320.c ****     HAL_Delay(50);
+ 582:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, REG_TOP_CHICKEN, 0x00000000);  /* standby = 0 */
+ 583:Src/genx320.c ****     HAL_Delay(50);
+ 584:Src/genx320.c ****     
+ 585:Src/genx320.c ****     return GENX320_OK;
+ 586:Src/genx320.c **** }
+ 587:Src/genx320.c **** 
+ 588:Src/genx320.c **** /**
+ 589:Src/genx320.c ****   * @brief  Parse raw event data into CD events
+ 590:Src/genx320.c ****   */
+ 591:Src/genx320.c **** GenX320_Status_t GenX320_ParseEvents(GenX320_Handle_t *hgenx,
+ 592:Src/genx320.c ****                                       uint32_t *raw_data,
+ 593:Src/genx320.c ****                                       uint32_t raw_count,
+ 594:Src/genx320.c ****                                       GenX320_CDEvent_t *events,
+ 595:Src/genx320.c ****                                       uint32_t max_events,
+ 596:Src/genx320.c ****                                       uint32_t *parsed_count)
+ 597:Src/genx320.c **** {
+ 598:Src/genx320.c ****     uint32_t i;
+ 599:Src/genx320.c ****     uint32_t event_idx = 0;
+ 600:Src/genx320.c ****     uint32_t raw_event;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 12
+
+
+ 601:Src/genx320.c ****     uint8_t event_type;
+ 602:Src/genx320.c ****     
+ 603:Src/genx320.c ****     if (hgenx == NULL || raw_data == NULL || events == NULL || parsed_count == NULL) {
+ 604:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 605:Src/genx320.c ****     }
+ 606:Src/genx320.c ****     
+ 607:Src/genx320.c ****     *parsed_count = 0;
+ 608:Src/genx320.c ****     
+ 609:Src/genx320.c ****     for (i = 0; i < raw_count && event_idx < max_events; i++) {
+ 610:Src/genx320.c ****         raw_event = raw_data[i];
+ 611:Src/genx320.c ****         
+ 612:Src/genx320.c ****         /* Skip empty data */
+ 613:Src/genx320.c ****         if (raw_event == 0) {
+ 614:Src/genx320.c ****             continue;
+ 615:Src/genx320.c ****         }
+ 616:Src/genx320.c ****         
+ 617:Src/genx320.c ****         /* EVT2.0 format: event type in bits 31:28 */
+ 618:Src/genx320.c ****         event_type = (raw_event >> 28) & 0x0F;
+ 619:Src/genx320.c ****         
+ 620:Src/genx320.c ****         switch (event_type) {
+ 621:Src/genx320.c ****             case 0x0:  /* EVT2_CD_OFF */
+ 622:Src/genx320.c ****             case 0x1:  /* EVT2_CD_ON */
+ 623:Src/genx320.c ****                 /* CD event format:
+ 624:Src/genx320.c ****                  * bits 0-5: timestamp (6 bits)
+ 625:Src/genx320.c ****                  * bits 6-16: x coordinate (11 bits)
+ 626:Src/genx320.c ****                  * bits 17-27: y coordinate (11 bits)
+ 627:Src/genx320.c ****                  * bits 28-31: event type
+ 628:Src/genx320.c ****                  */
+ 629:Src/genx320.c ****                 events[event_idx].timestamp = hgenx->timestamp_high | (raw_event & 0x3F);
+ 630:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 631:Src/genx320.c ****                 events[event_idx].y = (raw_event >> 17) & 0x7FF;
+ 632:Src/genx320.c ****                 events[event_idx].polarity = (event_type == 0x1) ? 1 : 0;
+ 633:Src/genx320.c ****                 
+ 634:Src/genx320.c ****                 /* Validate coordinates are within sensor bounds */
+ 635:Src/genx320.c ****                 if (events[event_idx].x < GENX320_WIDTH && 
+ 636:Src/genx320.c ****                     events[event_idx].y < GENX320_HEIGHT) {
+ 637:Src/genx320.c ****                     event_idx++;
+ 638:Src/genx320.c ****                 }
+ 639:Src/genx320.c ****                 break;
+ 640:Src/genx320.c ****                 
+ 641:Src/genx320.c ****             case 0x8:  /* EVT2_TIME_HIGH */
+ 642:Src/genx320.c ****                 /* Time high event: update timestamp high bits */
+ 643:Src/genx320.c ****                 hgenx->timestamp_high = (raw_event & 0x0FFFFFFF) << 6;
+ 644:Src/genx320.c ****                 break;
+ 645:Src/genx320.c ****                 
+ 646:Src/genx320.c ****             case 0xA:  /* EVT2_EXT_TRIGGER */
+ 647:Src/genx320.c ****                 /* External trigger - skip */
+ 648:Src/genx320.c ****                 break;
+ 649:Src/genx320.c ****                 
+ 650:Src/genx320.c ****             default:
+ 651:Src/genx320.c ****                 /* Unknown event type - skip */
+ 652:Src/genx320.c ****                 break;
+ 653:Src/genx320.c ****         }
+ 654:Src/genx320.c ****     }
+ 655:Src/genx320.c ****     
+ 656:Src/genx320.c ****     *parsed_count = event_idx;
+ 657:Src/genx320.c ****     hgenx->event_count += event_idx;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 13
+
+
+ 658:Src/genx320.c ****     
+ 659:Src/genx320.c ****     return GENX320_OK;
+ 660:Src/genx320.c **** }
+ 661:Src/genx320.c **** 
+ 662:Src/genx320.c **** /**
+ 663:Src/genx320.c ****   * @brief  DCMI frame event callback
+ 664:Src/genx320.c ****   */
+ 665:Src/genx320.c **** void GenX320_FrameEventCallback(GenX320_Handle_t *hgenx)
+ 666:Src/genx320.c **** {
+ 667:Src/genx320.c ****     if (hgenx != NULL) {
+ 668:Src/genx320.c ****         hgenx->frame_ready = true;
+ 669:Src/genx320.c ****     }
+ 670:Src/genx320.c **** }
+ 671:Src/genx320.c **** 
+ 672:Src/genx320.c **** /**
+ 673:Src/genx320.c ****   * @brief  DCMI line event callback  
+ 674:Src/genx320.c ****   */
+ 675:Src/genx320.c **** void GenX320_LineEventCallback(GenX320_Handle_t *hgenx)
+ 676:Src/genx320.c **** {
+ 677:Src/genx320.c ****     /* Can be used for line-by-line processing */
+ 678:Src/genx320.c **** }
+ 679:Src/genx320.c **** 
+ 680:Src/genx320.c **** /**
+ 681:Src/genx320.c ****   * @brief  DCMI vsync event callback
+ 682:Src/genx320.c ****   */
+ 683:Src/genx320.c **** void GenX320_VsyncEventCallback(GenX320_Handle_t *hgenx)
+ 684:Src/genx320.c **** {
+ 685:Src/genx320.c ****     /* VSYNC indicates start of new frame */
+ 686:Src/genx320.c **** }
+ 687:Src/genx320.c **** 
+ 688:Src/genx320.c **** /**
+ 689:Src/genx320.c ****   * @brief  DCMI error callback
+ 690:Src/genx320.c ****   */
+ 691:Src/genx320.c **** void GenX320_ErrorCallback(GenX320_Handle_t *hgenx)
+ 692:Src/genx320.c **** {
+ 693:Src/genx320.c ****     if (hgenx != NULL) {
+ 694:Src/genx320.c ****         /* Handle DCMI errors - could restart streaming */
+ 695:Src/genx320.c ****     }
+ 696:Src/genx320.c **** }
+ 697:Src/genx320.c **** 
+ 698:Src/genx320.c **** /* Private functions ---------------------------------------------------------*/
+ 699:Src/genx320.c **** 
+ 700:Src/genx320.c **** /**
+ 701:Src/genx320.c ****   * @brief  Write 32-bit value to register via I2C
+ 702:Src/genx320.c ****   *         GenX320 uses 32-bit registers with 16-bit addresses
+ 703:Src/genx320.c ****   */
+ 704:Src/genx320.c **** static GenX320_Status_t GenX320_I2C_Write32(GenX320_Handle_t *hgenx, 
+ 705:Src/genx320.c ****                                              uint32_t reg, 
+ 706:Src/genx320.c ****                                              uint32_t value)
+ 707:Src/genx320.c **** {
+  29              		.loc 1 707 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 8
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 707 1 is_stmt 0 view .LVU1
+  34 0000 00B5     		push	{lr}
+  35              	.LCFI0:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 14
+
+
+  36              		.cfi_def_cfa_offset 4
+  37              		.cfi_offset 14, -4
+  38 0002 85B0     		sub	sp, sp, #20
+  39              	.LCFI1:
+  40              		.cfi_def_cfa_offset 24
+ 708:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+  41              		.loc 1 708 5 is_stmt 1 view .LVU2
+ 709:Src/genx320.c ****     uint8_t data[6];
+  42              		.loc 1 709 5 view .LVU3
+ 710:Src/genx320.c ****     
+ 711:Src/genx320.c ****     /* Register address (16-bit, big endian) */
+ 712:Src/genx320.c ****     data[0] = (reg >> 8) & 0xFF;
+  43              		.loc 1 712 5 view .LVU4
+  44              		.loc 1 712 20 is_stmt 0 view .LVU5
+  45 0004 0B0A     		lsrs	r3, r1, #8
+  46              		.loc 1 712 13 view .LVU6
+  47 0006 8DF80830 		strb	r3, [sp, #8]
+ 713:Src/genx320.c ****     data[1] = reg & 0xFF;
+  48              		.loc 1 713 5 is_stmt 1 view .LVU7
+  49              		.loc 1 713 13 is_stmt 0 view .LVU8
+  50 000a 8DF80910 		strb	r1, [sp, #9]
+ 714:Src/genx320.c ****     
+ 715:Src/genx320.c ****     /* Value (32-bit, little endian for GenX320) */
+ 716:Src/genx320.c ****     data[2] = value & 0xFF;
+  51              		.loc 1 716 5 is_stmt 1 view .LVU9
+  52              		.loc 1 716 13 is_stmt 0 view .LVU10
+  53 000e 8DF80A20 		strb	r2, [sp, #10]
+ 717:Src/genx320.c ****     data[3] = (value >> 8) & 0xFF;
+  54              		.loc 1 717 5 is_stmt 1 view .LVU11
+  55              		.loc 1 717 22 is_stmt 0 view .LVU12
+  56 0012 130A     		lsrs	r3, r2, #8
+  57              		.loc 1 717 13 view .LVU13
+  58 0014 8DF80B30 		strb	r3, [sp, #11]
+ 718:Src/genx320.c ****     data[4] = (value >> 16) & 0xFF;
+  59              		.loc 1 718 5 is_stmt 1 view .LVU14
+  60              		.loc 1 718 22 is_stmt 0 view .LVU15
+  61 0018 130C     		lsrs	r3, r2, #16
+  62              		.loc 1 718 13 view .LVU16
+  63 001a 8DF80C30 		strb	r3, [sp, #12]
+ 719:Src/genx320.c ****     data[5] = (value >> 24) & 0xFF;
+  64              		.loc 1 719 5 is_stmt 1 view .LVU17
+  65              		.loc 1 719 22 is_stmt 0 view .LVU18
+  66 001e 120E     		lsrs	r2, r2, #24
+  67              	.LVL1:
+  68              		.loc 1 719 13 view .LVU19
+  69 0020 8DF80D20 		strb	r2, [sp, #13]
+ 720:Src/genx320.c ****     
+ 721:Src/genx320.c ****     hal_status = HAL_I2C_Master_Transmit(hgenx->hi2c, 
+  70              		.loc 1 721 5 is_stmt 1 view .LVU20
+  71              		.loc 1 721 18 is_stmt 0 view .LVU21
+  72 0024 0068     		ldr	r0, [r0]
+  73              	.LVL2:
+  74              		.loc 1 721 18 view .LVU22
+  75 0026 4FF47A73 		mov	r3, #1000
+  76 002a 0093     		str	r3, [sp]
+  77 002c 0623     		movs	r3, #6
+  78 002e 02AA     		add	r2, sp, #8
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 15
+
+
+  79 0030 3421     		movs	r1, #52
+  80              	.LVL3:
+  81              		.loc 1 721 18 view .LVU23
+  82 0032 FFF7FEFF 		bl	HAL_I2C_Master_Transmit
+  83              	.LVL4:
+ 722:Src/genx320.c ****                                          GENX320_I2C_ADDR << 1,
+ 723:Src/genx320.c ****                                          data, 6, 
+ 724:Src/genx320.c ****                                          GENX320_I2C_TIMEOUT);
+ 725:Src/genx320.c ****     
+ 726:Src/genx320.c ****     if (hal_status != HAL_OK) {
+  84              		.loc 1 726 5 is_stmt 1 view .LVU24
+  85              		.loc 1 726 8 is_stmt 0 view .LVU25
+  86 0036 10B9     		cbnz	r0, .L5
+  87              	.L2:
+ 727:Src/genx320.c ****         return GENX320_ERROR;
+ 728:Src/genx320.c ****     }
+ 729:Src/genx320.c ****     
+ 730:Src/genx320.c ****     return GENX320_OK;
+ 731:Src/genx320.c **** }
+  88              		.loc 1 731 1 view .LVU26
+  89 0038 05B0     		add	sp, sp, #20
+  90              	.LCFI2:
+  91              		.cfi_remember_state
+  92              		.cfi_def_cfa_offset 4
+  93              		@ sp needed
+  94 003a 5DF804FB 		ldr	pc, [sp], #4
+  95              	.L5:
+  96              	.LCFI3:
+  97              		.cfi_restore_state
+ 727:Src/genx320.c ****         return GENX320_ERROR;
+  98              		.loc 1 727 16 view .LVU27
+  99 003e 0120     		movs	r0, #1
+ 100 0040 FAE7     		b	.L2
+ 101              		.cfi_endproc
+ 102              	.LFE159:
+ 104              		.section	.text.GenX320_I2C_Read32,"ax",%progbits
+ 105              		.align	1
+ 106              		.syntax unified
+ 107              		.thumb
+ 108              		.thumb_func
+ 110              	GenX320_I2C_Read32:
+ 111              	.LVL5:
+ 112              	.LFB160:
+ 732:Src/genx320.c **** 
+ 733:Src/genx320.c **** /**
+ 734:Src/genx320.c ****   * @brief  Read 32-bit value from register via I2C
+ 735:Src/genx320.c ****   */
+ 736:Src/genx320.c **** static GenX320_Status_t GenX320_I2C_Read32(GenX320_Handle_t *hgenx, 
+ 737:Src/genx320.c ****                                             uint32_t reg, 
+ 738:Src/genx320.c ****                                             uint32_t *value)
+ 739:Src/genx320.c **** {
+ 113              		.loc 1 739 1 is_stmt 1 view -0
+ 114              		.cfi_startproc
+ 115              		@ args = 0, pretend = 0, frame = 8
+ 116              		@ frame_needed = 0, uses_anonymous_args = 0
+ 117              		.loc 1 739 1 is_stmt 0 view .LVU29
+ 118 0000 30B5     		push	{r4, r5, lr}
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 16
+
+
+ 119              	.LCFI4:
+ 120              		.cfi_def_cfa_offset 12
+ 121              		.cfi_offset 4, -12
+ 122              		.cfi_offset 5, -8
+ 123              		.cfi_offset 14, -4
+ 124 0002 85B0     		sub	sp, sp, #20
+ 125              	.LCFI5:
+ 126              		.cfi_def_cfa_offset 32
+ 127 0004 0446     		mov	r4, r0
+ 128 0006 1546     		mov	r5, r2
+ 740:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 129              		.loc 1 740 5 is_stmt 1 view .LVU30
+ 741:Src/genx320.c ****     uint8_t addr[2];
+ 130              		.loc 1 741 5 view .LVU31
+ 742:Src/genx320.c ****     uint8_t data[4];
+ 131              		.loc 1 742 5 view .LVU32
+ 743:Src/genx320.c ****     
+ 744:Src/genx320.c ****     /* Register address (16-bit, big endian) */
+ 745:Src/genx320.c ****     addr[0] = (reg >> 8) & 0xFF;
+ 132              		.loc 1 745 5 view .LVU33
+ 133              		.loc 1 745 20 is_stmt 0 view .LVU34
+ 134 0008 0B0A     		lsrs	r3, r1, #8
+ 135              		.loc 1 745 13 view .LVU35
+ 136 000a 8DF80C30 		strb	r3, [sp, #12]
+ 746:Src/genx320.c ****     addr[1] = reg & 0xFF;
+ 137              		.loc 1 746 5 is_stmt 1 view .LVU36
+ 138              		.loc 1 746 13 is_stmt 0 view .LVU37
+ 139 000e 8DF80D10 		strb	r1, [sp, #13]
+ 747:Src/genx320.c ****     
+ 748:Src/genx320.c ****     /* Write register address */
+ 749:Src/genx320.c ****     hal_status = HAL_I2C_Master_Transmit(hgenx->hi2c,
+ 140              		.loc 1 749 5 is_stmt 1 view .LVU38
+ 141              		.loc 1 749 18 is_stmt 0 view .LVU39
+ 142 0012 4FF47A73 		mov	r3, #1000
+ 143 0016 0093     		str	r3, [sp]
+ 144 0018 0223     		movs	r3, #2
+ 145 001a 03AA     		add	r2, sp, #12
+ 146              	.LVL6:
+ 147              		.loc 1 749 18 view .LVU40
+ 148 001c 3421     		movs	r1, #52
+ 149              	.LVL7:
+ 150              		.loc 1 749 18 view .LVU41
+ 151 001e 0068     		ldr	r0, [r0]
+ 152              	.LVL8:
+ 153              		.loc 1 749 18 view .LVU42
+ 154 0020 FFF7FEFF 		bl	HAL_I2C_Master_Transmit
+ 155              	.LVL9:
+ 750:Src/genx320.c ****                                          GENX320_I2C_ADDR << 1,
+ 751:Src/genx320.c ****                                          addr, 2,
+ 752:Src/genx320.c ****                                          GENX320_I2C_TIMEOUT);
+ 753:Src/genx320.c ****     if (hal_status != HAL_OK) {
+ 156              		.loc 1 753 5 is_stmt 1 view .LVU43
+ 157              		.loc 1 753 8 is_stmt 0 view .LVU44
+ 158 0024 10B1     		cbz	r0, .L11
+ 754:Src/genx320.c ****         return GENX320_ERROR;
+ 159              		.loc 1 754 16 view .LVU45
+ 160 0026 0120     		movs	r0, #1
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 17
+
+
+ 161              	.LVL10:
+ 162              	.L7:
+ 755:Src/genx320.c ****     }
+ 756:Src/genx320.c ****     
+ 757:Src/genx320.c ****     /* Read data (32-bit, little endian) */
+ 758:Src/genx320.c ****     hal_status = HAL_I2C_Master_Receive(hgenx->hi2c,
+ 759:Src/genx320.c ****                                         GENX320_I2C_ADDR << 1,
+ 760:Src/genx320.c ****                                         data, 4,
+ 761:Src/genx320.c ****                                         GENX320_I2C_TIMEOUT);
+ 762:Src/genx320.c ****     if (hal_status != HAL_OK) {
+ 763:Src/genx320.c ****         return GENX320_ERROR;
+ 764:Src/genx320.c ****     }
+ 765:Src/genx320.c ****     
+ 766:Src/genx320.c ****     *value = data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24);
+ 767:Src/genx320.c ****     
+ 768:Src/genx320.c ****     return GENX320_OK;
+ 769:Src/genx320.c **** }
+ 163              		.loc 1 769 1 view .LVU46
+ 164 0028 05B0     		add	sp, sp, #20
+ 165              	.LCFI6:
+ 166              		.cfi_remember_state
+ 167              		.cfi_def_cfa_offset 12
+ 168              		@ sp needed
+ 169 002a 30BD     		pop	{r4, r5, pc}
+ 170              	.LVL11:
+ 171              	.L11:
+ 172              	.LCFI7:
+ 173              		.cfi_restore_state
+ 758:Src/genx320.c ****                                         GENX320_I2C_ADDR << 1,
+ 174              		.loc 1 758 5 is_stmt 1 view .LVU47
+ 758:Src/genx320.c ****                                         GENX320_I2C_ADDR << 1,
+ 175              		.loc 1 758 18 is_stmt 0 view .LVU48
+ 176 002c 4FF47A73 		mov	r3, #1000
+ 177 0030 0093     		str	r3, [sp]
+ 178 0032 0423     		movs	r3, #4
+ 179 0034 02AA     		add	r2, sp, #8
+ 180 0036 3421     		movs	r1, #52
+ 181 0038 2068     		ldr	r0, [r4]
+ 182              	.LVL12:
+ 758:Src/genx320.c ****                                         GENX320_I2C_ADDR << 1,
+ 183              		.loc 1 758 18 view .LVU49
+ 184 003a FFF7FEFF 		bl	HAL_I2C_Master_Receive
+ 185              	.LVL13:
+ 762:Src/genx320.c ****         return GENX320_ERROR;
+ 186              		.loc 1 762 5 is_stmt 1 view .LVU50
+ 762:Src/genx320.c ****         return GENX320_ERROR;
+ 187              		.loc 1 762 8 is_stmt 0 view .LVU51
+ 188 003e 78B9     		cbnz	r0, .L9
+ 766:Src/genx320.c ****     
+ 189              		.loc 1 766 5 is_stmt 1 view .LVU52
+ 766:Src/genx320.c ****     
+ 190              		.loc 1 766 18 is_stmt 0 view .LVU53
+ 191 0040 9DF80830 		ldrb	r3, [sp, #8]	@ zero_extendqisi2
+ 766:Src/genx320.c ****     
+ 192              		.loc 1 766 29 view .LVU54
+ 193 0044 9DF80920 		ldrb	r2, [sp, #9]	@ zero_extendqisi2
+ 766:Src/genx320.c ****     
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 18
+
+
+ 194              		.loc 1 766 22 view .LVU55
+ 195 0048 43EA0223 		orr	r3, r3, r2, lsl #8
+ 766:Src/genx320.c ****     
+ 196              		.loc 1 766 46 view .LVU56
+ 197 004c 9DF80A20 		ldrb	r2, [sp, #10]	@ zero_extendqisi2
+ 766:Src/genx320.c ****     
+ 198              		.loc 1 766 39 view .LVU57
+ 199 0050 43EA0243 		orr	r3, r3, r2, lsl #16
+ 766:Src/genx320.c ****     
+ 200              		.loc 1 766 64 view .LVU58
+ 201 0054 9DF80B20 		ldrb	r2, [sp, #11]	@ zero_extendqisi2
+ 766:Src/genx320.c ****     
+ 202              		.loc 1 766 57 view .LVU59
+ 203 0058 43EA0263 		orr	r3, r3, r2, lsl #24
+ 766:Src/genx320.c ****     
+ 204              		.loc 1 766 12 view .LVU60
+ 205 005c 2B60     		str	r3, [r5]
+ 768:Src/genx320.c **** }
+ 206              		.loc 1 768 5 is_stmt 1 view .LVU61
+ 768:Src/genx320.c **** }
+ 207              		.loc 1 768 12 is_stmt 0 view .LVU62
+ 208 005e E3E7     		b	.L7
+ 209              	.L9:
+ 763:Src/genx320.c ****     }
+ 210              		.loc 1 763 16 view .LVU63
+ 211 0060 0120     		movs	r0, #1
+ 212              	.LVL14:
+ 763:Src/genx320.c ****     }
+ 213              		.loc 1 763 16 view .LVU64
+ 214 0062 E1E7     		b	.L7
+ 215              		.cfi_endproc
+ 216              	.LFE160:
+ 218              		.section	.text.GenX320_PowerOn,"ax",%progbits
+ 219              		.align	1
+ 220              		.global	GenX320_PowerOn
+ 221              		.syntax unified
+ 222              		.thumb
+ 223              		.thumb_func
+ 225              	GenX320_PowerOn:
+ 226              	.LFB145:
+  96:Src/genx320.c ****     /* DCMI_PWR_EN is on PH13 - set high to power on camera */
+ 227              		.loc 1 96 1 is_stmt 1 view -0
+ 228              		.cfi_startproc
+ 229              		@ args = 0, pretend = 0, frame = 0
+ 230              		@ frame_needed = 0, uses_anonymous_args = 0
+ 231 0000 08B5     		push	{r3, lr}
+ 232              	.LCFI8:
+ 233              		.cfi_def_cfa_offset 8
+ 234              		.cfi_offset 3, -8
+ 235              		.cfi_offset 14, -4
+  98:Src/genx320.c ****     HAL_Delay(100);  /* Wait for power to stabilize */
+ 236              		.loc 1 98 5 view .LVU66
+ 237 0002 0122     		movs	r2, #1
+ 238 0004 4FF40051 		mov	r1, #8192
+ 239 0008 0348     		ldr	r0, .L14
+ 240 000a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 241              	.LVL15:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 19
+
+
+  99:Src/genx320.c **** }
+ 242              		.loc 1 99 5 view .LVU67
+ 243 000e 6420     		movs	r0, #100
+ 244 0010 FFF7FEFF 		bl	HAL_Delay
+ 245              	.LVL16:
+ 100:Src/genx320.c **** 
+ 246              		.loc 1 100 1 is_stmt 0 view .LVU68
+ 247 0014 08BD     		pop	{r3, pc}
+ 248              	.L15:
+ 249 0016 00BF     		.align	2
+ 250              	.L14:
+ 251 0018 001C0240 		.word	1073880064
+ 252              		.cfi_endproc
+ 253              	.LFE145:
+ 255              		.section	.text.GenX320_PowerOff,"ax",%progbits
+ 256              		.align	1
+ 257              		.global	GenX320_PowerOff
+ 258              		.syntax unified
+ 259              		.thumb
+ 260              		.thumb_func
+ 262              	GenX320_PowerOff:
+ 263              	.LFB146:
+ 106:Src/genx320.c ****     HAL_GPIO_WritePin(DCMI_PWR_EN_GPIO_Port, DCMI_PWR_EN_Pin, GPIO_PIN_RESET);
+ 264              		.loc 1 106 1 is_stmt 1 view -0
+ 265              		.cfi_startproc
+ 266              		@ args = 0, pretend = 0, frame = 0
+ 267              		@ frame_needed = 0, uses_anonymous_args = 0
+ 268 0000 08B5     		push	{r3, lr}
+ 269              	.LCFI9:
+ 270              		.cfi_def_cfa_offset 8
+ 271              		.cfi_offset 3, -8
+ 272              		.cfi_offset 14, -4
+ 107:Src/genx320.c **** }
+ 273              		.loc 1 107 5 view .LVU70
+ 274 0002 0022     		movs	r2, #0
+ 275 0004 4FF40051 		mov	r1, #8192
+ 276 0008 0148     		ldr	r0, .L18
+ 277 000a FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 278              	.LVL17:
+ 108:Src/genx320.c **** 
+ 279              		.loc 1 108 1 is_stmt 0 view .LVU71
+ 280 000e 08BD     		pop	{r3, pc}
+ 281              	.L19:
+ 282              		.align	2
+ 283              	.L18:
+ 284 0010 001C0240 		.word	1073880064
+ 285              		.cfi_endproc
+ 286              	.LFE146:
+ 288              		.section	.text.GenX320_Detect,"ax",%progbits
+ 289              		.align	1
+ 290              		.global	GenX320_Detect
+ 291              		.syntax unified
+ 292              		.thumb
+ 293              		.thumb_func
+ 295              	GenX320_Detect:
+ 296              	.LVL18:
+ 297              	.LFB148:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 20
+
+
+ 410:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 298              		.loc 1 410 1 is_stmt 1 view -0
+ 299              		.cfi_startproc
+ 300              		@ args = 0, pretend = 0, frame = 0
+ 301              		@ frame_needed = 0, uses_anonymous_args = 0
+ 411:Src/genx320.c ****     
+ 302              		.loc 1 411 5 view .LVU73
+ 413:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 303              		.loc 1 413 5 view .LVU74
+ 413:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 304              		.loc 1 413 8 is_stmt 0 view .LVU75
+ 305 0000 48B1     		cbz	r0, .L22
+ 410:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 306              		.loc 1 410 1 view .LVU76
+ 307 0002 08B5     		push	{r3, lr}
+ 308              	.LCFI10:
+ 309              		.cfi_def_cfa_offset 8
+ 310              		.cfi_offset 3, -8
+ 311              		.cfi_offset 14, -4
+ 413:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 312              		.loc 1 413 31 discriminator 1 view .LVU77
+ 313 0004 0068     		ldr	r0, [r0]
+ 314              	.LVL19:
+ 413:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 315              		.loc 1 413 23 discriminator 1 view .LVU78
+ 316 0006 40B1     		cbz	r0, .L23
+ 418:Src/genx320.c ****     
+ 317              		.loc 1 418 5 is_stmt 1 view .LVU79
+ 418:Src/genx320.c ****     
+ 318              		.loc 1 418 18 is_stmt 0 view .LVU80
+ 319 0008 6423     		movs	r3, #100
+ 320 000a 0322     		movs	r2, #3
+ 321 000c 3421     		movs	r1, #52
+ 322 000e FFF7FEFF 		bl	HAL_I2C_IsDeviceReady
+ 323              	.LVL20:
+ 420:Src/genx320.c ****         return GENX320_NOT_DETECTED;
+ 324              		.loc 1 420 5 is_stmt 1 view .LVU81
+ 420:Src/genx320.c ****         return GENX320_NOT_DETECTED;
+ 325              		.loc 1 420 8 is_stmt 0 view .LVU82
+ 326 0012 20B9     		cbnz	r0, .L29
+ 327              	.LVL21:
+ 328              	.L21:
+ 425:Src/genx320.c **** 
+ 329              		.loc 1 425 1 view .LVU83
+ 330 0014 08BD     		pop	{r3, pc}
+ 331              	.LVL22:
+ 332              	.L22:
+ 333              	.LCFI11:
+ 334              		.cfi_def_cfa_offset 0
+ 335              		.cfi_restore 3
+ 336              		.cfi_restore 14
+ 414:Src/genx320.c ****     }
+ 337              		.loc 1 414 16 view .LVU84
+ 338 0016 0420     		movs	r0, #4
+ 339              	.LVL23:
+ 425:Src/genx320.c **** 
+ 340              		.loc 1 425 1 view .LVU85
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 21
+
+
+ 341 0018 7047     		bx	lr
+ 342              	.L23:
+ 343              	.LCFI12:
+ 344              		.cfi_def_cfa_offset 8
+ 345              		.cfi_offset 3, -8
+ 346              		.cfi_offset 14, -4
+ 414:Src/genx320.c ****     }
+ 347              		.loc 1 414 16 view .LVU86
+ 348 001a 0420     		movs	r0, #4
+ 349 001c FAE7     		b	.L21
+ 350              	.LVL24:
+ 351              	.L29:
+ 421:Src/genx320.c ****     }
+ 352              		.loc 1 421 16 view .LVU87
+ 353 001e 0520     		movs	r0, #5
+ 354              	.LVL25:
+ 421:Src/genx320.c ****     }
+ 355              		.loc 1 421 16 view .LVU88
+ 356 0020 F8E7     		b	.L21
+ 357              		.cfi_endproc
+ 358              	.LFE148:
+ 360              		.section	.rodata.GenX320_Init.str1.4,"aMS",%progbits,1
+ 361              		.align	2
+ 362              	.LC0:
+ 363 0000 20205B45 		.ascii	"  [ERR] Sensor not detected!\015\012\000"
+ 363      52525D20 
+ 363      53656E73 
+ 363      6F72206E 
+ 363      6F742064 
+ 364 001f 00       		.align	2
+ 365              	.LC1:
+ 366 0020 20205B2E 		.ascii	"  [..] Reading chip ID...\015\012\000"
+ 366      2E5D2052 
+ 366      65616469 
+ 366      6E672063 
+ 366      68697020 
+ 367              		.align	2
+ 368              	.LC2:
+ 369 003c 20205B4F 		.ascii	"  [OK] Chip ID: 0x%08lX\015\012\000"
+ 369      4B5D2043 
+ 369      68697020 
+ 369      49443A20 
+ 369      30782530 
+ 370 0056 0000     		.align	2
+ 371              	.LC3:
+ 372 0058 20205B2E 		.ascii	"  [..] === OFFICIAL ISSD INIT SEQUENCE ===\015\012\000"
+ 372      2E5D203D 
+ 372      3D3D204F 
+ 372      46464943 
+ 372      49414C20 
+ 373 0085 000000   		.align	2
+ 374              	.LC4:
+ 375 0088 20205B2E 		.ascii	"  [..] Step 1: Enter standby mode...\015\012\000"
+ 375      2E5D2053 
+ 375      74657020 
+ 375      313A2045 
+ 375      6E746572 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 22
+
+
+ 376 00af 00       		.align	2
+ 377              	.LC5:
+ 378 00b0 20205B2E 		.ascii	"  [..] Step 2: Soft reset pulse...\015\012\000"
+ 378      2E5D2053 
+ 378      74657020 
+ 378      323A2053 
+ 378      6F667420 
+ 379 00d5 000000   		.align	2
+ 380              	.LC6:
+ 381 00d8 20205249 		.ascii	"  RISC-V magic (0xF010) = 0x%08lX (exp 0xCAFEBABE)\015"
+ 381      53432D56 
+ 381      206D6167 
+ 381      69632028 
+ 381      30784630 
+ 382 010b 0A00     		.ascii	"\012\000"
+ 383 010d 000000   		.align	2
+ 384              	.LC7:
+ 385 0110 20205B2E 		.ascii	"  [..] Step 3: PLL/MIPI subsystem init...\015\012\000"
+ 385      2E5D2053 
+ 385      74657020 
+ 385      333A2050 
+ 385      4C4C2F4D 
+ 386              		.align	2
+ 387              	.LC8:
+ 388 013c 20205B2E 		.ascii	"  [..] Step 4: Bias configuration...\015\012\000"
+ 388      2E5D2053 
+ 388      74657020 
+ 388      343A2042 
+ 388      69617320 
+ 389 0163 00       		.align	2
+ 390              	.LC9:
+ 391 0164 20205B2E 		.ascii	"  [..] Step 5: Verifying register writes...\015\012"
+ 391      2E5D2053 
+ 391      74657020 
+ 391      353A2056 
+ 391      65726966 
+ 392 0191 00       		.ascii	"\000"
+ 393 0192 0000     		.align	2
+ 394              	.LC10:
+ 395 0194 20204249 		.ascii	"  BIAS_DIFF_ON (0x1000) = 0x%08lX (exp 0x0301003D)\015"
+ 395      41535F44 
+ 395      4946465F 
+ 395      4F4E2028 
+ 395      30783130 
+ 396 01c7 0A00     		.ascii	"\012\000"
+ 397 01c9 000000   		.align	2
+ 398              	.LC11:
+ 399 01cc 20205B57 		.ascii	"  [WARN] Registers NOT being written! Sensor may be"
+ 399      41524E5D 
+ 399      20526567 
+ 399      69737465 
+ 399      7273204E 
+ 400 01ff 206C6F63 		.ascii	" locked.\015\012\000"
+ 400      6B65642E 
+ 400      0D0A00
+ 401 020a 0000     		.align	2
+ 402              	.LC12:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 23
+
+
+ 403 020c 20205B2E 		.ascii	"  [..] Trying alternate unlock sequence...\015\012\000"
+ 403      2E5D2054 
+ 403      7279696E 
+ 403      6720616C 
+ 403      7465726E 
+ 404 0239 000000   		.align	2
+ 405              	.LC13:
+ 406 023c 20204166 		.ascii	"  After unlock: BIAS = 0x%08lX\015\012\000"
+ 406      74657220 
+ 406      756E6C6F 
+ 406      636B3A20 
+ 406      42494153 
+ 407 025d 000000   		.align	2
+ 408              	.LC14:
+ 409 0260 20205B2E 		.ascii	"  [..] Step 6: Configure CPI parallel output...\015"
+ 409      2E5D2053 
+ 409      74657020 
+ 409      363A2043 
+ 409      6F6E6669 
+ 410 0290 0A00     		.ascii	"\012\000"
+ 411 0292 0000     		.align	2
+ 412              	.LC15:
+ 413 0294 20204D4F 		.ascii	"  MODE_CTRL (0x001C) = 0x%08lX (exp 0x04=parallel)\015"
+ 413      44455F43 
+ 413      54524C20 
+ 413      28307830 
+ 413      30314329 
+ 414 02c7 0A00     		.ascii	"\012\000"
+ 415 02c9 000000   		.align	2
+ 416              	.LC16:
+ 417 02cc 20205B2E 		.ascii	"  [..] Step 7: Enable CPI IO pins...\015\012\000"
+ 417      2E5D2053 
+ 417      74657020 
+ 417      373A2045 
+ 417      6E61626C 
+ 418 02f3 00       		.align	2
+ 419              	.LC17:
+ 420 02f4 2020696F 		.ascii	"  io_ctrl2 = 0x%08lX (pixclk+hsync)\015\012\000"
+ 420      5F637472 
+ 420      6C32203D 
+ 420      20307825 
+ 420      30386C58 
+ 421 031a 0000     		.align	2
+ 422              	.LC18:
+ 423 031c 2020696F 		.ascii	"  io_ctrl3 = 0x%08lX (vsync+d0-d4)\015\012\000"
+ 423      5F637472 
+ 423      6C33203D 
+ 423      20307825 
+ 423      30386C58 
+ 424 0341 000000   		.align	2
+ 425              	.LC19:
+ 426 0344 2020696F 		.ascii	"  io_ctrl4 = 0x%08lX (d5-d7)\015\012\000"
+ 426      5F637472 
+ 426      6C34203D 
+ 426      20307825 
+ 426      30386C58 
+ 427 0363 00       		.align	2
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 24
+
+
+ 428              	.LC20:
+ 429 0364 20205B2E 		.ascii	"  [..] Step 8: CPI pipeline config...\015\012\000"
+ 429      2E5D2053 
+ 429      74657020 
+ 429      383A2043 
+ 429      50492070 
+ 430              		.align	2
+ 431              	.LC21:
+ 432 038c 20204350 		.ascii	"  CPI_CTRL = 0x%08lX (exp 0x0C21)\015\012\000"
+ 432      495F4354 
+ 432      524C203D 
+ 432      20307825 
+ 432      30386C58 
+ 433              		.align	2
+ 434              	.LC22:
+ 435 03b0 20205B2E 		.ascii	"  [..] Step 9: Event pipeline...\015\012\000"
+ 435      2E5D2053 
+ 435      74657020 
+ 435      393A2045 
+ 435      76656E74 
+ 436 03d3 00       		.align	2
+ 437              	.LC23:
+ 438 03d4 20205B2E 		.ascii	"  [..] Step 10: Readout system...\015\012\000"
+ 438      2E5D2053 
+ 438      74657020 
+ 438      31303A20 
+ 438      52656164 
+ 439              		.align	2
+ 440              	.LC24:
+ 441 03f8 0D0A3D3D 		.ascii	"\015\012=== REGISTER DUMP ===\015\012\000"
+ 441      3D205245 
+ 441      47495354 
+ 441      45522044 
+ 441      554D5020 
+ 442 0412 0000     		.align	2
+ 443              	.LC25:
+ 444 0414 2020474C 		.ascii	"  GLOBAL_CTRL (0x0000) = 0x%08lX\015\012\000"
+ 444      4F42414C 
+ 444      5F435452 
+ 444      4C202830 
+ 444      78303030 
+ 445 0437 00       		.align	2
+ 446              	.LC26:
+ 447 0438 20204D4F 		.ascii	"  MODE_CTRL (0x001C) = 0x%08lX\015\012\000"
+ 447      44455F43 
+ 447      54524C20 
+ 447      28307830 
+ 447      30314329 
+ 448 0459 000000   		.align	2
+ 449              	.LC27:
+ 450 045c 2020494F 		.ascii	"  IO_CTRL2 (0x0608) = 0x%08lX\015\012\000"
+ 450      5F435452 
+ 450      4C322028 
+ 450      30783036 
+ 450      30382920 
+ 451              		.align	2
+ 452              	.LC28:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 25
+
+
+ 453 047c 2020494F 		.ascii	"  IO_CTRL3 (0x060C) = 0x%08lX\015\012\000"
+ 453      5F435452 
+ 453      4C332028 
+ 453      30783036 
+ 453      30432920 
+ 454              		.align	2
+ 455              	.LC29:
+ 456 049c 2020494F 		.ascii	"  IO_CTRL4 (0x0610) = 0x%08lX\015\012\000"
+ 456      5F435452 
+ 456      4C342028 
+ 456      30783036 
+ 456      31302920 
+ 457              		.align	2
+ 458              	.LC30:
+ 459 04bc 20204350 		.ascii	"  CPI_CTRL (0x8000) = 0x%08lX\015\012\000"
+ 459      495F4354 
+ 459      524C2028 
+ 459      30783830 
+ 459      30302920 
+ 460              		.align	2
+ 461              	.LC31:
+ 462 04dc 20204350 		.ascii	"  CPI_STATUS (0x8004) = 0x%08lX\015\012\000"
+ 462      495F5354 
+ 462      41545553 
+ 462      20283078 
+ 462      38303034 
+ 463 04fe 0000     		.align	2
+ 464              	.LC32:
+ 465 0500 20204544 		.ascii	"  EDF_CTRL (0x7000) = 0x%08lX\015\012\000"
+ 465      465F4354 
+ 465      524C2028 
+ 465      30783730 
+ 465      30302920 
+ 466              		.align	2
+ 467              	.LC33:
+ 468 0520 2020524F 		.ascii	"  RO_CTRL (0x9000) = 0x%08lX\015\012\000"
+ 468      5F435452 
+ 468      4C202830 
+ 468      78393030 
+ 468      3029203D 
+ 469 053f 00       		.align	2
+ 470              	.LC34:
+ 471 0540 2020524F 		.ascii	"  RO_TIMEBASE (0x9008) = 0x%08lX\015\012\000"
+ 471      5F54494D 
+ 471      45424153 
+ 471      45202830 
+ 471      78393030 
+ 472 0563 00       		.align	2
+ 473              	.LC35:
+ 474 0564 3D3D3D20 		.ascii	"=== END REGISTER DUMP ===\015\012\015\012\000"
+ 474      454E4420 
+ 474      52454749 
+ 474      53544552 
+ 474      2044554D 
+ 475 0582 0000     		.align	2
+ 476              	.LC36:
+ 477 0584 20205B4F 		.ascii	"  [OK] GenX320 init complete (CPI parallel mode)\015"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 26
+
+
+ 477      4B5D2047 
+ 477      656E5833 
+ 477      32302069 
+ 477      6E697420 
+ 478 05b5 0A00     		.ascii	"\012\000"
+ 479              		.section	.text.GenX320_Init,"ax",%progbits
+ 480              		.align	1
+ 481              		.global	GenX320_Init
+ 482              		.syntax unified
+ 483              		.thumb
+ 484              		.thumb_func
+ 486              	GenX320_Init:
+ 487              	.LVL26:
+ 488              	.LFB147:
+ 118:Src/genx320.c ****     GenX320_Status_t status;
+ 489              		.loc 1 118 1 is_stmt 1 view -0
+ 490              		.cfi_startproc
+ 491              		@ args = 0, pretend = 0, frame = 104
+ 492              		@ frame_needed = 0, uses_anonymous_args = 0
+ 118:Src/genx320.c ****     GenX320_Status_t status;
+ 493              		.loc 1 118 1 is_stmt 0 view .LVU90
+ 494 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 495              	.LCFI13:
+ 496              		.cfi_def_cfa_offset 24
+ 497              		.cfi_offset 4, -24
+ 498              		.cfi_offset 5, -20
+ 499              		.cfi_offset 6, -16
+ 500              		.cfi_offset 7, -12
+ 501              		.cfi_offset 8, -8
+ 502              		.cfi_offset 14, -4
+ 503 0004 9AB0     		sub	sp, sp, #104
+ 504              	.LCFI14:
+ 505              		.cfi_def_cfa_offset 128
+ 119:Src/genx320.c ****     uint32_t reg_val;
+ 506              		.loc 1 119 5 is_stmt 1 view .LVU91
+ 120:Src/genx320.c ****     char dbg[100];
+ 507              		.loc 1 120 5 view .LVU92
+ 121:Src/genx320.c ****     
+ 508              		.loc 1 121 5 view .LVU93
+ 123:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 509              		.loc 1 123 5 view .LVU94
+ 123:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 510              		.loc 1 123 8 is_stmt 0 view .LVU95
+ 511 0006 0029     		cmp	r1, #0
+ 512 0008 18BF     		it	ne
+ 513 000a 0028     		cmpne	r0, #0
+ 514 000c 00F01983 		beq	.L35
+ 515 0010 0446     		mov	r4, r0
+ 123:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 516              		.loc 1 123 39 discriminator 1 view .LVU96
+ 517 0012 002A     		cmp	r2, #0
+ 518 0014 00F01783 		beq	.L36
+ 128:Src/genx320.c ****     hgenx->hdcmi = hdcmi;
+ 519              		.loc 1 128 5 is_stmt 1 view .LVU97
+ 128:Src/genx320.c ****     hgenx->hdcmi = hdcmi;
+ 520              		.loc 1 128 17 is_stmt 0 view .LVU98
+ 521 0018 0160     		str	r1, [r0]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 27
+
+
+ 129:Src/genx320.c ****     hgenx->timestamp_high = 0;
+ 522              		.loc 1 129 5 is_stmt 1 view .LVU99
+ 129:Src/genx320.c ****     hgenx->timestamp_high = 0;
+ 523              		.loc 1 129 18 is_stmt 0 view .LVU100
+ 524 001a 4260     		str	r2, [r0, #4]
+ 130:Src/genx320.c ****     hgenx->streaming = false;
+ 525              		.loc 1 130 5 is_stmt 1 view .LVU101
+ 130:Src/genx320.c ****     hgenx->streaming = false;
+ 526              		.loc 1 130 27 is_stmt 0 view .LVU102
+ 527 001c 0023     		movs	r3, #0
+ 528 001e C361     		str	r3, [r0, #28]
+ 131:Src/genx320.c ****     hgenx->frame_ready = false;
+ 529              		.loc 1 131 5 is_stmt 1 view .LVU103
+ 131:Src/genx320.c ****     hgenx->frame_ready = false;
+ 530              		.loc 1 131 22 is_stmt 0 view .LVU104
+ 531 0020 80F82030 		strb	r3, [r0, #32]
+ 132:Src/genx320.c ****     hgenx->event_count = 0;
+ 532              		.loc 1 132 5 is_stmt 1 view .LVU105
+ 132:Src/genx320.c ****     hgenx->event_count = 0;
+ 533              		.loc 1 132 24 is_stmt 0 view .LVU106
+ 534 0024 80F82130 		strb	r3, [r0, #33]
+ 133:Src/genx320.c ****     
+ 535              		.loc 1 133 5 is_stmt 1 view .LVU107
+ 133:Src/genx320.c ****     
+ 536              		.loc 1 133 24 is_stmt 0 view .LVU108
+ 537 0028 4362     		str	r3, [r0, #36]
+ 136:Src/genx320.c ****     HAL_Delay(100);
+ 538              		.loc 1 136 5 is_stmt 1 view .LVU109
+ 539 002a FFF7FEFF 		bl	GenX320_PowerOn
+ 540              	.LVL27:
+ 137:Src/genx320.c ****     
+ 541              		.loc 1 137 5 view .LVU110
+ 542 002e 6420     		movs	r0, #100
+ 543 0030 FFF7FEFF 		bl	HAL_Delay
+ 544              	.LVL28:
+ 140:Src/genx320.c ****     if (status != GENX320_OK) {
+ 545              		.loc 1 140 5 view .LVU111
+ 140:Src/genx320.c ****     if (status != GENX320_OK) {
+ 546              		.loc 1 140 14 is_stmt 0 view .LVU112
+ 547 0034 2046     		mov	r0, r4
+ 548 0036 FFF7FEFF 		bl	GenX320_Detect
+ 549              	.LVL29:
+ 141:Src/genx320.c ****         Debug_Print("  [ERR] Sensor not detected!\r\n");
+ 550              		.loc 1 141 5 is_stmt 1 view .LVU113
+ 141:Src/genx320.c ****         Debug_Print("  [ERR] Sensor not detected!\r\n");
+ 551              		.loc 1 141 8 is_stmt 0 view .LVU114
+ 552 003a 0746     		mov	r7, r0
+ 553 003c 0028     		cmp	r0, #0
+ 554 003e 40F0C682 		bne	.L38
+ 146:Src/genx320.c ****     
+ 555              		.loc 1 146 5 is_stmt 1 view .LVU115
+ 556 0042 E348     		ldr	r0, .L41
+ 557              	.LVL30:
+ 146:Src/genx320.c ****     
+ 558              		.loc 1 146 5 is_stmt 0 view .LVU116
+ 559 0044 FFF7FEFF 		bl	Debug_Print
+ 560              	.LVL31:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 28
+
+
+ 149:Src/genx320.c ****     if (status == GENX320_OK) {
+ 561              		.loc 1 149 5 is_stmt 1 view .LVU117
+ 149:Src/genx320.c ****     if (status == GENX320_OK) {
+ 562              		.loc 1 149 14 is_stmt 0 view .LVU118
+ 563 0048 19AA     		add	r2, sp, #100
+ 564 004a 0021     		movs	r1, #0
+ 565 004c 2046     		mov	r0, r4
+ 566 004e FFF7FEFF 		bl	GenX320_I2C_Read32
+ 567              	.LVL32:
+ 150:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [OK] Chip ID: 0x%08lX\r\n", (unsigned long)reg_val);
+ 568              		.loc 1 150 5 is_stmt 1 view .LVU119
+ 150:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [OK] Chip ID: 0x%08lX\r\n", (unsigned long)reg_val);
+ 569              		.loc 1 150 8 is_stmt 0 view .LVU120
+ 570 0052 0028     		cmp	r0, #0
+ 571 0054 00F0BF82 		beq	.L39
+ 572              	.LVL33:
+ 573              	.L33:
+ 160:Src/genx320.c ****     
+ 574              		.loc 1 160 5 is_stmt 1 view .LVU121
+ 575 0058 DE48     		ldr	r0, .L41+4
+ 576 005a FFF7FEFF 		bl	Debug_Print
+ 577              	.LVL34:
+ 163:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x001C, 0x00000001);  /* mode_ctrl: standby */
+ 578              		.loc 1 163 5 view .LVU122
+ 579 005e DE48     		ldr	r0, .L41+8
+ 580 0060 FFF7FEFF 		bl	Debug_Print
+ 581              	.LVL35:
+ 164:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ 582              		.loc 1 164 5 view .LVU123
+ 583 0064 0122     		movs	r2, #1
+ 584 0066 1C21     		movs	r1, #28
+ 585 0068 2046     		mov	r0, r4
+ 586 006a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 587              	.LVL36:
+ 165:Src/genx320.c ****     
+ 588              		.loc 1 165 5 view .LVU124
+ 589 006e 0A20     		movs	r0, #10
+ 590 0070 FFF7FEFF 		bl	HAL_Delay
+ 591              	.LVL37:
+ 168:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xF004, 0x00000001);  /* reset_ctrl: assert reset */
+ 592              		.loc 1 168 5 view .LVU125
+ 593 0074 D948     		ldr	r0, .L41+12
+ 594 0076 FFF7FEFF 		bl	Debug_Print
+ 595              	.LVL38:
+ 169:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ 596              		.loc 1 169 5 view .LVU126
+ 597 007a 0122     		movs	r2, #1
+ 598 007c 4FF20401 		movw	r1, #61444
+ 599 0080 2046     		mov	r0, r4
+ 600 0082 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 601              	.LVL39:
+ 170:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xF004, 0x00000000);  /* reset_ctrl: release reset */
+ 602              		.loc 1 170 5 view .LVU127
+ 603 0086 0A20     		movs	r0, #10
+ 604 0088 FFF7FEFF 		bl	HAL_Delay
+ 605              	.LVL40:
+ 171:Src/genx320.c ****     HAL_Delay(10);  /* Delay: 10000us in ISSD */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 29
+
+
+ 606              		.loc 1 171 5 view .LVU128
+ 607 008c 0022     		movs	r2, #0
+ 608 008e 4FF20401 		movw	r1, #61444
+ 609 0092 2046     		mov	r0, r4
+ 610 0094 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 611              	.LVL41:
+ 172:Src/genx320.c ****     
+ 612              		.loc 1 172 5 view .LVU129
+ 613 0098 0A20     		movs	r0, #10
+ 614 009a FFF7FEFF 		bl	HAL_Delay
+ 615              	.LVL42:
+ 175:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RISC-V magic (0xF010) = 0x%08lX (exp 0xCAFEBABE)\r\n", (unsigned 
+ 616              		.loc 1 175 5 view .LVU130
+ 617 009e 0DF16408 		add	r8, sp, #100
+ 618 00a2 4246     		mov	r2, r8
+ 619 00a4 4FF21001 		movw	r1, #61456
+ 620 00a8 2046     		mov	r0, r4
+ 621 00aa FFF7FEFF 		bl	GenX320_I2C_Read32
+ 622              	.LVL43:
+ 176:Src/genx320.c ****     Debug_Print(dbg);
+ 623              		.loc 1 176 5 view .LVU131
+ 624 00ae 199B     		ldr	r3, [sp, #100]
+ 625 00b0 CB4A     		ldr	r2, .L41+16
+ 626 00b2 6421     		movs	r1, #100
+ 627 00b4 6846     		mov	r0, sp
+ 628 00b6 FFF7FEFF 		bl	snprintf
+ 629              	.LVL44:
+ 177:Src/genx320.c ****     
+ 630              		.loc 1 177 5 view .LVU132
+ 631 00ba 6846     		mov	r0, sp
+ 632 00bc FFF7FEFF 		bl	Debug_Print
+ 633              	.LVL45:
+ 180:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB010, 0x00000000);  /* mipi_dphy: reset */
+ 634              		.loc 1 180 5 view .LVU133
+ 635 00c0 C848     		ldr	r0, .L41+20
+ 636 00c2 FFF7FEFF 		bl	Debug_Print
+ 637              	.LVL46:
+ 181:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB000, 0x1000C003);  /* mipi_csi/csi_ctrl: PLL config */
+ 638              		.loc 1 181 5 view .LVU134
+ 639 00c6 0022     		movs	r2, #0
+ 640 00c8 4BF21001 		movw	r1, #45072
+ 641 00cc 2046     		mov	r0, r4
+ 642 00ce FFF7FEFF 		bl	GenX320_I2C_Write32
+ 643              	.LVL47:
+ 182:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x704C, 0x00002710);  /* edf/edf_packet_timer_max */
+ 644              		.loc 1 182 5 view .LVU135
+ 645 00d2 C54A     		ldr	r2, .L41+24
+ 646 00d4 4FF43041 		mov	r1, #45056
+ 647 00d8 2046     		mov	r0, r4
+ 648 00da FFF7FEFF 		bl	GenX320_I2C_Write32
+ 649              	.LVL48:
+ 183:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7100, 0x0000FFFF);  /* edf/oflow_recovery_th */
+ 650              		.loc 1 183 5 view .LVU136
+ 651 00de 42F21072 		movw	r2, #10000
+ 652 00e2 47F24C01 		movw	r1, #28748
+ 653 00e6 2046     		mov	r0, r4
+ 654 00e8 FFF7FEFF 		bl	GenX320_I2C_Write32
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 30
+
+
+ 655              	.LVL49:
+ 184:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00B8, 0x00000020);  /* top_ctrl: some enable */
+ 656              		.loc 1 184 5 view .LVU137
+ 657 00ec 4FF6FF72 		movw	r2, #65535
+ 658 00f0 4FF4E241 		mov	r1, #28928
+ 659 00f4 2046     		mov	r0, r4
+ 660 00f6 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 661              	.LVL50:
+ 185:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x00C0, 0x000000B8);  /* top_ctrl2 */
+ 662              		.loc 1 185 5 view .LVU138
+ 663 00fa 2022     		movs	r2, #32
+ 664 00fc B821     		movs	r1, #184
+ 665 00fe 2046     		mov	r0, r4
+ 666 0100 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 667              	.LVL51:
+ 186:Src/genx320.c ****     
+ 668              		.loc 1 186 5 view .LVU139
+ 669 0104 B822     		movs	r2, #184
+ 670 0106 C021     		movs	r1, #192
+ 671 0108 2046     		mov	r0, r4
+ 672 010a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 673              	.LVL52:
+ 189:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0xB024, 0x80003E80);  /* mipi_csi/blanking */
+ 674              		.loc 1 189 5 view .LVU140
+ 675 010e B74A     		ldr	r2, .L41+28
+ 676 0110 4FF43041 		mov	r1, #45056
+ 677 0114 2046     		mov	r0, r4
+ 678 0116 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 679              	.LVL53:
+ 190:Src/genx320.c ****     
+ 680              		.loc 1 190 5 view .LVU141
+ 681 011a B54A     		ldr	r2, .L41+32
+ 682 011c 4BF22401 		movw	r1, #45092
+ 683 0120 2046     		mov	r0, r4
+ 684 0122 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 685              	.LVL54:
+ 193:Src/genx320.c ****     
+ 686              		.loc 1 193 5 view .LVU142
+ 687 0126 B348     		ldr	r0, .L41+36
+ 688 0128 FFF7FEFF 		bl	Debug_Print
+ 689              	.LVL55:
+ 196:Src/genx320.c ****     HAL_Delay(1);  /* 200us in ISSD */
+ 690              		.loc 1 196 5 view .LVU143
+ 691 012c 3022     		movs	r2, #48
+ 692 012e 41F20821 		movw	r1, #4616
+ 693 0132 2046     		mov	r0, r4
+ 694 0134 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 695              	.LVL56:
+ 197:Src/genx320.c ****     
+ 696              		.loc 1 197 5 view .LVU144
+ 697 0138 0120     		movs	r0, #1
+ 698 013a FFF7FEFF 		bl	HAL_Delay
+ 699              	.LVL57:
+ 200:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1128, 0x01010019);
+ 700              		.loc 1 200 5 view .LVU145
+ 701 013e AE4E     		ldr	r6, .L41+40
+ 702 0140 3246     		mov	r2, r6
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 31
+
+
+ 703 0142 41F20411 		movw	r1, #4356
+ 704 0146 2046     		mov	r0, r4
+ 705 0148 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 706              	.LVL58:
+ 201:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x110C, 0x01010015);
+ 707              		.loc 1 201 5 view .LVU146
+ 708 014c 3246     		mov	r2, r6
+ 709 014e 41F22811 		movw	r1, #4392
+ 710 0152 2046     		mov	r0, r4
+ 711 0154 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 712              	.LVL59:
+ 202:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1130, 0x01010014);
+ 713              		.loc 1 202 5 view .LVU147
+ 714 0158 A84A     		ldr	r2, .L41+44
+ 715 015a 41F20C11 		movw	r1, #4364
+ 716 015e 2046     		mov	r0, r4
+ 717 0160 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 718              	.LVL60:
+ 203:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1000, 0x0301003D);
+ 719              		.loc 1 203 5 view .LVU148
+ 720 0164 A64A     		ldr	r2, .L41+48
+ 721 0166 41F23011 		movw	r1, #4400
+ 722 016a 2046     		mov	r0, r4
+ 723 016c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 724              	.LVL61:
+ 204:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1004, 0x03010022);
+ 725              		.loc 1 204 5 view .LVU149
+ 726 0170 A44A     		ldr	r2, .L41+52
+ 727 0172 4FF48051 		mov	r1, #4096
+ 728 0176 2046     		mov	r0, r4
+ 729 0178 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 730              	.LVL62:
+ 205:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1008, 0x0101003F);
+ 731              		.loc 1 205 5 view .LVU150
+ 732 017c A24A     		ldr	r2, .L41+56
+ 733 017e 41F20401 		movw	r1, #4100
+ 734 0182 2046     		mov	r0, r4
+ 735 0184 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 736              	.LVL63:
+ 206:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1100, 0x03010028);
+ 737              		.loc 1 206 5 view .LVU151
+ 738 0188 A04A     		ldr	r2, .L41+60
+ 739 018a 41F20801 		movw	r1, #4104
+ 740 018e 2046     		mov	r0, r4
+ 741 0190 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 742              	.LVL64:
+ 207:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1104, 0x01010019);
+ 743              		.loc 1 207 5 view .LVU152
+ 744 0194 9E4A     		ldr	r2, .L41+64
+ 745 0196 4FF48851 		mov	r1, #4352
+ 746 019a 2046     		mov	r0, r4
+ 747 019c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 748              	.LVL65:
+ 208:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1108, 0x01010033);
+ 749              		.loc 1 208 5 view .LVU153
+ 750 01a0 3246     		mov	r2, r6
+ 751 01a2 41F20411 		movw	r1, #4356
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 32
+
+
+ 752 01a6 2046     		mov	r0, r4
+ 753 01a8 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 754              	.LVL66:
+ 209:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x110C, 0x0101001C);
+ 755              		.loc 1 209 5 view .LVU154
+ 756 01ac 994A     		ldr	r2, .L41+68
+ 757 01ae 41F20811 		movw	r1, #4360
+ 758 01b2 2046     		mov	r0, r4
+ 759 01b4 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 760              	.LVL67:
+ 210:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1110, 0x01010039);
+ 761              		.loc 1 210 5 view .LVU155
+ 762 01b8 974A     		ldr	r2, .L41+72
+ 763 01ba 41F20C11 		movw	r1, #4364
+ 764 01be 2046     		mov	r0, r4
+ 765 01c0 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 766              	.LVL68:
+ 211:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1114, 0x0309000A);
+ 767              		.loc 1 211 5 view .LVU156
+ 768 01c4 954A     		ldr	r2, .L41+76
+ 769 01c6 41F21011 		movw	r1, #4368
+ 770 01ca 2046     		mov	r0, r4
+ 771 01cc FFF7FEFF 		bl	GenX320_I2C_Write32
+ 772              	.LVL69:
+ 212:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1118, 0x03010038);
+ 773              		.loc 1 212 5 view .LVU157
+ 774 01d0 934A     		ldr	r2, .L41+80
+ 775 01d2 41F21411 		movw	r1, #4372
+ 776 01d6 2046     		mov	r0, r4
+ 777 01d8 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 778              	.LVL70:
+ 213:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x111C, 0x03000074);
+ 779              		.loc 1 213 5 view .LVU158
+ 780 01dc 914A     		ldr	r2, .L41+84
+ 781 01de 41F21811 		movw	r1, #4376
+ 782 01e2 2046     		mov	r0, r4
+ 783 01e4 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 784              	.LVL71:
+ 214:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1120, 0x010000A4);
+ 785              		.loc 1 214 5 view .LVU159
+ 786 01e8 8F4A     		ldr	r2, .L41+88
+ 787 01ea 41F21C11 		movw	r1, #4380
+ 788 01ee 2046     		mov	r0, r4
+ 789 01f0 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 790              	.LVL72:
+ 215:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x1208, 0x00000035);
+ 791              		.loc 1 215 5 view .LVU160
+ 792 01f4 8D4A     		ldr	r2, .L41+92
+ 793 01f6 4FF48951 		mov	r1, #4384
+ 794 01fa 2046     		mov	r0, r4
+ 795 01fc FFF7FEFF 		bl	GenX320_I2C_Write32
+ 796              	.LVL73:
+ 216:Src/genx320.c ****     
+ 797              		.loc 1 216 5 view .LVU161
+ 798 0200 3522     		movs	r2, #53
+ 799 0202 41F20821 		movw	r1, #4616
+ 800 0206 2046     		mov	r0, r4
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 33
+
+
+ 801 0208 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 802              	.LVL74:
+ 219:Src/genx320.c ****     
+ 803              		.loc 1 219 5 view .LVU162
+ 804 020c 8848     		ldr	r0, .L41+96
+ 805 020e FFF7FEFF 		bl	Debug_Print
+ 806              	.LVL75:
+ 222:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  BIAS_DIFF_ON (0x1000) = 0x%08lX (exp 0x0301003D)\r\n", (unsigned 
+ 807              		.loc 1 222 5 view .LVU163
+ 808 0212 4246     		mov	r2, r8
+ 809 0214 4FF48051 		mov	r1, #4096
+ 810 0218 2046     		mov	r0, r4
+ 811 021a FFF7FEFF 		bl	GenX320_I2C_Read32
+ 812              	.LVL76:
+ 223:Src/genx320.c ****     Debug_Print(dbg);
+ 813              		.loc 1 223 5 view .LVU164
+ 814 021e 199B     		ldr	r3, [sp, #100]
+ 815 0220 844A     		ldr	r2, .L41+100
+ 816 0222 6421     		movs	r1, #100
+ 817 0224 6846     		mov	r0, sp
+ 818 0226 FFF7FEFF 		bl	snprintf
+ 819              	.LVL77:
+ 224:Src/genx320.c ****     
+ 820              		.loc 1 224 5 view .LVU165
+ 821 022a 6846     		mov	r0, sp
+ 822 022c FFF7FEFF 		bl	Debug_Print
+ 823              	.LVL78:
+ 226:Src/genx320.c ****         Debug_Print("  [WARN] Registers NOT being written! Sensor may be locked.\r\n");
+ 824              		.loc 1 226 5 view .LVU166
+ 226:Src/genx320.c ****         Debug_Print("  [WARN] Registers NOT being written! Sensor may be locked.\r\n");
+ 825              		.loc 1 226 31 is_stmt 0 view .LVU167
+ 826 0230 199B     		ldr	r3, [sp, #100]
+ 827 0232 013B     		subs	r3, r3, #1
+ 226:Src/genx320.c ****         Debug_Print("  [WARN] Registers NOT being written! Sensor may be locked.\r\n");
+ 828              		.loc 1 226 8 view .LVU168
+ 829 0234 13F1030F 		cmn	r3, #3
+ 830 0238 00F2D781 		bhi	.L40
+ 831              	.L34:
+ 244:Src/genx320.c ****     
+ 832              		.loc 1 244 5 is_stmt 1 view .LVU169
+ 833 023c 7E48     		ldr	r0, .L41+104
+ 834 023e FFF7FEFF 		bl	Debug_Print
+ 835              	.LVL79:
+ 251:Src/genx320.c ****     HAL_Delay(1);
+ 836              		.loc 1 251 5 view .LVU170
+ 837 0242 0422     		movs	r2, #4
+ 838 0244 1C21     		movs	r1, #28
+ 839 0246 2046     		mov	r0, r4
+ 840 0248 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 841              	.LVL80:
+ 252:Src/genx320.c ****     
+ 842              		.loc 1 252 5 view .LVU171
+ 843 024c 0120     		movs	r0, #1
+ 844 024e FFF7FEFF 		bl	HAL_Delay
+ 845              	.LVL81:
+ 254:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  MODE_CTRL (0x001C) = 0x%08lX (exp 0x04=parallel)\r\n", (unsigned 
+ 846              		.loc 1 254 5 view .LVU172
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 34
+
+
+ 847 0252 19AE     		add	r6, sp, #100
+ 848 0254 3246     		mov	r2, r6
+ 849 0256 1C21     		movs	r1, #28
+ 850 0258 2046     		mov	r0, r4
+ 851 025a FFF7FEFF 		bl	GenX320_I2C_Read32
+ 852              	.LVL82:
+ 255:Src/genx320.c ****     Debug_Print(dbg);
+ 853              		.loc 1 255 5 view .LVU173
+ 854 025e 199B     		ldr	r3, [sp, #100]
+ 855 0260 764A     		ldr	r2, .L41+108
+ 856 0262 6421     		movs	r1, #100
+ 857 0264 6846     		mov	r0, sp
+ 858 0266 FFF7FEFF 		bl	snprintf
+ 859              	.LVL83:
+ 256:Src/genx320.c ****     
+ 860              		.loc 1 256 5 view .LVU174
+ 861 026a 6846     		mov	r0, sp
+ 862 026c FFF7FEFF 		bl	Debug_Print
+ 863              	.LVL84:
+ 259:Src/genx320.c ****     
+ 864              		.loc 1 259 5 view .LVU175
+ 865 0270 7348     		ldr	r0, .L41+112
+ 866 0272 FFF7FEFF 		bl	Debug_Print
+ 867              	.LVL85:
+ 271:Src/genx320.c ****               (0x09 << 25);   /* HSYNC:  en + drive */
+ 868              		.loc 1 271 5 view .LVU176
+ 271:Src/genx320.c ****               (0x09 << 25);   /* HSYNC:  en + drive */
+ 869              		.loc 1 271 13 is_stmt 0 view .LVU177
+ 870 0276 734A     		ldr	r2, .L41+116
+ 871 0278 1992     		str	r2, [sp, #100]
+ 273:Src/genx320.c ****     
+ 872              		.loc 1 273 5 is_stmt 1 view .LVU178
+ 873 027a 4FF4C161 		mov	r1, #1544
+ 874 027e 2046     		mov	r0, r4
+ 875 0280 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 876              	.LVL86:
+ 276:Src/genx320.c ****               (0x09 << 5)  |  /* D0 */
+ 877              		.loc 1 276 5 view .LVU179
+ 276:Src/genx320.c ****               (0x09 << 5)  |  /* D0 */
+ 878              		.loc 1 276 13 is_stmt 0 view .LVU180
+ 879 0284 704A     		ldr	r2, .L41+120
+ 880 0286 1992     		str	r2, [sp, #100]
+ 282:Src/genx320.c ****     
+ 881              		.loc 1 282 5 is_stmt 1 view .LVU181
+ 882 0288 40F20C61 		movw	r1, #1548
+ 883 028c 2046     		mov	r0, r4
+ 884 028e FFF7FEFF 		bl	GenX320_I2C_Write32
+ 885              	.LVL87:
+ 285:Src/genx320.c ****               (0x09 << 5)  |  /* D6 */
+ 886              		.loc 1 285 5 view .LVU182
+ 285:Src/genx320.c ****               (0x09 << 5)  |  /* D6 */
+ 887              		.loc 1 285 13 is_stmt 0 view .LVU183
+ 888 0292 42F22952 		movw	r2, #9513
+ 889 0296 1992     		str	r2, [sp, #100]
+ 288:Src/genx320.c ****     
+ 890              		.loc 1 288 5 is_stmt 1 view .LVU184
+ 891 0298 4FF4C261 		mov	r1, #1552
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 35
+
+
+ 892 029c 2046     		mov	r0, r4
+ 893 029e FFF7FEFF 		bl	GenX320_I2C_Write32
+ 894              	.LVL88:
+ 291:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl2 = 0x%08lX (pixclk+hsync)\r\n", (unsigned long)reg_val);
+ 895              		.loc 1 291 5 view .LVU185
+ 896 02a2 3246     		mov	r2, r6
+ 897 02a4 4FF4C161 		mov	r1, #1544
+ 898 02a8 2046     		mov	r0, r4
+ 899 02aa FFF7FEFF 		bl	GenX320_I2C_Read32
+ 900              	.LVL89:
+ 292:Src/genx320.c ****     Debug_Print(dbg);
+ 901              		.loc 1 292 5 view .LVU186
+ 902 02ae 199B     		ldr	r3, [sp, #100]
+ 903 02b0 664A     		ldr	r2, .L41+124
+ 904 02b2 6421     		movs	r1, #100
+ 905 02b4 6846     		mov	r0, sp
+ 906 02b6 FFF7FEFF 		bl	snprintf
+ 907              	.LVL90:
+ 293:Src/genx320.c ****     
+ 908              		.loc 1 293 5 view .LVU187
+ 909 02ba 6846     		mov	r0, sp
+ 910 02bc FFF7FEFF 		bl	Debug_Print
+ 911              	.LVL91:
+ 295:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl3 = 0x%08lX (vsync+d0-d4)\r\n", (unsigned long)reg_val);
+ 912              		.loc 1 295 5 view .LVU188
+ 913 02c0 3246     		mov	r2, r6
+ 914 02c2 40F20C61 		movw	r1, #1548
+ 915 02c6 2046     		mov	r0, r4
+ 916 02c8 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 917              	.LVL92:
+ 296:Src/genx320.c ****     Debug_Print(dbg);
+ 918              		.loc 1 296 5 view .LVU189
+ 919 02cc 199B     		ldr	r3, [sp, #100]
+ 920 02ce 604A     		ldr	r2, .L41+128
+ 921 02d0 6421     		movs	r1, #100
+ 922 02d2 6846     		mov	r0, sp
+ 923 02d4 FFF7FEFF 		bl	snprintf
+ 924              	.LVL93:
+ 297:Src/genx320.c ****     
+ 925              		.loc 1 297 5 view .LVU190
+ 926 02d8 6846     		mov	r0, sp
+ 927 02da FFF7FEFF 		bl	Debug_Print
+ 928              	.LVL94:
+ 299:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  io_ctrl4 = 0x%08lX (d5-d7)\r\n", (unsigned long)reg_val);
+ 929              		.loc 1 299 5 view .LVU191
+ 930 02de 3246     		mov	r2, r6
+ 931 02e0 4FF4C261 		mov	r1, #1552
+ 932 02e4 2046     		mov	r0, r4
+ 933 02e6 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 934              	.LVL95:
+ 300:Src/genx320.c ****     Debug_Print(dbg);
+ 935              		.loc 1 300 5 view .LVU192
+ 936 02ea 199B     		ldr	r3, [sp, #100]
+ 937 02ec 594A     		ldr	r2, .L41+132
+ 938 02ee 6421     		movs	r1, #100
+ 939 02f0 6846     		mov	r0, sp
+ 940 02f2 FFF7FEFF 		bl	snprintf
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 36
+
+
+ 941              	.LVL96:
+ 301:Src/genx320.c ****     
+ 942              		.loc 1 301 5 view .LVU193
+ 943 02f6 6846     		mov	r0, sp
+ 944 02f8 FFF7FEFF 		bl	Debug_Print
+ 945              	.LVL97:
+ 304:Src/genx320.c ****     
+ 946              		.loc 1 304 5 view .LVU194
+ 947 02fc 5648     		ldr	r0, .L41+136
+ 948 02fe FFF7FEFF 		bl	Debug_Print
+ 949              	.LVL98:
+ 314:Src/genx320.c ****     
+ 950              		.loc 1 314 5 view .LVU195
+ 951 0302 40F62142 		movw	r2, #3105
+ 952 0306 4FF40041 		mov	r1, #32768
+ 953 030a 2046     		mov	r0, r4
+ 954 030c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 955              	.LVL99:
+ 317:Src/genx320.c ****     
+ 956              		.loc 1 317 5 view .LVU196
+ 957 0310 0022     		movs	r2, #0
+ 958 0312 48F21801 		movw	r1, #32792
+ 959 0316 2046     		mov	r0, r4
+ 960 0318 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 961              	.LVL100:
+ 320:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x800C, 0x08100001);  /* packet_period/blanking */
+ 962              		.loc 1 320 5 view .LVU197
+ 963 031c 4FF40062 		mov	r2, #2048
+ 964 0320 48F20801 		movw	r1, #32776
+ 965 0324 2046     		mov	r0, r4
+ 966 0326 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 967              	.LVL101:
+ 321:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8010, 0x00000020);  /* frame_size */
+ 968              		.loc 1 321 5 view .LVU198
+ 969 032a 4C4A     		ldr	r2, .L41+140
+ 970 032c 48F20C01 		movw	r1, #32780
+ 971 0330 2046     		mov	r0, r4
+ 972 0332 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 973              	.LVL102:
+ 322:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x8014, 0x00000001);  /* frame_blanking */
+ 974              		.loc 1 322 5 view .LVU199
+ 975 0336 2022     		movs	r2, #32
+ 976 0338 48F21001 		movw	r1, #32784
+ 977 033c 2046     		mov	r0, r4
+ 978 033e FFF7FEFF 		bl	GenX320_I2C_Write32
+ 979              	.LVL103:
+ 323:Src/genx320.c ****     
+ 980              		.loc 1 323 5 view .LVU200
+ 981 0342 0122     		movs	r2, #1
+ 982 0344 48F21401 		movw	r1, #32788
+ 983 0348 2046     		mov	r0, r4
+ 984 034a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 985              	.LVL104:
+ 326:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_CTRL = 0x%08lX (exp 0x0C21)\r\n", (unsigned long)reg_val);
+ 986              		.loc 1 326 5 view .LVU201
+ 987 034e 3246     		mov	r2, r6
+ 988 0350 4FF40041 		mov	r1, #32768
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 37
+
+
+ 989 0354 2046     		mov	r0, r4
+ 990 0356 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 991              	.LVL105:
+ 327:Src/genx320.c ****     Debug_Print(dbg);
+ 992              		.loc 1 327 5 view .LVU202
+ 993 035a 199B     		ldr	r3, [sp, #100]
+ 994 035c 404A     		ldr	r2, .L41+144
+ 995 035e 6421     		movs	r1, #100
+ 996 0360 6846     		mov	r0, sp
+ 997 0362 FFF7FEFF 		bl	snprintf
+ 998              	.LVL106:
+ 328:Src/genx320.c ****     
+ 999              		.loc 1 328 5 view .LVU203
+ 1000 0366 6846     		mov	r0, sp
+ 1001 0368 FFF7FEFF 		bl	Debug_Print
+ 1002              	.LVL107:
+ 331:Src/genx320.c ****     
+ 1003              		.loc 1 331 5 view .LVU204
+ 1004 036c 3D48     		ldr	r0, .L41+148
+ 1005 036e FFF7FEFF 		bl	Debug_Print
+ 1006              	.LVL108:
+ 334:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7044, 0x00000002);  /* edf/control: format=EVT2.1 */
+ 1007              		.loc 1 334 5 view .LVU205
+ 1008 0372 0122     		movs	r2, #1
+ 1009 0374 4FF4E041 		mov	r1, #28672
+ 1010 0378 2046     		mov	r0, r4
+ 1011 037a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1012              	.LVL109:
+ 335:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x7048, 0x00000000);  /* edf/th_recovery */
+ 1013              		.loc 1 335 5 view .LVU206
+ 1014 037e 0222     		movs	r2, #2
+ 1015 0380 47F24401 		movw	r1, #28740
+ 1016 0384 2046     		mov	r0, r4
+ 1017 0386 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1018              	.LVL110:
+ 336:Src/genx320.c ****     
+ 1019              		.loc 1 336 5 view .LVU207
+ 1020 038a 0022     		movs	r2, #0
+ 1021 038c 47F24801 		movw	r1, #28744
+ 1022 0390 2046     		mov	r0, r4
+ 1023 0392 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1024              	.LVL111:
+ 339:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x4000, 0x00000005);  /* ehc: enable + bypass */
+ 1025              		.loc 1 339 5 view .LVU208
+ 1026 0396 0522     		movs	r2, #5
+ 1027 0398 4FF4C041 		mov	r1, #24576
+ 1028 039c 2046     		mov	r0, r4
+ 1029 039e FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1030              	.LVL112:
+ 340:Src/genx320.c ****     
+ 1031              		.loc 1 340 5 view .LVU209
+ 1032 03a2 0522     		movs	r2, #5
+ 1033 03a4 4FF48041 		mov	r1, #16384
+ 1034 03a8 2046     		mov	r0, r4
+ 1035 03aa FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1036              	.LVL113:
+ 343:Src/genx320.c ****     
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 38
+
+
+ 1037              		.loc 1 343 5 view .LVU210
+ 1038 03ae 2E48     		ldr	r0, .L41+152
+ 1039 03b0 FFF7FEFF 		bl	Debug_Print
+ 1040              	.LVL114:
+ 346:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x9000, 0x00000200);  /* ro/readout_ctrl: digital pipe */
+ 1041              		.loc 1 346 5 view .LVU211
+ 1042 03b4 4FF4CA72 		mov	r2, #404
+ 1043 03b8 49F20801 		movw	r1, #36872
+ 1044 03bc 2046     		mov	r0, r4
+ 1045 03be FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1046              	.LVL115:
+ 347:Src/genx320.c ****     
+ 1047              		.loc 1 347 5 view .LVU212
+ 1048 03c2 4FF40072 		mov	r2, #512
+ 1049 03c6 4FF41041 		mov	r1, #36864
+ 1050 03ca 2046     		mov	r0, r4
+ 1051 03cc 4EE0     		b	.L42
+ 1052              	.L43:
+ 1053 03ce 00BF     		.align	2
+ 1054              	.L41:
+ 1055 03d0 20000000 		.word	.LC1
+ 1056 03d4 58000000 		.word	.LC3
+ 1057 03d8 88000000 		.word	.LC4
+ 1058 03dc B0000000 		.word	.LC5
+ 1059 03e0 D8000000 		.word	.LC6
+ 1060 03e4 10010000 		.word	.LC7
+ 1061 03e8 03C00010 		.word	268484611
+ 1062 03ec 03880010 		.word	268470275
+ 1063 03f0 803E0080 		.word	-2147467648
+ 1064 03f4 3C010000 		.word	.LC8
+ 1065 03f8 19000101 		.word	16842777
+ 1066 03fc 15000101 		.word	16842773
+ 1067 0400 14000101 		.word	16842772
+ 1068 0404 3D000103 		.word	50397245
+ 1069 0408 22000103 		.word	50397218
+ 1070 040c 3F000101 		.word	16842815
+ 1071 0410 28000103 		.word	50397224
+ 1072 0414 33000101 		.word	16842803
+ 1073 0418 1C000101 		.word	16842780
+ 1074 041c 39000101 		.word	16842809
+ 1075 0420 0A000903 		.word	50921482
+ 1076 0424 38000103 		.word	50397240
+ 1077 0428 74000003 		.word	50331764
+ 1078 042c A4000001 		.word	16777380
+ 1079 0430 64010000 		.word	.LC9
+ 1080 0434 94010000 		.word	.LC10
+ 1081 0438 60020000 		.word	.LC14
+ 1082 043c 94020000 		.word	.LC15
+ 1083 0440 CC020000 		.word	.LC16
+ 1084 0444 00009012 		.word	311427072
+ 1085 0448 29A59412 		.word	311731497
+ 1086 044c F4020000 		.word	.LC17
+ 1087 0450 1C030000 		.word	.LC18
+ 1088 0454 44030000 		.word	.LC19
+ 1089 0458 64030000 		.word	.LC20
+ 1090 045c 01001008 		.word	135266305
+ 1091 0460 8C030000 		.word	.LC21
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 39
+
+
+ 1092 0464 B0030000 		.word	.LC22
+ 1093 0468 D4030000 		.word	.LC23
+ 1094              	.L42:
+ 1095 046c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1096              	.LVL116:
+ 350:Src/genx320.c ****     
+ 1097              		.loc 1 350 5 view .LVU213
+ 1098 0470 40F60202 		movw	r2, #2050
+ 1099 0474 0021     		movs	r1, #0
+ 1100 0476 2046     		mov	r0, r4
+ 1101 0478 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1102              	.LVL117:
+ 353:Src/genx320.c ****     HAL_Delay(1);
+ 1103              		.loc 1 353 5 view .LVU214
+ 1104 047c 0122     		movs	r2, #1
+ 1105 047e 7421     		movs	r1, #116
+ 1106 0480 2046     		mov	r0, r4
+ 1107 0482 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1108              	.LVL118:
+ 354:Src/genx320.c ****     
+ 1109              		.loc 1 354 5 view .LVU215
+ 1110 0486 0120     		movs	r0, #1
+ 1111 0488 FFF7FEFF 		bl	HAL_Delay
+ 1112              	.LVL119:
+ 357:Src/genx320.c ****     
+ 1113              		.loc 1 357 5 view .LVU216
+ 1114 048c 6F48     		ldr	r0, .L44
+ 1115 048e FFF7FEFF 		bl	Debug_Print
+ 1116              	.LVL120:
+ 359:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  GLOBAL_CTRL (0x0000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1117              		.loc 1 359 5 view .LVU217
+ 1118 0492 3246     		mov	r2, r6
+ 1119 0494 0021     		movs	r1, #0
+ 1120 0496 2046     		mov	r0, r4
+ 1121 0498 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1122              	.LVL121:
+ 360:Src/genx320.c ****     Debug_Print(dbg);
+ 1123              		.loc 1 360 5 view .LVU218
+ 1124 049c 199B     		ldr	r3, [sp, #100]
+ 1125 049e 6C4A     		ldr	r2, .L44+4
+ 1126 04a0 6421     		movs	r1, #100
+ 1127 04a2 6846     		mov	r0, sp
+ 1128 04a4 FFF7FEFF 		bl	snprintf
+ 1129              	.LVL122:
+ 361:Src/genx320.c ****     
+ 1130              		.loc 1 361 5 view .LVU219
+ 1131 04a8 6846     		mov	r0, sp
+ 1132 04aa FFF7FEFF 		bl	Debug_Print
+ 1133              	.LVL123:
+ 363:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  MODE_CTRL (0x001C) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1134              		.loc 1 363 5 view .LVU220
+ 1135 04ae 3246     		mov	r2, r6
+ 1136 04b0 1C21     		movs	r1, #28
+ 1137 04b2 2046     		mov	r0, r4
+ 1138 04b4 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1139              	.LVL124:
+ 364:Src/genx320.c ****     Debug_Print(dbg);
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 40
+
+
+ 1140              		.loc 1 364 5 view .LVU221
+ 1141 04b8 199B     		ldr	r3, [sp, #100]
+ 1142 04ba 664A     		ldr	r2, .L44+8
+ 1143 04bc 6421     		movs	r1, #100
+ 1144 04be 6846     		mov	r0, sp
+ 1145 04c0 FFF7FEFF 		bl	snprintf
+ 1146              	.LVL125:
+ 365:Src/genx320.c ****     
+ 1147              		.loc 1 365 5 view .LVU222
+ 1148 04c4 6846     		mov	r0, sp
+ 1149 04c6 FFF7FEFF 		bl	Debug_Print
+ 1150              	.LVL126:
+ 367:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL2 (0x0608) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1151              		.loc 1 367 5 view .LVU223
+ 1152 04ca 3246     		mov	r2, r6
+ 1153 04cc 4FF4C161 		mov	r1, #1544
+ 1154 04d0 2046     		mov	r0, r4
+ 1155 04d2 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1156              	.LVL127:
+ 368:Src/genx320.c ****     Debug_Print(dbg);
+ 1157              		.loc 1 368 5 view .LVU224
+ 1158 04d6 199B     		ldr	r3, [sp, #100]
+ 1159 04d8 5F4A     		ldr	r2, .L44+12
+ 1160 04da 6421     		movs	r1, #100
+ 1161 04dc 6846     		mov	r0, sp
+ 1162 04de FFF7FEFF 		bl	snprintf
+ 1163              	.LVL128:
+ 369:Src/genx320.c ****     
+ 1164              		.loc 1 369 5 view .LVU225
+ 1165 04e2 6846     		mov	r0, sp
+ 1166 04e4 FFF7FEFF 		bl	Debug_Print
+ 1167              	.LVL129:
+ 371:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL3 (0x060C) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1168              		.loc 1 371 5 view .LVU226
+ 1169 04e8 3246     		mov	r2, r6
+ 1170 04ea 40F20C61 		movw	r1, #1548
+ 1171 04ee 2046     		mov	r0, r4
+ 1172 04f0 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1173              	.LVL130:
+ 372:Src/genx320.c ****     Debug_Print(dbg);
+ 1174              		.loc 1 372 5 view .LVU227
+ 1175 04f4 199B     		ldr	r3, [sp, #100]
+ 1176 04f6 594A     		ldr	r2, .L44+16
+ 1177 04f8 6421     		movs	r1, #100
+ 1178 04fa 6846     		mov	r0, sp
+ 1179 04fc FFF7FEFF 		bl	snprintf
+ 1180              	.LVL131:
+ 373:Src/genx320.c ****     
+ 1181              		.loc 1 373 5 view .LVU228
+ 1182 0500 6846     		mov	r0, sp
+ 1183 0502 FFF7FEFF 		bl	Debug_Print
+ 1184              	.LVL132:
+ 375:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  IO_CTRL4 (0x0610) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1185              		.loc 1 375 5 view .LVU229
+ 1186 0506 3246     		mov	r2, r6
+ 1187 0508 4FF4C261 		mov	r1, #1552
+ 1188 050c 2046     		mov	r0, r4
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 41
+
+
+ 1189 050e FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1190              	.LVL133:
+ 376:Src/genx320.c ****     Debug_Print(dbg);
+ 1191              		.loc 1 376 5 view .LVU230
+ 1192 0512 199B     		ldr	r3, [sp, #100]
+ 1193 0514 524A     		ldr	r2, .L44+20
+ 1194 0516 6421     		movs	r1, #100
+ 1195 0518 6846     		mov	r0, sp
+ 1196 051a FFF7FEFF 		bl	snprintf
+ 1197              	.LVL134:
+ 377:Src/genx320.c ****     
+ 1198              		.loc 1 377 5 view .LVU231
+ 1199 051e 6846     		mov	r0, sp
+ 1200 0520 FFF7FEFF 		bl	Debug_Print
+ 1201              	.LVL135:
+ 379:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_CTRL (0x8000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1202              		.loc 1 379 5 view .LVU232
+ 1203 0524 3246     		mov	r2, r6
+ 1204 0526 4FF40041 		mov	r1, #32768
+ 1205 052a 2046     		mov	r0, r4
+ 1206 052c FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1207              	.LVL136:
+ 380:Src/genx320.c ****     Debug_Print(dbg);
+ 1208              		.loc 1 380 5 view .LVU233
+ 1209 0530 199B     		ldr	r3, [sp, #100]
+ 1210 0532 4C4A     		ldr	r2, .L44+24
+ 1211 0534 6421     		movs	r1, #100
+ 1212 0536 6846     		mov	r0, sp
+ 1213 0538 FFF7FEFF 		bl	snprintf
+ 1214              	.LVL137:
+ 381:Src/genx320.c ****     
+ 1215              		.loc 1 381 5 view .LVU234
+ 1216 053c 6846     		mov	r0, sp
+ 1217 053e FFF7FEFF 		bl	Debug_Print
+ 1218              	.LVL138:
+ 383:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_STATUS (0x8004) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1219              		.loc 1 383 5 view .LVU235
+ 1220 0542 3246     		mov	r2, r6
+ 1221 0544 48F20401 		movw	r1, #32772
+ 1222 0548 2046     		mov	r0, r4
+ 1223 054a FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1224              	.LVL139:
+ 384:Src/genx320.c ****     Debug_Print(dbg);
+ 1225              		.loc 1 384 5 view .LVU236
+ 1226 054e 199B     		ldr	r3, [sp, #100]
+ 1227 0550 454A     		ldr	r2, .L44+28
+ 1228 0552 6421     		movs	r1, #100
+ 1229 0554 6846     		mov	r0, sp
+ 1230 0556 FFF7FEFF 		bl	snprintf
+ 1231              	.LVL140:
+ 385:Src/genx320.c ****     
+ 1232              		.loc 1 385 5 view .LVU237
+ 1233 055a 6846     		mov	r0, sp
+ 1234 055c FFF7FEFF 		bl	Debug_Print
+ 1235              	.LVL141:
+ 387:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  EDF_CTRL (0x7000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1236              		.loc 1 387 5 view .LVU238
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 42
+
+
+ 1237 0560 3246     		mov	r2, r6
+ 1238 0562 4FF4E041 		mov	r1, #28672
+ 1239 0566 2046     		mov	r0, r4
+ 1240 0568 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1241              	.LVL142:
+ 388:Src/genx320.c ****     Debug_Print(dbg);
+ 1242              		.loc 1 388 5 view .LVU239
+ 1243 056c 199B     		ldr	r3, [sp, #100]
+ 1244 056e 3F4A     		ldr	r2, .L44+32
+ 1245 0570 6421     		movs	r1, #100
+ 1246 0572 6846     		mov	r0, sp
+ 1247 0574 FFF7FEFF 		bl	snprintf
+ 1248              	.LVL143:
+ 389:Src/genx320.c ****     
+ 1249              		.loc 1 389 5 view .LVU240
+ 1250 0578 6846     		mov	r0, sp
+ 1251 057a FFF7FEFF 		bl	Debug_Print
+ 1252              	.LVL144:
+ 391:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RO_CTRL (0x9000) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1253              		.loc 1 391 5 view .LVU241
+ 1254 057e 3246     		mov	r2, r6
+ 1255 0580 4FF41041 		mov	r1, #36864
+ 1256 0584 2046     		mov	r0, r4
+ 1257 0586 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1258              	.LVL145:
+ 392:Src/genx320.c ****     Debug_Print(dbg);
+ 1259              		.loc 1 392 5 view .LVU242
+ 1260 058a 199B     		ldr	r3, [sp, #100]
+ 1261 058c 384A     		ldr	r2, .L44+36
+ 1262 058e 6421     		movs	r1, #100
+ 1263 0590 6846     		mov	r0, sp
+ 1264 0592 FFF7FEFF 		bl	snprintf
+ 1265              	.LVL146:
+ 393:Src/genx320.c ****     
+ 1266              		.loc 1 393 5 view .LVU243
+ 1267 0596 6846     		mov	r0, sp
+ 1268 0598 FFF7FEFF 		bl	Debug_Print
+ 1269              	.LVL147:
+ 395:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  RO_TIMEBASE (0x9008) = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1270              		.loc 1 395 5 view .LVU244
+ 1271 059c 3246     		mov	r2, r6
+ 1272 059e 49F20801 		movw	r1, #36872
+ 1273 05a2 2046     		mov	r0, r4
+ 1274 05a4 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1275              	.LVL148:
+ 396:Src/genx320.c ****     Debug_Print(dbg);
+ 1276              		.loc 1 396 5 view .LVU245
+ 1277 05a8 199B     		ldr	r3, [sp, #100]
+ 1278 05aa 324A     		ldr	r2, .L44+40
+ 1279 05ac 6421     		movs	r1, #100
+ 1280 05ae 6846     		mov	r0, sp
+ 1281 05b0 FFF7FEFF 		bl	snprintf
+ 1282              	.LVL149:
+ 397:Src/genx320.c ****     
+ 1283              		.loc 1 397 5 view .LVU246
+ 1284 05b4 6846     		mov	r0, sp
+ 1285 05b6 FFF7FEFF 		bl	Debug_Print
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 43
+
+
+ 1286              	.LVL150:
+ 399:Src/genx320.c ****     
+ 1287              		.loc 1 399 5 view .LVU247
+ 1288 05ba 2F48     		ldr	r0, .L44+44
+ 1289 05bc FFF7FEFF 		bl	Debug_Print
+ 1290              	.LVL151:
+ 401:Src/genx320.c ****     
+ 1291              		.loc 1 401 5 view .LVU248
+ 1292 05c0 2E48     		ldr	r0, .L44+48
+ 1293 05c2 FFF7FEFF 		bl	Debug_Print
+ 1294              	.LVL152:
+ 403:Src/genx320.c **** }
+ 1295              		.loc 1 403 5 view .LVU249
+ 1296              	.L31:
+ 404:Src/genx320.c **** 
+ 1297              		.loc 1 404 1 is_stmt 0 view .LVU250
+ 1298 05c6 3846     		mov	r0, r7
+ 1299 05c8 1AB0     		add	sp, sp, #104
+ 1300              	.LCFI15:
+ 1301              		.cfi_remember_state
+ 1302              		.cfi_def_cfa_offset 24
+ 1303              		@ sp needed
+ 1304 05ca BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 1305              	.LVL153:
+ 1306              	.L38:
+ 1307              	.LCFI16:
+ 1308              		.cfi_restore_state
+ 142:Src/genx320.c ****         return status;
+ 1309              		.loc 1 142 9 is_stmt 1 view .LVU251
+ 1310 05ce 2C48     		ldr	r0, .L44+52
+ 1311              	.LVL154:
+ 142:Src/genx320.c ****         return status;
+ 1312              		.loc 1 142 9 is_stmt 0 view .LVU252
+ 1313 05d0 FFF7FEFF 		bl	Debug_Print
+ 1314              	.LVL155:
+ 143:Src/genx320.c ****     }
+ 1315              		.loc 1 143 9 is_stmt 1 view .LVU253
+ 143:Src/genx320.c ****     }
+ 1316              		.loc 1 143 16 is_stmt 0 view .LVU254
+ 1317 05d4 F7E7     		b	.L31
+ 1318              	.LVL156:
+ 1319              	.L39:
+ 151:Src/genx320.c ****         Debug_Print(dbg);
+ 1320              		.loc 1 151 9 is_stmt 1 view .LVU255
+ 1321 05d6 199B     		ldr	r3, [sp, #100]
+ 1322 05d8 2A4A     		ldr	r2, .L44+56
+ 1323 05da 6421     		movs	r1, #100
+ 1324 05dc 6846     		mov	r0, sp
+ 1325              	.LVL157:
+ 151:Src/genx320.c ****         Debug_Print(dbg);
+ 1326              		.loc 1 151 9 is_stmt 0 view .LVU256
+ 1327 05de FFF7FEFF 		bl	snprintf
+ 1328              	.LVL158:
+ 152:Src/genx320.c ****     }
+ 1329              		.loc 1 152 9 is_stmt 1 view .LVU257
+ 1330 05e2 6846     		mov	r0, sp
+ 1331 05e4 FFF7FEFF 		bl	Debug_Print
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 44
+
+
+ 1332              	.LVL159:
+ 1333 05e8 36E5     		b	.L33
+ 1334              	.L40:
+ 227:Src/genx320.c ****         Debug_Print("  [..] Trying alternate unlock sequence...\r\n");
+ 1335              		.loc 1 227 9 view .LVU258
+ 1336 05ea 2748     		ldr	r0, .L44+60
+ 1337 05ec FFF7FEFF 		bl	Debug_Print
+ 1338              	.LVL160:
+ 228:Src/genx320.c ****         
+ 1339              		.loc 1 228 9 view .LVU259
+ 1340 05f0 2648     		ldr	r0, .L44+64
+ 1341 05f2 FFF7FEFF 		bl	Debug_Print
+ 1342              	.LVL161:
+ 231:Src/genx320.c ****         HAL_Delay(50);
+ 1343              		.loc 1 231 9 view .LVU260
+ 1344 05f6 0122     		movs	r2, #1
+ 1345 05f8 1C21     		movs	r1, #28
+ 1346 05fa 2046     		mov	r0, r4
+ 1347 05fc FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1348              	.LVL162:
+ 232:Src/genx320.c ****         GenX320_I2C_Write32(hgenx, 0x001C, 0x00000000);  /* normal */
+ 1349              		.loc 1 232 9 view .LVU261
+ 1350 0600 3220     		movs	r0, #50
+ 1351 0602 FFF7FEFF 		bl	HAL_Delay
+ 1352              	.LVL163:
+ 233:Src/genx320.c ****         HAL_Delay(50);
+ 1353              		.loc 1 233 9 view .LVU262
+ 1354 0606 0022     		movs	r2, #0
+ 1355 0608 1C21     		movs	r1, #28
+ 1356 060a 2046     		mov	r0, r4
+ 1357 060c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1358              	.LVL164:
+ 234:Src/genx320.c ****         
+ 1359              		.loc 1 234 9 view .LVU263
+ 1360 0610 3220     		movs	r0, #50
+ 1361 0612 FFF7FEFF 		bl	HAL_Delay
+ 1362              	.LVL165:
+ 237:Src/genx320.c ****         GenX320_I2C_Read32(hgenx, 0x1000, &reg_val);
+ 1363              		.loc 1 237 9 view .LVU264
+ 1364 0616 1E4A     		ldr	r2, .L44+68
+ 1365 0618 4FF48051 		mov	r1, #4096
+ 1366 061c 2046     		mov	r0, r4
+ 1367 061e FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1368              	.LVL166:
+ 238:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  After unlock: BIAS = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1369              		.loc 1 238 9 view .LVU265
+ 1370 0622 4246     		mov	r2, r8
+ 1371 0624 4FF48051 		mov	r1, #4096
+ 1372 0628 2046     		mov	r0, r4
+ 1373 062a FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1374              	.LVL167:
+ 239:Src/genx320.c ****         Debug_Print(dbg);
+ 1375              		.loc 1 239 9 view .LVU266
+ 1376 062e 199B     		ldr	r3, [sp, #100]
+ 1377 0630 184A     		ldr	r2, .L44+72
+ 1378 0632 6421     		movs	r1, #100
+ 1379 0634 6846     		mov	r0, sp
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 45
+
+
+ 1380 0636 FFF7FEFF 		bl	snprintf
+ 1381              	.LVL168:
+ 240:Src/genx320.c ****     }
+ 1382              		.loc 1 240 9 view .LVU267
+ 1383 063a 6846     		mov	r0, sp
+ 1384 063c FFF7FEFF 		bl	Debug_Print
+ 1385              	.LVL169:
+ 1386 0640 FCE5     		b	.L34
+ 1387              	.LVL170:
+ 1388              	.L35:
+ 124:Src/genx320.c ****     }
+ 1389              		.loc 1 124 16 is_stmt 0 view .LVU268
+ 1390 0642 0427     		movs	r7, #4
+ 1391 0644 BFE7     		b	.L31
+ 1392              	.L36:
+ 124:Src/genx320.c ****     }
+ 1393              		.loc 1 124 16 view .LVU269
+ 1394 0646 0427     		movs	r7, #4
+ 1395 0648 BDE7     		b	.L31
+ 1396              	.L45:
+ 1397 064a 00BF     		.align	2
+ 1398              	.L44:
+ 1399 064c F8030000 		.word	.LC24
+ 1400 0650 14040000 		.word	.LC25
+ 1401 0654 38040000 		.word	.LC26
+ 1402 0658 5C040000 		.word	.LC27
+ 1403 065c 7C040000 		.word	.LC28
+ 1404 0660 9C040000 		.word	.LC29
+ 1405 0664 BC040000 		.word	.LC30
+ 1406 0668 DC040000 		.word	.LC31
+ 1407 066c 00050000 		.word	.LC32
+ 1408 0670 20050000 		.word	.LC33
+ 1409 0674 40050000 		.word	.LC34
+ 1410 0678 64050000 		.word	.LC35
+ 1411 067c 84050000 		.word	.LC36
+ 1412 0680 00000000 		.word	.LC0
+ 1413 0684 3C000000 		.word	.LC2
+ 1414 0688 CC010000 		.word	.LC11
+ 1415 068c 0C020000 		.word	.LC12
+ 1416 0690 3D000103 		.word	50397245
+ 1417 0694 3C020000 		.word	.LC13
+ 1418              		.cfi_endproc
+ 1419              	.LFE147:
+ 1421              		.section	.text.GenX320_GetDefaultConfig,"ax",%progbits
+ 1422              		.align	1
+ 1423              		.global	GenX320_GetDefaultConfig
+ 1424              		.syntax unified
+ 1425              		.thumb
+ 1426              		.thumb_func
+ 1428              	GenX320_GetDefaultConfig:
+ 1429              	.LVL171:
+ 1430              	.LFB149:
+ 431:Src/genx320.c ****     if (config == NULL) {
+ 1431              		.loc 1 431 1 is_stmt 1 view -0
+ 1432              		.cfi_startproc
+ 1433              		@ args = 0, pretend = 0, frame = 0
+ 1434              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 46
+
+
+ 1435              		@ link register save eliminated.
+ 432:Src/genx320.c ****         return;
+ 1436              		.loc 1 432 5 view .LVU271
+ 432:Src/genx320.c ****         return;
+ 1437              		.loc 1 432 8 is_stmt 0 view .LVU272
+ 1438 0000 98B1     		cbz	r0, .L46
+ 436:Src/genx320.c ****     config->bias_diff_off = GENX320_BIAS_DIFF_OFF_DEFAULT;
+ 1439              		.loc 1 436 5 is_stmt 1 view .LVU273
+ 436:Src/genx320.c ****     config->bias_diff_off = GENX320_BIAS_DIFF_OFF_DEFAULT;
+ 1440              		.loc 1 436 26 is_stmt 0 view .LVU274
+ 1441 0002 4A22     		movs	r2, #74
+ 1442 0004 0270     		strb	r2, [r0]
+ 437:Src/genx320.c ****     config->bias_fo = GENX320_BIAS_FO_DEFAULT;
+ 1443              		.loc 1 437 5 is_stmt 1 view .LVU275
+ 437:Src/genx320.c ****     config->bias_fo = GENX320_BIAS_FO_DEFAULT;
+ 1444              		.loc 1 437 27 is_stmt 0 view .LVU276
+ 1445 0006 3522     		movs	r2, #53
+ 1446 0008 4270     		strb	r2, [r0, #1]
+ 438:Src/genx320.c ****     config->bias_hpf = GENX320_BIAS_HPF_DEFAULT;
+ 1447              		.loc 1 438 5 is_stmt 1 view .LVU277
+ 438:Src/genx320.c ****     config->bias_hpf = GENX320_BIAS_HPF_DEFAULT;
+ 1448              		.loc 1 438 21 is_stmt 0 view .LVU278
+ 1449 000a 5322     		movs	r2, #83
+ 1450 000c 8270     		strb	r2, [r0, #2]
+ 439:Src/genx320.c ****     config->bias_refr = GENX320_BIAS_REFR_DEFAULT;
+ 1451              		.loc 1 439 5 is_stmt 1 view .LVU279
+ 439:Src/genx320.c ****     config->bias_refr = GENX320_BIAS_REFR_DEFAULT;
+ 1452              		.loc 1 439 22 is_stmt 0 view .LVU280
+ 1453 000e 0022     		movs	r2, #0
+ 1454 0010 C270     		strb	r2, [r0, #3]
+ 440:Src/genx320.c ****     config->td_enable = true;
+ 1455              		.loc 1 440 5 is_stmt 1 view .LVU281
+ 440:Src/genx320.c ****     config->td_enable = true;
+ 1456              		.loc 1 440 23 is_stmt 0 view .LVU282
+ 1457 0012 2821     		movs	r1, #40
+ 1458 0014 0171     		strb	r1, [r0, #4]
+ 441:Src/genx320.c ****     config->afk_enable = false;
+ 1459              		.loc 1 441 5 is_stmt 1 view .LVU283
+ 441:Src/genx320.c ****     config->afk_enable = false;
+ 1460              		.loc 1 441 23 is_stmt 0 view .LVU284
+ 1461 0016 0121     		movs	r1, #1
+ 1462 0018 4171     		strb	r1, [r0, #5]
+ 442:Src/genx320.c ****     config->stc_enable = false;
+ 1463              		.loc 1 442 5 is_stmt 1 view .LVU285
+ 442:Src/genx320.c ****     config->stc_enable = false;
+ 1464              		.loc 1 442 24 is_stmt 0 view .LVU286
+ 1465 001a 8271     		strb	r2, [r0, #6]
+ 443:Src/genx320.c ****     config->roi_x_start = 0;
+ 1466              		.loc 1 443 5 is_stmt 1 view .LVU287
+ 443:Src/genx320.c ****     config->roi_x_start = 0;
+ 1467              		.loc 1 443 24 is_stmt 0 view .LVU288
+ 1468 001c C271     		strb	r2, [r0, #7]
+ 444:Src/genx320.c ****     config->roi_x_end = GENX320_WIDTH - 1;
+ 1469              		.loc 1 444 5 is_stmt 1 view .LVU289
+ 444:Src/genx320.c ****     config->roi_x_end = GENX320_WIDTH - 1;
+ 1470              		.loc 1 444 25 is_stmt 0 view .LVU290
+ 1471 001e 0281     		strh	r2, [r0, #8]	@ movhi
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 47
+
+
+ 445:Src/genx320.c ****     config->roi_y_start = 0;
+ 1472              		.loc 1 445 5 is_stmt 1 view .LVU291
+ 445:Src/genx320.c ****     config->roi_y_start = 0;
+ 1473              		.loc 1 445 23 is_stmt 0 view .LVU292
+ 1474 0020 40F23F11 		movw	r1, #319
+ 1475 0024 4181     		strh	r1, [r0, #10]	@ movhi
+ 446:Src/genx320.c ****     config->roi_y_end = GENX320_HEIGHT - 1;
+ 1476              		.loc 1 446 5 is_stmt 1 view .LVU293
+ 446:Src/genx320.c ****     config->roi_y_end = GENX320_HEIGHT - 1;
+ 1477              		.loc 1 446 25 is_stmt 0 view .LVU294
+ 1478 0026 8281     		strh	r2, [r0, #12]	@ movhi
+ 447:Src/genx320.c **** }
+ 1479              		.loc 1 447 5 is_stmt 1 view .LVU295
+ 447:Src/genx320.c **** }
+ 1480              		.loc 1 447 23 is_stmt 0 view .LVU296
+ 1481 0028 C181     		strh	r1, [r0, #14]	@ movhi
+ 1482              	.L46:
+ 448:Src/genx320.c **** 
+ 1483              		.loc 1 448 1 view .LVU297
+ 1484 002a 7047     		bx	lr
+ 1485              		.cfi_endproc
+ 1486              	.LFE149:
+ 1488              		.section	.text.GenX320_Configure,"ax",%progbits
+ 1489              		.align	1
+ 1490              		.global	GenX320_Configure
+ 1491              		.syntax unified
+ 1492              		.thumb
+ 1493              		.thumb_func
+ 1495              	GenX320_Configure:
+ 1496              	.LVL172:
+ 1497              	.LFB150:
+ 455:Src/genx320.c ****     if (hgenx == NULL || config == NULL) {
+ 1498              		.loc 1 455 1 is_stmt 1 view -0
+ 1499              		.cfi_startproc
+ 1500              		@ args = 0, pretend = 0, frame = 0
+ 1501              		@ frame_needed = 0, uses_anonymous_args = 0
+ 456:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1502              		.loc 1 456 5 view .LVU299
+ 456:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1503              		.loc 1 456 8 is_stmt 0 view .LVU300
+ 1504 0000 0029     		cmp	r1, #0
+ 1505 0002 18BF     		it	ne
+ 1506 0004 0028     		cmpne	r0, #0
+ 1507 0006 0FD0     		beq	.L50
+ 455:Src/genx320.c ****     if (hgenx == NULL || config == NULL) {
+ 1508              		.loc 1 455 1 view .LVU301
+ 1509 0008 00B5     		push	{lr}
+ 1510              	.LCFI17:
+ 1511              		.cfi_def_cfa_offset 4
+ 1512              		.cfi_offset 14, -4
+ 461:Src/genx320.c ****     
+ 1513              		.loc 1 461 5 is_stmt 1 view .LVU302
+ 1514 000a D1F800E0 		ldr	lr, [r1]	@ unaligned
+ 1515 000e D1F804C0 		ldr	ip, [r1, #4]	@ unaligned
+ 1516 0012 8A68     		ldr	r2, [r1, #8]	@ unaligned
+ 1517 0014 CB68     		ldr	r3, [r1, #12]	@ unaligned
+ 1518 0016 C0F80CE0 		str	lr, [r0, #12]	@ unaligned
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 48
+
+
+ 1519 001a C0F810C0 		str	ip, [r0, #16]	@ unaligned
+ 1520 001e 4261     		str	r2, [r0, #20]	@ unaligned
+ 1521 0020 8361     		str	r3, [r0, #24]	@ unaligned
+ 467:Src/genx320.c **** }
+ 1522              		.loc 1 467 5 view .LVU303
+ 467:Src/genx320.c **** }
+ 1523              		.loc 1 467 12 is_stmt 0 view .LVU304
+ 1524 0022 0020     		movs	r0, #0
+ 1525              	.LVL173:
+ 468:Src/genx320.c **** 
+ 1526              		.loc 1 468 1 view .LVU305
+ 1527 0024 5DF804FB 		ldr	pc, [sp], #4
+ 1528              	.LVL174:
+ 1529              	.L50:
+ 1530              	.LCFI18:
+ 1531              		.cfi_def_cfa_offset 0
+ 1532              		.cfi_restore 14
+ 457:Src/genx320.c ****     }
+ 1533              		.loc 1 457 16 view .LVU306
+ 1534 0028 0420     		movs	r0, #4
+ 1535              	.LVL175:
+ 468:Src/genx320.c **** 
+ 1536              		.loc 1 468 1 view .LVU307
+ 1537 002a 7047     		bx	lr
+ 1538              		.cfi_endproc
+ 1539              	.LFE150:
+ 1541              		.section	.rodata.GenX320_StartStreaming.str1.4,"aMS",%progbits,1
+ 1542              		.align	2
+ 1543              	.LC37:
+ 1544 0000 20205B2E 		.ascii	"  [..] Starting streaming...\015\012\000"
+ 1544      2E5D2053 
+ 1544      74617274 
+ 1544      696E6720 
+ 1544      73747265 
+ 1545 001f 00       		.align	2
+ 1546              	.LC38:
+ 1547 0020 2020474C 		.ascii	"  GLOBAL_CTRL = 0x%08lX\015\012\000"
+ 1547      4F42414C 
+ 1547      5F435452 
+ 1547      4C203D20 
+ 1547      30782530 
+ 1548 003a 0000     		.align	2
+ 1549              	.LC39:
+ 1550 003c 20204350 		.ascii	"  CPI_STATUS = 0x%08lX (empty=%lu, busy=%lu)\015\012"
+ 1550      495F5354 
+ 1550      41545553 
+ 1550      203D2030 
+ 1550      78253038 
+ 1551 006a 00       		.ascii	"\000"
+ 1552 006b 00       		.align	2
+ 1553              	.LC40:
+ 1554 006c 20205B4F 		.ascii	"  [OK] Sensor streaming enabled\015\012\000"
+ 1554      4B5D2053 
+ 1554      656E736F 
+ 1554      72207374 
+ 1554      7265616D 
+ 1555 008e 0000     		.align	2
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 49
+
+
+ 1556              	.LC41:
+ 1557 0090 20205B2E 		.ascii	"  [..] Starting DCMI DMA...\015\012\000"
+ 1557      2E5D2053 
+ 1557      74617274 
+ 1557      696E6720 
+ 1557      44434D49 
+ 1558 00ae 0000     		.align	2
+ 1559              	.LC42:
+ 1560 00b0 20205B45 		.ascii	"  [ERR] DCMI start failed: %d\015\012\000"
+ 1560      52525D20 
+ 1560      44434D49 
+ 1560      20737461 
+ 1560      72742066 
+ 1561              		.align	2
+ 1562              	.LC43:
+ 1563 00d0 20205B4F 		.ascii	"  [OK] DCMI capture started\015\012\000"
+ 1563      4B5D2044 
+ 1563      434D4920 
+ 1563      63617074 
+ 1563      75726520 
+ 1564              		.section	.text.GenX320_StartStreaming,"ax",%progbits
+ 1565              		.align	1
+ 1566              		.global	GenX320_StartStreaming
+ 1567              		.syntax unified
+ 1568              		.thumb
+ 1569              		.thumb_func
+ 1571              	GenX320_StartStreaming:
+ 1572              	.LVL176:
+ 1573              	.LFB151:
+ 477:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 1574              		.loc 1 477 1 is_stmt 1 view -0
+ 1575              		.cfi_startproc
+ 1576              		@ args = 0, pretend = 0, frame = 88
+ 1577              		@ frame_needed = 0, uses_anonymous_args = 0
+ 477:Src/genx320.c ****     HAL_StatusTypeDef hal_status;
+ 1578              		.loc 1 477 1 is_stmt 0 view .LVU309
+ 1579 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 1580              	.LCFI19:
+ 1581              		.cfi_def_cfa_offset 24
+ 1582              		.cfi_offset 4, -24
+ 1583              		.cfi_offset 5, -20
+ 1584              		.cfi_offset 6, -16
+ 1585              		.cfi_offset 7, -12
+ 1586              		.cfi_offset 8, -8
+ 1587              		.cfi_offset 14, -4
+ 1588 0004 98B0     		sub	sp, sp, #96
+ 1589              	.LCFI20:
+ 1590              		.cfi_def_cfa_offset 120
+ 478:Src/genx320.c ****     char dbg[80];
+ 1591              		.loc 1 478 5 is_stmt 1 view .LVU310
+ 479:Src/genx320.c ****     uint32_t reg_val;
+ 1592              		.loc 1 479 5 view .LVU311
+ 480:Src/genx320.c ****     
+ 1593              		.loc 1 480 5 view .LVU312
+ 482:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1594              		.loc 1 482 5 view .LVU313
+ 482:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 50
+
+
+ 1595              		.loc 1 482 8 is_stmt 0 view .LVU314
+ 1596 0006 0029     		cmp	r1, #0
+ 1597 0008 18BF     		it	ne
+ 1598 000a 0028     		cmpne	r0, #0
+ 1599 000c 74D0     		beq	.L58
+ 1600 000e 0446     		mov	r4, r0
+ 1601 0010 0D46     		mov	r5, r1
+ 1602 0012 1646     		mov	r6, r2
+ 486:Src/genx320.c ****     
+ 1603              		.loc 1 486 5 is_stmt 1 view .LVU315
+ 1604 0014 3948     		ldr	r0, .L61
+ 1605              	.LVL177:
+ 486:Src/genx320.c ****     
+ 1606              		.loc 1 486 5 is_stmt 0 view .LVU316
+ 1607 0016 FFF7FEFF 		bl	Debug_Print
+ 1608              	.LVL178:
+ 489:Src/genx320.c ****     
+ 1609              		.loc 1 489 5 is_stmt 1 view .LVU317
+ 1610 001a 3246     		mov	r2, r6
+ 1611 001c 0021     		movs	r1, #0
+ 1612 001e 2846     		mov	r0, r5
+ 1613 0020 FFF7FEFF 		bl	memset
+ 1614              	.LVL179:
+ 492:Src/genx320.c ****     HAL_Delay(1);
+ 1615              		.loc 1 492 5 view .LVU318
+ 1616 0024 0022     		movs	r2, #0
+ 1617 0026 49F22801 		movw	r1, #36904
+ 1618 002a 2046     		mov	r0, r4
+ 1619 002c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1620              	.LVL180:
+ 493:Src/genx320.c ****     
+ 1621              		.loc 1 493 5 view .LVU319
+ 1622 0030 0120     		movs	r0, #1
+ 1623 0032 FFF7FEFF 		bl	HAL_Delay
+ 1624              	.LVL181:
+ 496:Src/genx320.c ****     
+ 1625              		.loc 1 496 5 view .LVU320
+ 1626 0036 40F29512 		movw	r2, #405
+ 1627 003a 49F20801 		movw	r1, #36872
+ 1628 003e 2046     		mov	r0, r4
+ 1629 0040 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1630              	.LVL182:
+ 499:Src/genx320.c ****     HAL_Delay(1);
+ 1631              		.loc 1 499 5 view .LVU321
+ 1632 0044 2E4A     		ldr	r2, .L61+4
+ 1633 0046 2C21     		movs	r1, #44
+ 1634 0048 2046     		mov	r0, r4
+ 1635 004a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1636              	.LVL183:
+ 500:Src/genx320.c ****     
+ 1637              		.loc 1 500 5 view .LVU322
+ 1638 004e 0120     		movs	r0, #1
+ 1639 0050 FFF7FEFF 		bl	HAL_Delay
+ 1640              	.LVL184:
+ 503:Src/genx320.c ****     HAL_Delay(5);
+ 1641              		.loc 1 503 5 view .LVU323
+ 1642 0054 40F60242 		movw	r2, #3074
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 51
+
+
+ 1643 0058 0021     		movs	r1, #0
+ 1644 005a 2046     		mov	r0, r4
+ 1645 005c FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1646              	.LVL185:
+ 504:Src/genx320.c ****     
+ 1647              		.loc 1 504 5 view .LVU324
+ 1648 0060 0520     		movs	r0, #5
+ 1649 0062 FFF7FEFF 		bl	HAL_Delay
+ 1650              	.LVL186:
+ 507:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  GLOBAL_CTRL = 0x%08lX\r\n", (unsigned long)reg_val);
+ 1651              		.loc 1 507 5 view .LVU325
+ 1652 0066 0DF10C08 		add	r8, sp, #12
+ 1653 006a 4246     		mov	r2, r8
+ 1654 006c 0021     		movs	r1, #0
+ 1655 006e 2046     		mov	r0, r4
+ 1656 0070 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1657              	.LVL187:
+ 508:Src/genx320.c ****     Debug_Print(dbg);
+ 1658              		.loc 1 508 5 view .LVU326
+ 1659 0074 04AF     		add	r7, sp, #16
+ 1660 0076 039B     		ldr	r3, [sp, #12]
+ 1661 0078 224A     		ldr	r2, .L61+8
+ 1662 007a 5021     		movs	r1, #80
+ 1663 007c 3846     		mov	r0, r7
+ 1664 007e FFF7FEFF 		bl	snprintf
+ 1665              	.LVL188:
+ 509:Src/genx320.c ****     
+ 1666              		.loc 1 509 5 view .LVU327
+ 1667 0082 3846     		mov	r0, r7
+ 1668 0084 FFF7FEFF 		bl	Debug_Print
+ 1669              	.LVL189:
+ 511:Src/genx320.c ****     snprintf(dbg, sizeof(dbg), "  CPI_STATUS = 0x%08lX (empty=%lu, busy=%lu)\r\n", 
+ 1670              		.loc 1 511 5 view .LVU328
+ 1671 0088 4246     		mov	r2, r8
+ 1672 008a 48F20401 		movw	r1, #32772
+ 1673 008e 2046     		mov	r0, r4
+ 1674 0090 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 1675              	.LVL190:
+ 512:Src/genx320.c ****              (unsigned long)reg_val,
+ 1676              		.loc 1 512 5 view .LVU329
+ 1677 0094 039B     		ldr	r3, [sp, #12]
+ 1678 0096 C3F34002 		ubfx	r2, r3, #1, #1
+ 1679 009a 0192     		str	r2, [sp, #4]
+ 1680 009c 03F00102 		and	r2, r3, #1
+ 1681 00a0 0092     		str	r2, [sp]
+ 1682 00a2 194A     		ldr	r2, .L61+12
+ 1683 00a4 5021     		movs	r1, #80
+ 1684 00a6 3846     		mov	r0, r7
+ 1685 00a8 FFF7FEFF 		bl	snprintf
+ 1686              	.LVL191:
+ 516:Src/genx320.c ****     
+ 1687              		.loc 1 516 5 view .LVU330
+ 1688 00ac 3846     		mov	r0, r7
+ 1689 00ae FFF7FEFF 		bl	Debug_Print
+ 1690              	.LVL192:
+ 518:Src/genx320.c ****     
+ 1691              		.loc 1 518 5 view .LVU331
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 52
+
+
+ 1692 00b2 1648     		ldr	r0, .L61+16
+ 1693 00b4 FFF7FEFF 		bl	Debug_Print
+ 1694              	.LVL193:
+ 521:Src/genx320.c ****     hal_status = HAL_DCMI_Start_DMA(hgenx->hdcmi, DCMI_MODE_CONTINUOUS,
+ 1695              		.loc 1 521 5 view .LVU332
+ 1696 00b8 1548     		ldr	r0, .L61+20
+ 1697 00ba FFF7FEFF 		bl	Debug_Print
+ 1698              	.LVL194:
+ 522:Src/genx320.c ****                                     (uint32_t)event_buffer, buffer_size / 4);
+ 1699              		.loc 1 522 5 view .LVU333
+ 522:Src/genx320.c ****                                     (uint32_t)event_buffer, buffer_size / 4);
+ 1700              		.loc 1 522 18 is_stmt 0 view .LVU334
+ 1701 00be B308     		lsrs	r3, r6, #2
+ 1702 00c0 2A46     		mov	r2, r5
+ 1703 00c2 0021     		movs	r1, #0
+ 1704 00c4 6068     		ldr	r0, [r4, #4]
+ 1705 00c6 FFF7FEFF 		bl	HAL_DCMI_Start_DMA
+ 1706              	.LVL195:
+ 525:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [ERR] DCMI start failed: %d\r\n", hal_status);
+ 1707              		.loc 1 525 5 is_stmt 1 view .LVU335
+ 525:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [ERR] DCMI start failed: %d\r\n", hal_status);
+ 1708              		.loc 1 525 8 is_stmt 0 view .LVU336
+ 1709 00ca 0546     		mov	r5, r0
+ 1710              	.LVL196:
+ 525:Src/genx320.c ****         snprintf(dbg, sizeof(dbg), "  [ERR] DCMI start failed: %d\r\n", hal_status);
+ 1711              		.loc 1 525 8 view .LVU337
+ 1712 00cc 48B9     		cbnz	r0, .L60
+ 531:Src/genx320.c ****     Debug_Print("  [OK] DCMI capture started\r\n");
+ 1713              		.loc 1 531 5 is_stmt 1 view .LVU338
+ 531:Src/genx320.c ****     Debug_Print("  [OK] DCMI capture started\r\n");
+ 1714              		.loc 1 531 22 is_stmt 0 view .LVU339
+ 1715 00ce 0123     		movs	r3, #1
+ 1716 00d0 84F82030 		strb	r3, [r4, #32]
+ 532:Src/genx320.c ****     
+ 1717              		.loc 1 532 5 is_stmt 1 view .LVU340
+ 1718 00d4 0F48     		ldr	r0, .L61+24
+ 1719              	.LVL197:
+ 532:Src/genx320.c ****     
+ 1720              		.loc 1 532 5 is_stmt 0 view .LVU341
+ 1721 00d6 FFF7FEFF 		bl	Debug_Print
+ 1722              	.LVL198:
+ 534:Src/genx320.c **** }
+ 1723              		.loc 1 534 5 is_stmt 1 view .LVU342
+ 1724              	.L56:
+ 535:Src/genx320.c **** 
+ 1725              		.loc 1 535 1 is_stmt 0 view .LVU343
+ 1726 00da 2846     		mov	r0, r5
+ 1727 00dc 18B0     		add	sp, sp, #96
+ 1728              	.LCFI21:
+ 1729              		.cfi_remember_state
+ 1730              		.cfi_def_cfa_offset 24
+ 1731              		@ sp needed
+ 1732 00de BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 1733              	.LVL199:
+ 1734              	.L60:
+ 1735              	.LCFI22:
+ 1736              		.cfi_restore_state
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 53
+
+
+ 526:Src/genx320.c ****         Debug_Print(dbg);
+ 1737              		.loc 1 526 9 is_stmt 1 view .LVU344
+ 1738 00e2 0346     		mov	r3, r0
+ 1739 00e4 0C4A     		ldr	r2, .L61+28
+ 1740 00e6 5021     		movs	r1, #80
+ 1741 00e8 3846     		mov	r0, r7
+ 1742              	.LVL200:
+ 526:Src/genx320.c ****         Debug_Print(dbg);
+ 1743              		.loc 1 526 9 is_stmt 0 view .LVU345
+ 1744 00ea FFF7FEFF 		bl	snprintf
+ 1745              	.LVL201:
+ 527:Src/genx320.c ****         return GENX320_ERROR;
+ 1746              		.loc 1 527 9 is_stmt 1 view .LVU346
+ 1747 00ee 3846     		mov	r0, r7
+ 1748 00f0 FFF7FEFF 		bl	Debug_Print
+ 1749              	.LVL202:
+ 528:Src/genx320.c ****     }
+ 1750              		.loc 1 528 9 view .LVU347
+ 528:Src/genx320.c ****     }
+ 1751              		.loc 1 528 16 is_stmt 0 view .LVU348
+ 1752 00f4 0125     		movs	r5, #1
+ 1753              	.LVL203:
+ 528:Src/genx320.c ****     }
+ 1754              		.loc 1 528 16 view .LVU349
+ 1755 00f6 F0E7     		b	.L56
+ 1756              	.LVL204:
+ 1757              	.L58:
+ 483:Src/genx320.c ****     }
+ 1758              		.loc 1 483 16 view .LVU350
+ 1759 00f8 0425     		movs	r5, #4
+ 1760 00fa EEE7     		b	.L56
+ 1761              	.L62:
+ 1762              		.align	2
+ 1763              	.L61:
+ 1764 00fc 00000000 		.word	.LC37
+ 1765 0100 24C72200 		.word	2279204
+ 1766 0104 20000000 		.word	.LC38
+ 1767 0108 3C000000 		.word	.LC39
+ 1768 010c 6C000000 		.word	.LC40
+ 1769 0110 90000000 		.word	.LC41
+ 1770 0114 D0000000 		.word	.LC43
+ 1771 0118 B0000000 		.word	.LC42
+ 1772              		.cfi_endproc
+ 1773              	.LFE151:
+ 1775              		.section	.rodata.GenX320_StopStreaming.str1.4,"aMS",%progbits,1
+ 1776              		.align	2
+ 1777              	.LC44:
+ 1778 0000 20205B2E 		.ascii	"  [..] Stopping streaming (ISSD STOP)...\015\012\000"
+ 1778      2E5D2053 
+ 1778      746F7070 
+ 1778      696E6720 
+ 1778      73747265 
+ 1779 002b 00       		.align	2
+ 1780              	.LC45:
+ 1781 002c 20205B4F 		.ascii	"  [OK] Streaming stopped\015\012\000"
+ 1781      4B5D2053 
+ 1781      74726561 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 54
+
+
+ 1781      6D696E67 
+ 1781      2073746F 
+ 1782              		.section	.text.GenX320_StopStreaming,"ax",%progbits
+ 1783              		.align	1
+ 1784              		.global	GenX320_StopStreaming
+ 1785              		.syntax unified
+ 1786              		.thumb
+ 1787              		.thumb_func
+ 1789              	GenX320_StopStreaming:
+ 1790              	.LVL205:
+ 1791              	.LFB152:
+ 542:Src/genx320.c ****     if (hgenx == NULL) {
+ 1792              		.loc 1 542 1 is_stmt 1 view -0
+ 1793              		.cfi_startproc
+ 1794              		@ args = 0, pretend = 0, frame = 0
+ 1795              		@ frame_needed = 0, uses_anonymous_args = 0
+ 543:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1796              		.loc 1 543 5 view .LVU352
+ 543:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1797              		.loc 1 543 8 is_stmt 0 view .LVU353
+ 1798 0000 50B3     		cbz	r0, .L65
+ 542:Src/genx320.c ****     if (hgenx == NULL) {
+ 1799              		.loc 1 542 1 view .LVU354
+ 1800 0002 38B5     		push	{r3, r4, r5, lr}
+ 1801              	.LCFI23:
+ 1802              		.cfi_def_cfa_offset 16
+ 1803              		.cfi_offset 3, -16
+ 1804              		.cfi_offset 4, -12
+ 1805              		.cfi_offset 5, -8
+ 1806              		.cfi_offset 14, -4
+ 1807 0004 0446     		mov	r4, r0
+ 547:Src/genx320.c ****     
+ 1808              		.loc 1 547 5 is_stmt 1 view .LVU355
+ 1809 0006 1548     		ldr	r0, .L70
+ 1810              	.LVL206:
+ 547:Src/genx320.c ****     
+ 1811              		.loc 1 547 5 is_stmt 0 view .LVU356
+ 1812 0008 FFF7FEFF 		bl	Debug_Print
+ 1813              	.LVL207:
+ 550:Src/genx320.c ****     
+ 1814              		.loc 1 550 5 is_stmt 1 view .LVU357
+ 1815 000c 6068     		ldr	r0, [r4, #4]
+ 1816 000e FFF7FEFF 		bl	HAL_DCMI_Stop
+ 1817              	.LVL208:
+ 553:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, 0x0000002C, 0x00200624);  /* clkctrl - reduce clocks */
+ 1818              		.loc 1 553 5 view .LVU358
+ 1819 0012 40F60202 		movw	r2, #2050
+ 1820 0016 0021     		movs	r1, #0
+ 1821 0018 2046     		mov	r0, r4
+ 1822 001a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1823              	.LVL209:
+ 554:Src/genx320.c ****     
+ 1824              		.loc 1 554 5 view .LVU359
+ 1825 001e 104A     		ldr	r2, .L70+4
+ 1826 0020 2C21     		movs	r1, #44
+ 1827 0022 2046     		mov	r0, r4
+ 1828 0024 FFF7FEFF 		bl	GenX320_I2C_Write32
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 55
+
+
+ 1829              	.LVL210:
+ 558:Src/genx320.c ****     HAL_Delay(10);
+ 1830              		.loc 1 558 5 view .LVU360
+ 1831 0028 0222     		movs	r2, #2
+ 1832 002a 49F22801 		movw	r1, #36904
+ 1833 002e 2046     		mov	r0, r4
+ 1834 0030 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1835              	.LVL211:
+ 559:Src/genx320.c ****     
+ 1836              		.loc 1 559 5 view .LVU361
+ 1837 0034 0A20     		movs	r0, #10
+ 1838 0036 FFF7FEFF 		bl	HAL_Delay
+ 1839              	.LVL212:
+ 562:Src/genx320.c ****     
+ 1840              		.loc 1 562 5 view .LVU362
+ 1841 003a 4FF4CA72 		mov	r2, #404
+ 1842 003e 49F20801 		movw	r1, #36872
+ 1843 0042 2046     		mov	r0, r4
+ 1844 0044 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1845              	.LVL213:
+ 564:Src/genx320.c ****     Debug_Print("  [OK] Streaming stopped\r\n");
+ 1846              		.loc 1 564 5 view .LVU363
+ 564:Src/genx320.c ****     Debug_Print("  [OK] Streaming stopped\r\n");
+ 1847              		.loc 1 564 22 is_stmt 0 view .LVU364
+ 1848 0048 0025     		movs	r5, #0
+ 1849 004a 84F82050 		strb	r5, [r4, #32]
+ 565:Src/genx320.c ****     
+ 1850              		.loc 1 565 5 is_stmt 1 view .LVU365
+ 1851 004e 0548     		ldr	r0, .L70+8
+ 1852 0050 FFF7FEFF 		bl	Debug_Print
+ 1853              	.LVL214:
+ 567:Src/genx320.c **** }
+ 1854              		.loc 1 567 5 view .LVU366
+ 567:Src/genx320.c **** }
+ 1855              		.loc 1 567 12 is_stmt 0 view .LVU367
+ 1856 0054 2846     		mov	r0, r5
+ 568:Src/genx320.c **** 
+ 1857              		.loc 1 568 1 view .LVU368
+ 1858 0056 38BD     		pop	{r3, r4, r5, pc}
+ 1859              	.LVL215:
+ 1860              	.L65:
+ 1861              	.LCFI24:
+ 1862              		.cfi_def_cfa_offset 0
+ 1863              		.cfi_restore 3
+ 1864              		.cfi_restore 4
+ 1865              		.cfi_restore 5
+ 1866              		.cfi_restore 14
+ 544:Src/genx320.c ****     }
+ 1867              		.loc 1 544 16 view .LVU369
+ 1868 0058 0420     		movs	r0, #4
+ 1869              	.LVL216:
+ 568:Src/genx320.c **** 
+ 1870              		.loc 1 568 1 view .LVU370
+ 1871 005a 7047     		bx	lr
+ 1872              	.L71:
+ 1873              		.align	2
+ 1874              	.L70:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 56
+
+
+ 1875 005c 00000000 		.word	.LC44
+ 1876 0060 24062000 		.word	2098724
+ 1877 0064 2C000000 		.word	.LC45
+ 1878              		.cfi_endproc
+ 1879              	.LFE152:
+ 1881              		.section	.text.GenX320_Reset,"ax",%progbits
+ 1882              		.align	1
+ 1883              		.global	GenX320_Reset
+ 1884              		.syntax unified
+ 1885              		.thumb
+ 1886              		.thumb_func
+ 1888              	GenX320_Reset:
+ 1889              	.LVL217:
+ 1890              	.LFB153:
+ 574:Src/genx320.c ****     if (hgenx == NULL) {
+ 1891              		.loc 1 574 1 is_stmt 1 view -0
+ 1892              		.cfi_startproc
+ 1893              		@ args = 0, pretend = 0, frame = 0
+ 1894              		@ frame_needed = 0, uses_anonymous_args = 0
+ 575:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1895              		.loc 1 575 5 view .LVU372
+ 575:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1896              		.loc 1 575 8 is_stmt 0 view .LVU373
+ 1897 0000 90B1     		cbz	r0, .L74
+ 574:Src/genx320.c ****     if (hgenx == NULL) {
+ 1898              		.loc 1 574 1 view .LVU374
+ 1899 0002 10B5     		push	{r4, lr}
+ 1900              	.LCFI25:
+ 1901              		.cfi_def_cfa_offset 8
+ 1902              		.cfi_offset 4, -8
+ 1903              		.cfi_offset 14, -4
+ 1904 0004 0446     		mov	r4, r0
+ 580:Src/genx320.c ****     HAL_Delay(50);
+ 1905              		.loc 1 580 5 is_stmt 1 view .LVU375
+ 1906 0006 4022     		movs	r2, #64
+ 1907 0008 6421     		movs	r1, #100
+ 1908 000a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1909              	.LVL218:
+ 581:Src/genx320.c ****     GenX320_I2C_Write32(hgenx, REG_TOP_CHICKEN, 0x00000000);  /* standby = 0 */
+ 1910              		.loc 1 581 5 view .LVU376
+ 1911 000e 3220     		movs	r0, #50
+ 1912 0010 FFF7FEFF 		bl	HAL_Delay
+ 1913              	.LVL219:
+ 582:Src/genx320.c ****     HAL_Delay(50);
+ 1914              		.loc 1 582 5 view .LVU377
+ 1915 0014 0022     		movs	r2, #0
+ 1916 0016 6421     		movs	r1, #100
+ 1917 0018 2046     		mov	r0, r4
+ 1918 001a FFF7FEFF 		bl	GenX320_I2C_Write32
+ 1919              	.LVL220:
+ 583:Src/genx320.c ****     
+ 1920              		.loc 1 583 5 view .LVU378
+ 1921 001e 3220     		movs	r0, #50
+ 1922 0020 FFF7FEFF 		bl	HAL_Delay
+ 1923              	.LVL221:
+ 585:Src/genx320.c **** }
+ 1924              		.loc 1 585 5 view .LVU379
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 57
+
+
+ 585:Src/genx320.c **** }
+ 1925              		.loc 1 585 12 is_stmt 0 view .LVU380
+ 1926 0024 0020     		movs	r0, #0
+ 586:Src/genx320.c **** 
+ 1927              		.loc 1 586 1 view .LVU381
+ 1928 0026 10BD     		pop	{r4, pc}
+ 1929              	.LVL222:
+ 1930              	.L74:
+ 1931              	.LCFI26:
+ 1932              		.cfi_def_cfa_offset 0
+ 1933              		.cfi_restore 4
+ 1934              		.cfi_restore 14
+ 576:Src/genx320.c ****     }
+ 1935              		.loc 1 576 16 view .LVU382
+ 1936 0028 0420     		movs	r0, #4
+ 1937              	.LVL223:
+ 586:Src/genx320.c **** 
+ 1938              		.loc 1 586 1 view .LVU383
+ 1939 002a 7047     		bx	lr
+ 1940              		.cfi_endproc
+ 1941              	.LFE153:
+ 1943              		.section	.text.GenX320_ParseEvents,"ax",%progbits
+ 1944              		.align	1
+ 1945              		.global	GenX320_ParseEvents
+ 1946              		.syntax unified
+ 1947              		.thumb
+ 1948              		.thumb_func
+ 1950              	GenX320_ParseEvents:
+ 1951              	.LVL224:
+ 1952              	.LFB154:
+ 597:Src/genx320.c ****     uint32_t i;
+ 1953              		.loc 1 597 1 is_stmt 1 view -0
+ 1954              		.cfi_startproc
+ 1955              		@ args = 8, pretend = 0, frame = 0
+ 1956              		@ frame_needed = 0, uses_anonymous_args = 0
+ 597:Src/genx320.c ****     uint32_t i;
+ 1957              		.loc 1 597 1 is_stmt 0 view .LVU385
+ 1958 0000 2DE9F04F 		push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+ 1959              	.LCFI27:
+ 1960              		.cfi_def_cfa_offset 36
+ 1961              		.cfi_offset 4, -36
+ 1962              		.cfi_offset 5, -32
+ 1963              		.cfi_offset 6, -28
+ 1964              		.cfi_offset 7, -24
+ 1965              		.cfi_offset 8, -20
+ 1966              		.cfi_offset 9, -16
+ 1967              		.cfi_offset 10, -12
+ 1968              		.cfi_offset 11, -8
+ 1969              		.cfi_offset 14, -4
+ 1970 0004 099E     		ldr	r6, [sp, #36]
+ 1971 0006 DDF828B0 		ldr	fp, [sp, #40]
+ 598:Src/genx320.c ****     uint32_t event_idx = 0;
+ 1972              		.loc 1 598 5 is_stmt 1 view .LVU386
+ 599:Src/genx320.c ****     uint32_t raw_event;
+ 1973              		.loc 1 599 5 view .LVU387
+ 1974              	.LVL225:
+ 600:Src/genx320.c ****     uint8_t event_type;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 58
+
+
+ 1975              		.loc 1 600 5 view .LVU388
+ 601:Src/genx320.c ****     
+ 1976              		.loc 1 601 5 view .LVU389
+ 603:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1977              		.loc 1 603 5 view .LVU390
+ 603:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1978              		.loc 1 603 8 is_stmt 0 view .LVU391
+ 1979 000a 0029     		cmp	r1, #0
+ 1980 000c 18BF     		it	ne
+ 1981 000e 0028     		cmpne	r0, #0
+ 1982 0010 4FD0     		beq	.L87
+ 603:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1983              		.loc 1 603 77 discriminator 1 view .LVU392
+ 1984 0012 BBFA8BF4 		clz	r4, fp
+ 1985 0016 6409     		lsrs	r4, r4, #5
+ 603:Src/genx320.c ****         return GENX320_INVALID_PARAM;
+ 1986              		.loc 1 603 61 discriminator 1 view .LVU393
+ 1987 0018 002B     		cmp	r3, #0
+ 1988 001a 4CD0     		beq	.L88
+ 1989 001c 002C     		cmp	r4, #0
+ 1990 001e 4AD1     		bne	.L88
+ 607:Src/genx320.c ****     
+ 1991              		.loc 1 607 5 is_stmt 1 view .LVU394
+ 607:Src/genx320.c ****     
+ 1992              		.loc 1 607 19 is_stmt 0 view .LVU395
+ 1993 0020 CBF80040 		str	r4, [fp]
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 1994              		.loc 1 609 5 is_stmt 1 view .LVU396
+ 1995              	.LVL226:
+ 599:Src/genx320.c ****     uint32_t raw_event;
+ 1996              		.loc 1 599 14 is_stmt 0 view .LVU397
+ 1997 0024 2546     		mov	r5, r4
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 1998              		.loc 1 609 12 view .LVU398
+ 1999 0026 A446     		mov	ip, r4
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 2000              		.loc 1 609 5 view .LVU399
+ 2001 0028 24E0     		b	.L81
+ 2002              	.LVL227:
+ 2003              	.L83:
+ 629:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 2004              		.loc 1 629 17 is_stmt 1 view .LVU400
+ 629:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 2005              		.loc 1 629 82 is_stmt 0 view .LVU401
+ 2006 002a 04F03F09 		and	r9, r4, #63
+ 629:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 2007              		.loc 1 629 23 view .LVU402
+ 2008 002e 05EB450A 		add	r10, r5, r5, lsl #1
+ 2009 0032 03EB8A08 		add	r8, r3, r10, lsl #2
+ 2010              	.LVL228:
+ 629:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 2011              		.loc 1 629 69 view .LVU403
+ 2012 0036 C769     		ldr	r7, [r0, #28]
+ 2013 0038 47EA0909 		orr	r9, r7, r9
+ 629:Src/genx320.c ****                 events[event_idx].x = (raw_event >> 6) & 0x7FF;
+ 2014              		.loc 1 629 45 view .LVU404
+ 2015 003c C8F80890 		str	r9, [r8, #8]
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 59
+
+
+ 630:Src/genx320.c ****                 events[event_idx].y = (raw_event >> 17) & 0x7FF;
+ 2016              		.loc 1 630 17 is_stmt 1 view .LVU405
+ 630:Src/genx320.c ****                 events[event_idx].y = (raw_event >> 17) & 0x7FF;
+ 2017              		.loc 1 630 56 is_stmt 0 view .LVU406
+ 2018 0040 C4F38A19 		ubfx	r9, r4, #6, #11
+ 630:Src/genx320.c ****                 events[event_idx].y = (raw_event >> 17) & 0x7FF;
+ 2019              		.loc 1 630 37 view .LVU407
+ 2020 0044 23F82A90 		strh	r9, [r3, r10, lsl #2]	@ movhi
+ 631:Src/genx320.c ****                 events[event_idx].polarity = (event_type == 0x1) ? 1 : 0;
+ 2021              		.loc 1 631 17 is_stmt 1 view .LVU408
+ 631:Src/genx320.c ****                 events[event_idx].polarity = (event_type == 0x1) ? 1 : 0;
+ 2022              		.loc 1 631 57 is_stmt 0 view .LVU409
+ 2023 0048 C4F34A44 		ubfx	r4, r4, #17, #11
+ 2024              	.LVL229:
+ 631:Src/genx320.c ****                 events[event_idx].polarity = (event_type == 0x1) ? 1 : 0;
+ 2025              		.loc 1 631 37 view .LVU410
+ 2026 004c A8F80240 		strh	r4, [r8, #2]	@ movhi
+ 632:Src/genx320.c ****                 
+ 2027              		.loc 1 632 17 is_stmt 1 view .LVU411
+ 632:Src/genx320.c ****                 
+ 2028              		.loc 1 632 70 is_stmt 0 view .LVU412
+ 2029 0050 BEF1010F 		cmp	lr, #1
+ 2030 0054 14BF     		ite	ne
+ 2031 0056 4FF0000E 		movne	lr, #0
+ 2032              	.LVL230:
+ 632:Src/genx320.c ****                 
+ 2033              		.loc 1 632 70 view .LVU413
+ 2034 005a 4FF0010E 		moveq	lr, #1
+ 632:Src/genx320.c ****                 
+ 2035              		.loc 1 632 44 view .LVU414
+ 2036 005e 88F804E0 		strb	lr, [r8, #4]
+ 635:Src/genx320.c ****                     events[event_idx].y < GENX320_HEIGHT) {
+ 2037              		.loc 1 635 17 is_stmt 1 view .LVU415
+ 635:Src/genx320.c ****                     events[event_idx].y < GENX320_HEIGHT) {
+ 2038              		.loc 1 635 20 is_stmt 0 view .LVU416
+ 2039 0062 B9F5A07F 		cmp	r9, #320
+ 2040 0066 03D2     		bcs	.L82
+ 635:Src/genx320.c ****                     events[event_idx].y < GENX320_HEIGHT) {
+ 2041              		.loc 1 635 57 discriminator 1 view .LVU417
+ 2042 0068 B4F5A07F 		cmp	r4, #320
+ 2043 006c 00D2     		bcs	.L82
+ 637:Src/genx320.c ****                 }
+ 2044              		.loc 1 637 21 is_stmt 1 view .LVU418
+ 637:Src/genx320.c ****                 }
+ 2045              		.loc 1 637 30 is_stmt 0 view .LVU419
+ 2046 006e 0135     		adds	r5, r5, #1
+ 2047              	.LVL231:
+ 2048              	.L82:
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 2049              		.loc 1 609 59 is_stmt 1 discriminator 2 view .LVU420
+ 2050 0070 0CF1010C 		add	ip, ip, #1
+ 2051              	.LVL232:
+ 2052              	.L81:
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 2053              		.loc 1 609 31 discriminator 1 view .LVU421
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 2054              		.loc 1 609 44 is_stmt 0 discriminator 1 view .LVU422
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 60
+
+
+ 2055 0074 B542     		cmp	r5, r6
+ 2056 0076 2CBF     		ite	cs
+ 2057 0078 0024     		movcs	r4, #0
+ 2058 007a 0124     		movcc	r4, #1
+ 609:Src/genx320.c ****         raw_event = raw_data[i];
+ 2059              		.loc 1 609 31 discriminator 1 view .LVU423
+ 2060 007c 9445     		cmp	ip, r2
+ 2061 007e 10D2     		bcs	.L89
+ 2062 0080 7CB1     		cbz	r4, .L89
+ 610:Src/genx320.c ****         
+ 2063              		.loc 1 610 9 is_stmt 1 view .LVU424
+ 610:Src/genx320.c ****         
+ 2064              		.loc 1 610 19 is_stmt 0 view .LVU425
+ 2065 0082 51F82C40 		ldr	r4, [r1, ip, lsl #2]
+ 2066              	.LVL233:
+ 613:Src/genx320.c ****             continue;
+ 2067              		.loc 1 613 9 is_stmt 1 view .LVU426
+ 613:Src/genx320.c ****             continue;
+ 2068              		.loc 1 613 12 is_stmt 0 view .LVU427
+ 2069 0086 002C     		cmp	r4, #0
+ 2070 0088 F2D0     		beq	.L82
+ 618:Src/genx320.c ****         
+ 2071              		.loc 1 618 9 is_stmt 1 view .LVU428
+ 618:Src/genx320.c ****         
+ 2072              		.loc 1 618 33 is_stmt 0 view .LVU429
+ 2073 008a 4FEA1478 		lsr	r8, r4, #28
+ 618:Src/genx320.c ****         
+ 2074              		.loc 1 618 20 view .LVU430
+ 2075 008e C646     		mov	lr, r8
+ 2076              	.LVL234:
+ 620:Src/genx320.c ****             case 0x0:  /* EVT2_CD_OFF */
+ 2077              		.loc 1 620 9 is_stmt 1 view .LVU431
+ 2078 0090 B4F1005F 		cmp	r4, #536870912
+ 2079 0094 C9D3     		bcc	.L83
+ 2080 0096 B8F1080F 		cmp	r8, #8
+ 2081 009a E9D1     		bne	.L82
+ 643:Src/genx320.c ****                 break;
+ 2082              		.loc 1 643 17 view .LVU432
+ 643:Src/genx320.c ****                 break;
+ 2083              		.loc 1 643 66 is_stmt 0 view .LVU433
+ 2084 009c A401     		lsls	r4, r4, #6
+ 2085              	.LVL235:
+ 643:Src/genx320.c ****                 break;
+ 2086              		.loc 1 643 39 view .LVU434
+ 2087 009e C461     		str	r4, [r0, #28]
+ 2088              	.LVL236:
+ 644:Src/genx320.c ****                 
+ 2089              		.loc 1 644 17 is_stmt 1 view .LVU435
+ 2090 00a0 E6E7     		b	.L82
+ 2091              	.LVL237:
+ 2092              	.L89:
+ 656:Src/genx320.c ****     hgenx->event_count += event_idx;
+ 2093              		.loc 1 656 5 view .LVU436
+ 656:Src/genx320.c ****     hgenx->event_count += event_idx;
+ 2094              		.loc 1 656 19 is_stmt 0 view .LVU437
+ 2095 00a2 CBF80050 		str	r5, [fp]
+ 657:Src/genx320.c ****     
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 61
+
+
+ 2096              		.loc 1 657 5 is_stmt 1 view .LVU438
+ 657:Src/genx320.c ****     
+ 2097              		.loc 1 657 10 is_stmt 0 view .LVU439
+ 2098 00a6 436A     		ldr	r3, [r0, #36]
+ 2099              	.LVL238:
+ 657:Src/genx320.c ****     
+ 2100              		.loc 1 657 24 view .LVU440
+ 2101 00a8 2B44     		add	r3, r3, r5
+ 2102 00aa 4362     		str	r3, [r0, #36]
+ 659:Src/genx320.c **** }
+ 2103              		.loc 1 659 5 is_stmt 1 view .LVU441
+ 659:Src/genx320.c **** }
+ 2104              		.loc 1 659 12 is_stmt 0 view .LVU442
+ 2105 00ac 0020     		movs	r0, #0
+ 2106              	.LVL239:
+ 2107              	.L80:
+ 660:Src/genx320.c **** 
+ 2108              		.loc 1 660 1 view .LVU443
+ 2109 00ae BDE8F08F 		pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+ 2110              	.LVL240:
+ 2111              	.L87:
+ 604:Src/genx320.c ****     }
+ 2112              		.loc 1 604 16 view .LVU444
+ 2113 00b2 0420     		movs	r0, #4
+ 2114              	.LVL241:
+ 604:Src/genx320.c ****     }
+ 2115              		.loc 1 604 16 view .LVU445
+ 2116 00b4 FBE7     		b	.L80
+ 2117              	.LVL242:
+ 2118              	.L88:
+ 604:Src/genx320.c ****     }
+ 2119              		.loc 1 604 16 view .LVU446
+ 2120 00b6 0420     		movs	r0, #4
+ 2121              	.LVL243:
+ 604:Src/genx320.c ****     }
+ 2122              		.loc 1 604 16 view .LVU447
+ 2123 00b8 F9E7     		b	.L80
+ 2124              		.cfi_endproc
+ 2125              	.LFE154:
+ 2127              		.section	.text.GenX320_FrameEventCallback,"ax",%progbits
+ 2128              		.align	1
+ 2129              		.global	GenX320_FrameEventCallback
+ 2130              		.syntax unified
+ 2131              		.thumb
+ 2132              		.thumb_func
+ 2134              	GenX320_FrameEventCallback:
+ 2135              	.LVL244:
+ 2136              	.LFB155:
+ 666:Src/genx320.c ****     if (hgenx != NULL) {
+ 2137              		.loc 1 666 1 is_stmt 1 view -0
+ 2138              		.cfi_startproc
+ 2139              		@ args = 0, pretend = 0, frame = 0
+ 2140              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2141              		@ link register save eliminated.
+ 667:Src/genx320.c ****         hgenx->frame_ready = true;
+ 2142              		.loc 1 667 5 view .LVU449
+ 667:Src/genx320.c ****         hgenx->frame_ready = true;
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 62
+
+
+ 2143              		.loc 1 667 8 is_stmt 0 view .LVU450
+ 2144 0000 10B1     		cbz	r0, .L91
+ 668:Src/genx320.c ****     }
+ 2145              		.loc 1 668 9 is_stmt 1 view .LVU451
+ 668:Src/genx320.c ****     }
+ 2146              		.loc 1 668 28 is_stmt 0 view .LVU452
+ 2147 0002 0122     		movs	r2, #1
+ 2148 0004 80F82120 		strb	r2, [r0, #33]
+ 2149              	.L91:
+ 670:Src/genx320.c **** 
+ 2150              		.loc 1 670 1 view .LVU453
+ 2151 0008 7047     		bx	lr
+ 2152              		.cfi_endproc
+ 2153              	.LFE155:
+ 2155              		.section	.text.GenX320_LineEventCallback,"ax",%progbits
+ 2156              		.align	1
+ 2157              		.global	GenX320_LineEventCallback
+ 2158              		.syntax unified
+ 2159              		.thumb
+ 2160              		.thumb_func
+ 2162              	GenX320_LineEventCallback:
+ 2163              	.LVL245:
+ 2164              	.LFB156:
+ 676:Src/genx320.c ****     /* Can be used for line-by-line processing */
+ 2165              		.loc 1 676 1 is_stmt 1 view -0
+ 2166              		.cfi_startproc
+ 2167              		@ args = 0, pretend = 0, frame = 0
+ 2168              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2169              		@ link register save eliminated.
+ 678:Src/genx320.c **** 
+ 2170              		.loc 1 678 1 view .LVU455
+ 2171 0000 7047     		bx	lr
+ 2172              		.cfi_endproc
+ 2173              	.LFE156:
+ 2175              		.section	.text.GenX320_VsyncEventCallback,"ax",%progbits
+ 2176              		.align	1
+ 2177              		.global	GenX320_VsyncEventCallback
+ 2178              		.syntax unified
+ 2179              		.thumb
+ 2180              		.thumb_func
+ 2182              	GenX320_VsyncEventCallback:
+ 2183              	.LVL246:
+ 2184              	.LFB157:
+ 684:Src/genx320.c ****     /* VSYNC indicates start of new frame */
+ 2185              		.loc 1 684 1 view -0
+ 2186              		.cfi_startproc
+ 2187              		@ args = 0, pretend = 0, frame = 0
+ 2188              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2189              		@ link register save eliminated.
+ 686:Src/genx320.c **** 
+ 2190              		.loc 1 686 1 view .LVU457
+ 2191 0000 7047     		bx	lr
+ 2192              		.cfi_endproc
+ 2193              	.LFE157:
+ 2195              		.section	.text.GenX320_ErrorCallback,"ax",%progbits
+ 2196              		.align	1
+ 2197              		.global	GenX320_ErrorCallback
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 63
+
+
+ 2198              		.syntax unified
+ 2199              		.thumb
+ 2200              		.thumb_func
+ 2202              	GenX320_ErrorCallback:
+ 2203              	.LVL247:
+ 2204              	.LFB158:
+ 692:Src/genx320.c ****     if (hgenx != NULL) {
+ 2205              		.loc 1 692 1 view -0
+ 2206              		.cfi_startproc
+ 2207              		@ args = 0, pretend = 0, frame = 0
+ 2208              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2209              		@ link register save eliminated.
+ 693:Src/genx320.c ****         /* Handle DCMI errors - could restart streaming */
+ 2210              		.loc 1 693 5 view .LVU459
+ 695:Src/genx320.c **** }
+ 2211              		.loc 1 695 5 view .LVU460
+ 696:Src/genx320.c **** 
+ 2212              		.loc 1 696 1 is_stmt 0 view .LVU461
+ 2213 0000 7047     		bx	lr
+ 2214              		.cfi_endproc
+ 2215              	.LFE158:
+ 2217              		.section	.text.GenX320_ReadReg,"ax",%progbits
+ 2218              		.align	1
+ 2219              		.global	GenX320_ReadReg
+ 2220              		.syntax unified
+ 2221              		.thumb
+ 2222              		.thumb_func
+ 2224              	GenX320_ReadReg:
+ 2225              	.LVL248:
+ 2226              	.LFB161:
+ 770:Src/genx320.c **** 
+ 771:Src/genx320.c **** /**
+ 772:Src/genx320.c ****   * @brief  Read 16-bit value from register (for compatibility)
+ 773:Src/genx320.c ****   */
+ 774:Src/genx320.c **** GenX320_Status_t GenX320_ReadReg(GenX320_Handle_t *hgenx, 
+ 775:Src/genx320.c ****                                   uint16_t reg, 
+ 776:Src/genx320.c ****                                   uint16_t *value)
+ 777:Src/genx320.c **** {
+ 2227              		.loc 1 777 1 is_stmt 1 view -0
+ 2228              		.cfi_startproc
+ 2229              		@ args = 0, pretend = 0, frame = 8
+ 2230              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2231              		.loc 1 777 1 is_stmt 0 view .LVU463
+ 2232 0000 10B5     		push	{r4, lr}
+ 2233              	.LCFI28:
+ 2234              		.cfi_def_cfa_offset 8
+ 2235              		.cfi_offset 4, -8
+ 2236              		.cfi_offset 14, -4
+ 2237 0002 82B0     		sub	sp, sp, #8
+ 2238              	.LCFI29:
+ 2239              		.cfi_def_cfa_offset 16
+ 2240 0004 1446     		mov	r4, r2
+ 778:Src/genx320.c ****     uint32_t val32;
+ 2241              		.loc 1 778 5 is_stmt 1 view .LVU464
+ 779:Src/genx320.c ****     GenX320_Status_t status;
+ 2242              		.loc 1 779 5 view .LVU465
+ 780:Src/genx320.c ****     
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 64
+
+
+ 781:Src/genx320.c ****     status = GenX320_I2C_Read32(hgenx, reg, &val32);
+ 2243              		.loc 1 781 5 view .LVU466
+ 2244              		.loc 1 781 14 is_stmt 0 view .LVU467
+ 2245 0006 01AA     		add	r2, sp, #4
+ 2246              	.LVL249:
+ 2247              		.loc 1 781 14 view .LVU468
+ 2248 0008 FFF7FEFF 		bl	GenX320_I2C_Read32
+ 2249              	.LVL250:
+ 782:Src/genx320.c ****     if (status == GENX320_OK) {
+ 2250              		.loc 1 782 5 is_stmt 1 view .LVU469
+ 2251              		.loc 1 782 8 is_stmt 0 view .LVU470
+ 2252 000c 08B9     		cbnz	r0, .L97
+ 783:Src/genx320.c ****         *value = val32 & 0xFFFF;
+ 2253              		.loc 1 783 9 is_stmt 1 view .LVU471
+ 2254              		.loc 1 783 16 is_stmt 0 view .LVU472
+ 2255 000e 019B     		ldr	r3, [sp, #4]
+ 2256 0010 2380     		strh	r3, [r4]	@ movhi
+ 2257              	.L97:
+ 784:Src/genx320.c ****     }
+ 785:Src/genx320.c ****     
+ 786:Src/genx320.c ****     return status;
+ 2258              		.loc 1 786 5 is_stmt 1 view .LVU473
+ 787:Src/genx320.c **** }
+ 2259              		.loc 1 787 1 is_stmt 0 view .LVU474
+ 2260 0012 02B0     		add	sp, sp, #8
+ 2261              	.LCFI30:
+ 2262              		.cfi_def_cfa_offset 8
+ 2263              		@ sp needed
+ 2264 0014 10BD     		pop	{r4, pc}
+ 2265              		.loc 1 787 1 view .LVU475
+ 2266              		.cfi_endproc
+ 2267              	.LFE161:
+ 2269              		.section	.text.GenX320_WriteReg,"ax",%progbits
+ 2270              		.align	1
+ 2271              		.global	GenX320_WriteReg
+ 2272              		.syntax unified
+ 2273              		.thumb
+ 2274              		.thumb_func
+ 2276              	GenX320_WriteReg:
+ 2277              	.LVL251:
+ 2278              	.LFB162:
+ 788:Src/genx320.c **** 
+ 789:Src/genx320.c **** /**
+ 790:Src/genx320.c ****   * @brief  Write 16-bit value to register (for compatibility)
+ 791:Src/genx320.c ****   */
+ 792:Src/genx320.c **** GenX320_Status_t GenX320_WriteReg(GenX320_Handle_t *hgenx, 
+ 793:Src/genx320.c ****                                    uint16_t reg, 
+ 794:Src/genx320.c ****                                    uint16_t value)
+ 795:Src/genx320.c **** {
+ 2279              		.loc 1 795 1 is_stmt 1 view -0
+ 2280              		.cfi_startproc
+ 2281              		@ args = 0, pretend = 0, frame = 0
+ 2282              		@ frame_needed = 0, uses_anonymous_args = 0
+ 2283              		.loc 1 795 1 is_stmt 0 view .LVU477
+ 2284 0000 08B5     		push	{r3, lr}
+ 2285              	.LCFI31:
+ 2286              		.cfi_def_cfa_offset 8
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 65
+
+
+ 2287              		.cfi_offset 3, -8
+ 2288              		.cfi_offset 14, -4
+ 796:Src/genx320.c ****     return GenX320_I2C_Write32(hgenx, reg, value);
+ 2289              		.loc 1 796 5 is_stmt 1 view .LVU478
+ 2290              		.loc 1 796 12 is_stmt 0 view .LVU479
+ 2291 0002 FFF7FEFF 		bl	GenX320_I2C_Write32
+ 2292              	.LVL252:
+ 797:Src/genx320.c **** }
+ 2293              		.loc 1 797 1 view .LVU480
+ 2294 0006 08BD     		pop	{r3, pc}
+ 2295              		.cfi_endproc
+ 2296              	.LFE162:
+ 2298              		.text
+ 2299              	.Letext0:
+ 2300              		.file 2 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 2301              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 2302              		.file 4 "Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f746xx.h"
+ 2303              		.file 5 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_def.h"
+ 2304              		.file 6 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_gpio.h"
+ 2305              		.file 7 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dma.h"
+ 2306              		.file 8 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dcmi.h"
+ 2307              		.file 9 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_i2c.h"
+ 2308              		.file 10 "Inc/genx320.h"
+ 2309              		.file 11 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/s
+ 2310              		.file 12 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/s
+ 2311              		.file 13 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal.h"
+ 2312              		.file 14 "<built-in>"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 66
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 genx320.c
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:21     .text.GenX320_I2C_Write32:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:26     .text.GenX320_I2C_Write32:00000000 GenX320_I2C_Write32
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:105    .text.GenX320_I2C_Read32:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:110    .text.GenX320_I2C_Read32:00000000 GenX320_I2C_Read32
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:219    .text.GenX320_PowerOn:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:225    .text.GenX320_PowerOn:00000000 GenX320_PowerOn
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:251    .text.GenX320_PowerOn:00000018 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:256    .text.GenX320_PowerOff:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:262    .text.GenX320_PowerOff:00000000 GenX320_PowerOff
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:284    .text.GenX320_PowerOff:00000010 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:289    .text.GenX320_Detect:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:295    .text.GenX320_Detect:00000000 GenX320_Detect
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:361    .rodata.GenX320_Init.str1.4:00000000 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:480    .text.GenX320_Init:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:486    .text.GenX320_Init:00000000 GenX320_Init
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1055   .text.GenX320_Init:000003d0 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1095   .text.GenX320_Init:0000046c $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1399   .text.GenX320_Init:0000064c $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1422   .text.GenX320_GetDefaultConfig:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1428   .text.GenX320_GetDefaultConfig:00000000 GenX320_GetDefaultConfig
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1489   .text.GenX320_Configure:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1495   .text.GenX320_Configure:00000000 GenX320_Configure
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1542   .rodata.GenX320_StartStreaming.str1.4:00000000 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1565   .text.GenX320_StartStreaming:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1571   .text.GenX320_StartStreaming:00000000 GenX320_StartStreaming
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1764   .text.GenX320_StartStreaming:000000fc $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1776   .rodata.GenX320_StopStreaming.str1.4:00000000 $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1783   .text.GenX320_StopStreaming:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1789   .text.GenX320_StopStreaming:00000000 GenX320_StopStreaming
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1875   .text.GenX320_StopStreaming:0000005c $d
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1882   .text.GenX320_Reset:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1888   .text.GenX320_Reset:00000000 GenX320_Reset
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1944   .text.GenX320_ParseEvents:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:1950   .text.GenX320_ParseEvents:00000000 GenX320_ParseEvents
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2128   .text.GenX320_FrameEventCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2134   .text.GenX320_FrameEventCallback:00000000 GenX320_FrameEventCallback
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2156   .text.GenX320_LineEventCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2162   .text.GenX320_LineEventCallback:00000000 GenX320_LineEventCallback
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2176   .text.GenX320_VsyncEventCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2182   .text.GenX320_VsyncEventCallback:00000000 GenX320_VsyncEventCallback
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2196   .text.GenX320_ErrorCallback:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2202   .text.GenX320_ErrorCallback:00000000 GenX320_ErrorCallback
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2218   .text.GenX320_ReadReg:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2224   .text.GenX320_ReadReg:00000000 GenX320_ReadReg
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2270   .text.GenX320_WriteReg:00000000 $t
+C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s:2276   .text.GenX320_WriteReg:00000000 GenX320_WriteReg
+
+UNDEFINED SYMBOLS
+HAL_I2C_Master_Transmit
+HAL_I2C_Master_Receive
+HAL_GPIO_WritePin
+HAL_Delay
+HAL_I2C_IsDeviceReady
+Debug_Print
+snprintf
+ARM GAS  C:\Users\jason\AppData\Local\Temp\cc1HL1Cs.s 			page 67
+
+
+memset
+HAL_DCMI_Start_DMA
+HAL_DCMI_Stop

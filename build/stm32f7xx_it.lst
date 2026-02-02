@@ -1,0 +1,647 @@
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 1
+
+
+   1              		.cpu cortex-m7
+   2              		.arch armv7e-m
+   3              		.fpu fpv5-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stm32f7xx_it.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Src/stm32f7xx_it.c"
+  20              		.section	.text.NMI_Handler,"ax",%progbits
+  21              		.align	1
+  22              		.global	NMI_Handler
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	NMI_Handler:
+  28              	.LFB141:
+   1:Src/stm32f7xx_it.c **** /* USER CODE BEGIN Header */
+   2:Src/stm32f7xx_it.c **** /**
+   3:Src/stm32f7xx_it.c ****   ******************************************************************************
+   4:Src/stm32f7xx_it.c ****   * @file    stm32f7xx_it.c
+   5:Src/stm32f7xx_it.c ****   * @brief   Interrupt Service Routines.
+   6:Src/stm32f7xx_it.c ****   ******************************************************************************
+   7:Src/stm32f7xx_it.c ****   * @attention
+   8:Src/stm32f7xx_it.c ****   *
+   9:Src/stm32f7xx_it.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Src/stm32f7xx_it.c ****   * All rights reserved.
+  11:Src/stm32f7xx_it.c ****   *
+  12:Src/stm32f7xx_it.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Src/stm32f7xx_it.c ****   * in the root directory of this software component.
+  14:Src/stm32f7xx_it.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Src/stm32f7xx_it.c ****   *
+  16:Src/stm32f7xx_it.c ****   ******************************************************************************
+  17:Src/stm32f7xx_it.c ****   */
+  18:Src/stm32f7xx_it.c **** /* USER CODE END Header */
+  19:Src/stm32f7xx_it.c **** 
+  20:Src/stm32f7xx_it.c **** /* Includes ------------------------------------------------------------------*/
+  21:Src/stm32f7xx_it.c **** #include "main.h"
+  22:Src/stm32f7xx_it.c **** #include "stm32f7xx_it.h"
+  23:Src/stm32f7xx_it.c **** /* Private includes ----------------------------------------------------------*/
+  24:Src/stm32f7xx_it.c **** /* USER CODE BEGIN Includes */
+  25:Src/stm32f7xx_it.c **** /* USER CODE END Includes */
+  26:Src/stm32f7xx_it.c **** 
+  27:Src/stm32f7xx_it.c **** /* Private typedef -----------------------------------------------------------*/
+  28:Src/stm32f7xx_it.c **** /* USER CODE BEGIN TD */
+  29:Src/stm32f7xx_it.c **** 
+  30:Src/stm32f7xx_it.c **** /* USER CODE END TD */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 2
+
+
+  31:Src/stm32f7xx_it.c **** 
+  32:Src/stm32f7xx_it.c **** /* Private define ------------------------------------------------------------*/
+  33:Src/stm32f7xx_it.c **** /* USER CODE BEGIN PD */
+  34:Src/stm32f7xx_it.c **** 
+  35:Src/stm32f7xx_it.c **** /* USER CODE END PD */
+  36:Src/stm32f7xx_it.c **** 
+  37:Src/stm32f7xx_it.c **** /* Private macro -------------------------------------------------------------*/
+  38:Src/stm32f7xx_it.c **** /* USER CODE BEGIN PM */
+  39:Src/stm32f7xx_it.c **** 
+  40:Src/stm32f7xx_it.c **** /* USER CODE END PM */
+  41:Src/stm32f7xx_it.c **** 
+  42:Src/stm32f7xx_it.c **** /* Private variables ---------------------------------------------------------*/
+  43:Src/stm32f7xx_it.c **** /* USER CODE BEGIN PV */
+  44:Src/stm32f7xx_it.c **** 
+  45:Src/stm32f7xx_it.c **** /* USER CODE END PV */
+  46:Src/stm32f7xx_it.c **** 
+  47:Src/stm32f7xx_it.c **** /* Private function prototypes -----------------------------------------------*/
+  48:Src/stm32f7xx_it.c **** /* USER CODE BEGIN PFP */
+  49:Src/stm32f7xx_it.c **** 
+  50:Src/stm32f7xx_it.c **** /* USER CODE END PFP */
+  51:Src/stm32f7xx_it.c **** 
+  52:Src/stm32f7xx_it.c **** /* Private user code ---------------------------------------------------------*/
+  53:Src/stm32f7xx_it.c **** /* USER CODE BEGIN 0 */
+  54:Src/stm32f7xx_it.c **** 
+  55:Src/stm32f7xx_it.c **** /* USER CODE END 0 */
+  56:Src/stm32f7xx_it.c **** 
+  57:Src/stm32f7xx_it.c **** /* External variables --------------------------------------------------------*/
+  58:Src/stm32f7xx_it.c **** extern HCD_HandleTypeDef hhcd_USB_OTG_FS;
+  59:Src/stm32f7xx_it.c **** extern DMA2D_HandleTypeDef hdma2d;
+  60:Src/stm32f7xx_it.c **** extern LTDC_HandleTypeDef hltdc;
+  61:Src/stm32f7xx_it.c **** extern TIM_HandleTypeDef htim6;
+  62:Src/stm32f7xx_it.c **** 
+  63:Src/stm32f7xx_it.c **** /* USER CODE BEGIN EV */
+  64:Src/stm32f7xx_it.c **** /* DCMI and DMA removed - no longer using camera interface */
+  65:Src/stm32f7xx_it.c **** /* USER CODE END EV */
+  66:Src/stm32f7xx_it.c **** 
+  67:Src/stm32f7xx_it.c **** /******************************************************************************/
+  68:Src/stm32f7xx_it.c **** /*           Cortex-M7 Processor Interruption and Exception Handlers          */
+  69:Src/stm32f7xx_it.c **** /******************************************************************************/
+  70:Src/stm32f7xx_it.c **** /**
+  71:Src/stm32f7xx_it.c ****   * @brief This function handles Non maskable interrupt.
+  72:Src/stm32f7xx_it.c ****   */
+  73:Src/stm32f7xx_it.c **** void NMI_Handler(void)
+  74:Src/stm32f7xx_it.c **** {
+  29              		.loc 1 74 1 view -0
+  30              		.cfi_startproc
+  31              		@ Volatile: function does not return.
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+  35              	.L2:
+  75:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN NonMaskableInt_IRQn 0 */
+  76:Src/stm32f7xx_it.c **** 
+  77:Src/stm32f7xx_it.c ****   /* USER CODE END NonMaskableInt_IRQn 0 */
+  78:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
+  79:Src/stm32f7xx_it.c ****    while (1)
+  36              		.loc 1 79 4 view .LVU1
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 3
+
+
+  80:Src/stm32f7xx_it.c ****   {
+  81:Src/stm32f7xx_it.c ****   }
+  37              		.loc 1 81 3 view .LVU2
+  79:Src/stm32f7xx_it.c ****   {
+  38              		.loc 1 79 10 view .LVU3
+  39 0000 FEE7     		b	.L2
+  40              		.cfi_endproc
+  41              	.LFE141:
+  43              		.section	.text.HardFault_Handler,"ax",%progbits
+  44              		.align	1
+  45              		.global	HardFault_Handler
+  46              		.syntax unified
+  47              		.thumb
+  48              		.thumb_func
+  50              	HardFault_Handler:
+  51              	.LFB142:
+  82:Src/stm32f7xx_it.c ****   /* USER CODE END NonMaskableInt_IRQn 1 */
+  83:Src/stm32f7xx_it.c **** }
+  84:Src/stm32f7xx_it.c **** 
+  85:Src/stm32f7xx_it.c **** /**
+  86:Src/stm32f7xx_it.c ****   * @brief This function handles Hard fault interrupt.
+  87:Src/stm32f7xx_it.c ****   */
+  88:Src/stm32f7xx_it.c **** void HardFault_Handler(void)
+  89:Src/stm32f7xx_it.c **** {
+  52              		.loc 1 89 1 view -0
+  53              		.cfi_startproc
+  54              		@ Volatile: function does not return.
+  55              		@ args = 0, pretend = 0, frame = 32
+  56              		@ frame_needed = 0, uses_anonymous_args = 0
+  57 0000 00B5     		push	{lr}
+  58              	.LCFI0:
+  59              		.cfi_def_cfa_offset 4
+  60              		.cfi_offset 14, -4
+  61 0002 89B0     		sub	sp, sp, #36
+  62              	.LCFI1:
+  63              		.cfi_def_cfa_offset 40
+  90:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN HardFault_IRQn 0 */
+  91:Src/stm32f7xx_it.c ****   /* Blink LED rapidly to indicate hard fault */
+  92:Src/stm32f7xx_it.c ****   __HAL_RCC_GPIOI_CLK_ENABLE();
+  64              		.loc 1 92 3 view .LVU5
+  65              	.LBB2:
+  66              		.loc 1 92 3 view .LVU6
+  67              		.loc 1 92 3 view .LVU7
+  68 0004 124B     		ldr	r3, .L8
+  69 0006 1A6B     		ldr	r2, [r3, #48]
+  70 0008 42F48072 		orr	r2, r2, #256
+  71 000c 1A63     		str	r2, [r3, #48]
+  72              		.loc 1 92 3 view .LVU8
+  73 000e 1B6B     		ldr	r3, [r3, #48]
+  74 0010 03F48073 		and	r3, r3, #256
+  75 0014 0193     		str	r3, [sp, #4]
+  76              		.loc 1 92 3 view .LVU9
+  77 0016 019B     		ldr	r3, [sp, #4]
+  78              	.LBE2:
+  79              		.loc 1 92 3 view .LVU10
+  93:Src/stm32f7xx_it.c ****   GPIO_InitTypeDef GPIO_InitStruct = {0};
+  80              		.loc 1 93 3 view .LVU11
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 4
+
+
+  81              		.loc 1 93 20 is_stmt 0 view .LVU12
+  82 0018 03A9     		add	r1, sp, #12
+  83 001a 0023     		movs	r3, #0
+  84 001c 0393     		str	r3, [sp, #12]
+  85 001e 4B60     		str	r3, [r1, #4]
+  86 0020 8B60     		str	r3, [r1, #8]
+  87 0022 CB60     		str	r3, [r1, #12]
+  88 0024 0B61     		str	r3, [r1, #16]
+  94:Src/stm32f7xx_it.c ****   GPIO_InitStruct.Pin = GPIO_PIN_1;
+  89              		.loc 1 94 3 is_stmt 1 view .LVU13
+  90              		.loc 1 94 23 is_stmt 0 view .LVU14
+  91 0026 0223     		movs	r3, #2
+  92 0028 0393     		str	r3, [sp, #12]
+  95:Src/stm32f7xx_it.c ****   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  93              		.loc 1 95 3 is_stmt 1 view .LVU15
+  94              		.loc 1 95 24 is_stmt 0 view .LVU16
+  95 002a 0123     		movs	r3, #1
+  96 002c 0493     		str	r3, [sp, #16]
+  96:Src/stm32f7xx_it.c ****   HAL_GPIO_Init(GPIOI, &GPIO_InitStruct);
+  97              		.loc 1 96 3 is_stmt 1 view .LVU17
+  98 002e 0948     		ldr	r0, .L8+4
+  99 0030 FFF7FEFF 		bl	HAL_GPIO_Init
+ 100              	.LVL0:
+ 101              	.L6:
+  97:Src/stm32f7xx_it.c ****   
+  98:Src/stm32f7xx_it.c ****   while (1) {
+ 102              		.loc 1 98 3 view .LVU18
+  99:Src/stm32f7xx_it.c ****     HAL_GPIO_TogglePin(GPIOI, GPIO_PIN_1);
+ 103              		.loc 1 99 5 view .LVU19
+ 104 0034 0221     		movs	r1, #2
+ 105 0036 0748     		ldr	r0, .L8+4
+ 106 0038 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 107              	.LVL1:
+ 100:Src/stm32f7xx_it.c ****     for (volatile int i = 0; i < 500000; i++);
+ 108              		.loc 1 100 5 view .LVU20
+ 109              	.LBB3:
+ 110              		.loc 1 100 10 view .LVU21
+ 111              		.loc 1 100 23 is_stmt 0 view .LVU22
+ 112 003c 0023     		movs	r3, #0
+ 113 003e 0293     		str	r3, [sp, #8]
+ 114              	.L4:
+ 115              		.loc 1 100 32 is_stmt 1 discriminator 1 view .LVU23
+ 116 0040 029A     		ldr	r2, [sp, #8]
+ 117 0042 054B     		ldr	r3, .L8+8
+ 118 0044 9A42     		cmp	r2, r3
+ 119 0046 F5DC     		bgt	.L6
+ 120              		.loc 1 100 43 discriminator 3 view .LVU24
+ 121 0048 029B     		ldr	r3, [sp, #8]
+ 122 004a 0133     		adds	r3, r3, #1
+ 123 004c 0293     		str	r3, [sp, #8]
+ 124 004e F7E7     		b	.L4
+ 125              	.L9:
+ 126              		.align	2
+ 127              	.L8:
+ 128 0050 00380240 		.word	1073887232
+ 129 0054 00200240 		.word	1073881088
+ 130 0058 1FA10700 		.word	499999
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 5
+
+
+ 131              	.LBE3:
+ 132              		.cfi_endproc
+ 133              	.LFE142:
+ 135              		.section	.text.MemManage_Handler,"ax",%progbits
+ 136              		.align	1
+ 137              		.global	MemManage_Handler
+ 138              		.syntax unified
+ 139              		.thumb
+ 140              		.thumb_func
+ 142              	MemManage_Handler:
+ 143              	.LFB143:
+ 101:Src/stm32f7xx_it.c ****   }
+ 102:Src/stm32f7xx_it.c ****   /* USER CODE END HardFault_IRQn 0 */
+ 103:Src/stm32f7xx_it.c ****   while (1)
+ 104:Src/stm32f7xx_it.c ****   {
+ 105:Src/stm32f7xx_it.c ****     /* USER CODE BEGIN W1_HardFault_IRQn 0 */
+ 106:Src/stm32f7xx_it.c ****     /* USER CODE END W1_HardFault_IRQn 0 */
+ 107:Src/stm32f7xx_it.c ****   }
+ 108:Src/stm32f7xx_it.c **** }
+ 109:Src/stm32f7xx_it.c **** 
+ 110:Src/stm32f7xx_it.c **** /**
+ 111:Src/stm32f7xx_it.c ****   * @brief This function handles Memory management fault.
+ 112:Src/stm32f7xx_it.c ****   */
+ 113:Src/stm32f7xx_it.c **** void MemManage_Handler(void)
+ 114:Src/stm32f7xx_it.c **** {
+ 144              		.loc 1 114 1 view -0
+ 145              		.cfi_startproc
+ 146              		@ Volatile: function does not return.
+ 147              		@ args = 0, pretend = 0, frame = 0
+ 148              		@ frame_needed = 0, uses_anonymous_args = 0
+ 149              		@ link register save eliminated.
+ 150              	.L11:
+ 115:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN MemoryManagement_IRQn 0 */
+ 116:Src/stm32f7xx_it.c **** 
+ 117:Src/stm32f7xx_it.c ****   /* USER CODE END MemoryManagement_IRQn 0 */
+ 118:Src/stm32f7xx_it.c ****   while (1)
+ 151              		.loc 1 118 3 view .LVU26
+ 119:Src/stm32f7xx_it.c ****   {
+ 120:Src/stm32f7xx_it.c ****     /* USER CODE BEGIN W1_MemoryManagement_IRQn 0 */
+ 121:Src/stm32f7xx_it.c ****     /* USER CODE END W1_MemoryManagement_IRQn 0 */
+ 122:Src/stm32f7xx_it.c ****   }
+ 152              		.loc 1 122 3 view .LVU27
+ 118:Src/stm32f7xx_it.c ****   {
+ 153              		.loc 1 118 9 view .LVU28
+ 154 0000 FEE7     		b	.L11
+ 155              		.cfi_endproc
+ 156              	.LFE143:
+ 158              		.section	.text.BusFault_Handler,"ax",%progbits
+ 159              		.align	1
+ 160              		.global	BusFault_Handler
+ 161              		.syntax unified
+ 162              		.thumb
+ 163              		.thumb_func
+ 165              	BusFault_Handler:
+ 166              	.LFB144:
+ 123:Src/stm32f7xx_it.c **** }
+ 124:Src/stm32f7xx_it.c **** 
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 6
+
+
+ 125:Src/stm32f7xx_it.c **** /**
+ 126:Src/stm32f7xx_it.c ****   * @brief This function handles Pre-fetch fault, memory access fault.
+ 127:Src/stm32f7xx_it.c ****   */
+ 128:Src/stm32f7xx_it.c **** void BusFault_Handler(void)
+ 129:Src/stm32f7xx_it.c **** {
+ 167              		.loc 1 129 1 view -0
+ 168              		.cfi_startproc
+ 169              		@ Volatile: function does not return.
+ 170              		@ args = 0, pretend = 0, frame = 0
+ 171              		@ frame_needed = 0, uses_anonymous_args = 0
+ 172              		@ link register save eliminated.
+ 173              	.L13:
+ 130:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN BusFault_IRQn 0 */
+ 131:Src/stm32f7xx_it.c **** 
+ 132:Src/stm32f7xx_it.c ****   /* USER CODE END BusFault_IRQn 0 */
+ 133:Src/stm32f7xx_it.c ****   while (1)
+ 174              		.loc 1 133 3 view .LVU30
+ 134:Src/stm32f7xx_it.c ****   {
+ 135:Src/stm32f7xx_it.c ****     /* USER CODE BEGIN W1_BusFault_IRQn 0 */
+ 136:Src/stm32f7xx_it.c ****     /* USER CODE END W1_BusFault_IRQn 0 */
+ 137:Src/stm32f7xx_it.c ****   }
+ 175              		.loc 1 137 3 view .LVU31
+ 133:Src/stm32f7xx_it.c ****   {
+ 176              		.loc 1 133 9 view .LVU32
+ 177 0000 FEE7     		b	.L13
+ 178              		.cfi_endproc
+ 179              	.LFE144:
+ 181              		.section	.text.UsageFault_Handler,"ax",%progbits
+ 182              		.align	1
+ 183              		.global	UsageFault_Handler
+ 184              		.syntax unified
+ 185              		.thumb
+ 186              		.thumb_func
+ 188              	UsageFault_Handler:
+ 189              	.LFB145:
+ 138:Src/stm32f7xx_it.c **** }
+ 139:Src/stm32f7xx_it.c **** 
+ 140:Src/stm32f7xx_it.c **** /**
+ 141:Src/stm32f7xx_it.c ****   * @brief This function handles Undefined instruction or illegal state.
+ 142:Src/stm32f7xx_it.c ****   */
+ 143:Src/stm32f7xx_it.c **** void UsageFault_Handler(void)
+ 144:Src/stm32f7xx_it.c **** {
+ 190              		.loc 1 144 1 view -0
+ 191              		.cfi_startproc
+ 192              		@ Volatile: function does not return.
+ 193              		@ args = 0, pretend = 0, frame = 0
+ 194              		@ frame_needed = 0, uses_anonymous_args = 0
+ 195              		@ link register save eliminated.
+ 196              	.L15:
+ 145:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN UsageFault_IRQn 0 */
+ 146:Src/stm32f7xx_it.c **** 
+ 147:Src/stm32f7xx_it.c ****   /* USER CODE END UsageFault_IRQn 0 */
+ 148:Src/stm32f7xx_it.c ****   while (1)
+ 197              		.loc 1 148 3 view .LVU34
+ 149:Src/stm32f7xx_it.c ****   {
+ 150:Src/stm32f7xx_it.c ****     /* USER CODE BEGIN W1_UsageFault_IRQn 0 */
+ 151:Src/stm32f7xx_it.c ****     /* USER CODE END W1_UsageFault_IRQn 0 */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 7
+
+
+ 152:Src/stm32f7xx_it.c ****   }
+ 198              		.loc 1 152 3 view .LVU35
+ 148:Src/stm32f7xx_it.c ****   {
+ 199              		.loc 1 148 9 view .LVU36
+ 200 0000 FEE7     		b	.L15
+ 201              		.cfi_endproc
+ 202              	.LFE145:
+ 204              		.section	.text.DebugMon_Handler,"ax",%progbits
+ 205              		.align	1
+ 206              		.global	DebugMon_Handler
+ 207              		.syntax unified
+ 208              		.thumb
+ 209              		.thumb_func
+ 211              	DebugMon_Handler:
+ 212              	.LFB146:
+ 153:Src/stm32f7xx_it.c **** }
+ 154:Src/stm32f7xx_it.c **** 
+ 155:Src/stm32f7xx_it.c **** /**
+ 156:Src/stm32f7xx_it.c ****   * @brief This function handles Debug monitor.
+ 157:Src/stm32f7xx_it.c ****   */
+ 158:Src/stm32f7xx_it.c **** void DebugMon_Handler(void)
+ 159:Src/stm32f7xx_it.c **** {
+ 213              		.loc 1 159 1 view -0
+ 214              		.cfi_startproc
+ 215              		@ args = 0, pretend = 0, frame = 0
+ 216              		@ frame_needed = 0, uses_anonymous_args = 0
+ 217              		@ link register save eliminated.
+ 160:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN DebugMonitor_IRQn 0 */
+ 161:Src/stm32f7xx_it.c **** 
+ 162:Src/stm32f7xx_it.c ****   /* USER CODE END DebugMonitor_IRQn 0 */
+ 163:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN DebugMonitor_IRQn 1 */
+ 164:Src/stm32f7xx_it.c **** 
+ 165:Src/stm32f7xx_it.c ****   /* USER CODE END DebugMonitor_IRQn 1 */
+ 166:Src/stm32f7xx_it.c **** }
+ 218              		.loc 1 166 1 view .LVU38
+ 219 0000 7047     		bx	lr
+ 220              		.cfi_endproc
+ 221              	.LFE146:
+ 223              		.section	.text.TIM6_DAC_IRQHandler,"ax",%progbits
+ 224              		.align	1
+ 225              		.global	TIM6_DAC_IRQHandler
+ 226              		.syntax unified
+ 227              		.thumb
+ 228              		.thumb_func
+ 230              	TIM6_DAC_IRQHandler:
+ 231              	.LFB147:
+ 167:Src/stm32f7xx_it.c **** 
+ 168:Src/stm32f7xx_it.c **** /******************************************************************************/
+ 169:Src/stm32f7xx_it.c **** /* STM32F7xx Peripheral Interrupt Handlers                                    */
+ 170:Src/stm32f7xx_it.c **** /* Add here the Interrupt Handlers for the used peripherals.                  */
+ 171:Src/stm32f7xx_it.c **** /* For the available peripheral interrupt handler names,                      */
+ 172:Src/stm32f7xx_it.c **** /* please refer to the startup file (startup_stm32f7xx.s).                    */
+ 173:Src/stm32f7xx_it.c **** /******************************************************************************/
+ 174:Src/stm32f7xx_it.c **** 
+ 175:Src/stm32f7xx_it.c **** /**
+ 176:Src/stm32f7xx_it.c ****   * @brief This function handles TIM6 global interrupt, DAC1 and DAC2 underrun error interrupts.
+ 177:Src/stm32f7xx_it.c ****   */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 8
+
+
+ 178:Src/stm32f7xx_it.c **** void TIM6_DAC_IRQHandler(void)
+ 179:Src/stm32f7xx_it.c **** {
+ 232              		.loc 1 179 1 view -0
+ 233              		.cfi_startproc
+ 234              		@ args = 0, pretend = 0, frame = 0
+ 235              		@ frame_needed = 0, uses_anonymous_args = 0
+ 236 0000 08B5     		push	{r3, lr}
+ 237              	.LCFI2:
+ 238              		.cfi_def_cfa_offset 8
+ 239              		.cfi_offset 3, -8
+ 240              		.cfi_offset 14, -4
+ 180:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN TIM6_DAC_IRQn 0 */
+ 181:Src/stm32f7xx_it.c **** 
+ 182:Src/stm32f7xx_it.c ****   /* USER CODE END TIM6_DAC_IRQn 0 */
+ 183:Src/stm32f7xx_it.c ****   HAL_TIM_IRQHandler(&htim6);
+ 241              		.loc 1 183 3 view .LVU40
+ 242 0002 0248     		ldr	r0, .L19
+ 243 0004 FFF7FEFF 		bl	HAL_TIM_IRQHandler
+ 244              	.LVL2:
+ 184:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN TIM6_DAC_IRQn 1 */
+ 185:Src/stm32f7xx_it.c **** 
+ 186:Src/stm32f7xx_it.c ****   /* USER CODE END TIM6_DAC_IRQn 1 */
+ 187:Src/stm32f7xx_it.c **** }
+ 245              		.loc 1 187 1 is_stmt 0 view .LVU41
+ 246 0008 08BD     		pop	{r3, pc}
+ 247              	.L20:
+ 248 000a 00BF     		.align	2
+ 249              	.L19:
+ 250 000c 00000000 		.word	htim6
+ 251              		.cfi_endproc
+ 252              	.LFE147:
+ 254              		.section	.text.OTG_FS_IRQHandler,"ax",%progbits
+ 255              		.align	1
+ 256              		.global	OTG_FS_IRQHandler
+ 257              		.syntax unified
+ 258              		.thumb
+ 259              		.thumb_func
+ 261              	OTG_FS_IRQHandler:
+ 262              	.LFB148:
+ 188:Src/stm32f7xx_it.c **** 
+ 189:Src/stm32f7xx_it.c **** /**
+ 190:Src/stm32f7xx_it.c ****   * @brief This function handles USB On The Go FS global interrupt.
+ 191:Src/stm32f7xx_it.c ****   */
+ 192:Src/stm32f7xx_it.c **** void OTG_FS_IRQHandler(void)
+ 193:Src/stm32f7xx_it.c **** {
+ 263              		.loc 1 193 1 is_stmt 1 view -0
+ 264              		.cfi_startproc
+ 265              		@ args = 0, pretend = 0, frame = 0
+ 266              		@ frame_needed = 0, uses_anonymous_args = 0
+ 267 0000 08B5     		push	{r3, lr}
+ 268              	.LCFI3:
+ 269              		.cfi_def_cfa_offset 8
+ 270              		.cfi_offset 3, -8
+ 271              		.cfi_offset 14, -4
+ 194:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN OTG_FS_IRQn 0 */
+ 195:Src/stm32f7xx_it.c **** 
+ 196:Src/stm32f7xx_it.c ****   /* USER CODE END OTG_FS_IRQn 0 */
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 9
+
+
+ 197:Src/stm32f7xx_it.c ****   HAL_HCD_IRQHandler(&hhcd_USB_OTG_FS);
+ 272              		.loc 1 197 3 view .LVU43
+ 273 0002 0248     		ldr	r0, .L23
+ 274 0004 FFF7FEFF 		bl	HAL_HCD_IRQHandler
+ 275              	.LVL3:
+ 198:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN OTG_FS_IRQn 1 */
+ 199:Src/stm32f7xx_it.c **** 
+ 200:Src/stm32f7xx_it.c ****   /* USER CODE END OTG_FS_IRQn 1 */
+ 201:Src/stm32f7xx_it.c **** }
+ 276              		.loc 1 201 1 is_stmt 0 view .LVU44
+ 277 0008 08BD     		pop	{r3, pc}
+ 278              	.L24:
+ 279 000a 00BF     		.align	2
+ 280              	.L23:
+ 281 000c 00000000 		.word	hhcd_USB_OTG_FS
+ 282              		.cfi_endproc
+ 283              	.LFE148:
+ 285              		.section	.text.LTDC_IRQHandler,"ax",%progbits
+ 286              		.align	1
+ 287              		.global	LTDC_IRQHandler
+ 288              		.syntax unified
+ 289              		.thumb
+ 290              		.thumb_func
+ 292              	LTDC_IRQHandler:
+ 293              	.LFB149:
+ 202:Src/stm32f7xx_it.c **** 
+ 203:Src/stm32f7xx_it.c **** /**
+ 204:Src/stm32f7xx_it.c ****   * @brief This function handles LTDC global interrupt.
+ 205:Src/stm32f7xx_it.c ****   */
+ 206:Src/stm32f7xx_it.c **** void LTDC_IRQHandler(void)
+ 207:Src/stm32f7xx_it.c **** {
+ 294              		.loc 1 207 1 is_stmt 1 view -0
+ 295              		.cfi_startproc
+ 296              		@ args = 0, pretend = 0, frame = 0
+ 297              		@ frame_needed = 0, uses_anonymous_args = 0
+ 298 0000 08B5     		push	{r3, lr}
+ 299              	.LCFI4:
+ 300              		.cfi_def_cfa_offset 8
+ 301              		.cfi_offset 3, -8
+ 302              		.cfi_offset 14, -4
+ 208:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN LTDC_IRQn 0 */
+ 209:Src/stm32f7xx_it.c **** 
+ 210:Src/stm32f7xx_it.c ****   /* USER CODE END LTDC_IRQn 0 */
+ 211:Src/stm32f7xx_it.c ****   HAL_LTDC_IRQHandler(&hltdc);
+ 303              		.loc 1 211 3 view .LVU46
+ 304 0002 0248     		ldr	r0, .L27
+ 305 0004 FFF7FEFF 		bl	HAL_LTDC_IRQHandler
+ 306              	.LVL4:
+ 212:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN LTDC_IRQn 1 */
+ 213:Src/stm32f7xx_it.c **** 
+ 214:Src/stm32f7xx_it.c ****   /* USER CODE END LTDC_IRQn 1 */
+ 215:Src/stm32f7xx_it.c **** }
+ 307              		.loc 1 215 1 is_stmt 0 view .LVU47
+ 308 0008 08BD     		pop	{r3, pc}
+ 309              	.L28:
+ 310 000a 00BF     		.align	2
+ 311              	.L27:
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 10
+
+
+ 312 000c 00000000 		.word	hltdc
+ 313              		.cfi_endproc
+ 314              	.LFE149:
+ 316              		.section	.text.DMA2D_IRQHandler,"ax",%progbits
+ 317              		.align	1
+ 318              		.global	DMA2D_IRQHandler
+ 319              		.syntax unified
+ 320              		.thumb
+ 321              		.thumb_func
+ 323              	DMA2D_IRQHandler:
+ 324              	.LFB150:
+ 216:Src/stm32f7xx_it.c **** 
+ 217:Src/stm32f7xx_it.c **** /**
+ 218:Src/stm32f7xx_it.c ****   * @brief This function handles DMA2D global interrupt.
+ 219:Src/stm32f7xx_it.c ****   */
+ 220:Src/stm32f7xx_it.c **** void DMA2D_IRQHandler(void)
+ 221:Src/stm32f7xx_it.c **** {
+ 325              		.loc 1 221 1 is_stmt 1 view -0
+ 326              		.cfi_startproc
+ 327              		@ args = 0, pretend = 0, frame = 0
+ 328              		@ frame_needed = 0, uses_anonymous_args = 0
+ 329 0000 08B5     		push	{r3, lr}
+ 330              	.LCFI5:
+ 331              		.cfi_def_cfa_offset 8
+ 332              		.cfi_offset 3, -8
+ 333              		.cfi_offset 14, -4
+ 222:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN DMA2D_IRQn 0 */
+ 223:Src/stm32f7xx_it.c **** 
+ 224:Src/stm32f7xx_it.c ****   /* USER CODE END DMA2D_IRQn 0 */
+ 225:Src/stm32f7xx_it.c ****   HAL_DMA2D_IRQHandler(&hdma2d);
+ 334              		.loc 1 225 3 view .LVU49
+ 335 0002 0248     		ldr	r0, .L31
+ 336 0004 FFF7FEFF 		bl	HAL_DMA2D_IRQHandler
+ 337              	.LVL5:
+ 226:Src/stm32f7xx_it.c ****   /* USER CODE BEGIN DMA2D_IRQn 1 */
+ 227:Src/stm32f7xx_it.c **** 
+ 228:Src/stm32f7xx_it.c ****   /* USER CODE END DMA2D_IRQn 1 */
+ 229:Src/stm32f7xx_it.c **** }
+ 338              		.loc 1 229 1 is_stmt 0 view .LVU50
+ 339 0008 08BD     		pop	{r3, pc}
+ 340              	.L32:
+ 341 000a 00BF     		.align	2
+ 342              	.L31:
+ 343 000c 00000000 		.word	hdma2d
+ 344              		.cfi_endproc
+ 345              	.LFE150:
+ 347              		.text
+ 348              	.Letext0:
+ 349              		.file 2 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/ma
+ 350              		.file 3 "C:/Program Files (x86)/Arm GNU Toolchain arm-none-eabi/14.2 rel1/arm-none-eabi/include/sy
+ 351              		.file 4 "Drivers/CMSIS/Device/ST/STM32F7xx/Include/stm32f746xx.h"
+ 352              		.file 5 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_def.h"
+ 353              		.file 6 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_gpio.h"
+ 354              		.file 7 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dma.h"
+ 355              		.file 8 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_dma2d.h"
+ 356              		.file 9 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_ltdc.h"
+ 357              		.file 10 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_tim.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 11
+
+
+ 358              		.file 11 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_ll_usb.h"
+ 359              		.file 12 "Drivers/STM32F7xx_HAL_Driver/Inc/stm32f7xx_hal_hcd.h"
+ARM GAS  C:\Users\jason\AppData\Local\Temp\ccFtww0B.s 			page 12
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stm32f7xx_it.c
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:21     .text.NMI_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:27     .text.NMI_Handler:00000000 NMI_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:44     .text.HardFault_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:50     .text.HardFault_Handler:00000000 HardFault_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:128    .text.HardFault_Handler:00000050 $d
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:136    .text.MemManage_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:142    .text.MemManage_Handler:00000000 MemManage_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:159    .text.BusFault_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:165    .text.BusFault_Handler:00000000 BusFault_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:182    .text.UsageFault_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:188    .text.UsageFault_Handler:00000000 UsageFault_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:205    .text.DebugMon_Handler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:211    .text.DebugMon_Handler:00000000 DebugMon_Handler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:224    .text.TIM6_DAC_IRQHandler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:230    .text.TIM6_DAC_IRQHandler:00000000 TIM6_DAC_IRQHandler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:250    .text.TIM6_DAC_IRQHandler:0000000c $d
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:255    .text.OTG_FS_IRQHandler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:261    .text.OTG_FS_IRQHandler:00000000 OTG_FS_IRQHandler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:281    .text.OTG_FS_IRQHandler:0000000c $d
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:286    .text.LTDC_IRQHandler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:292    .text.LTDC_IRQHandler:00000000 LTDC_IRQHandler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:312    .text.LTDC_IRQHandler:0000000c $d
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:317    .text.DMA2D_IRQHandler:00000000 $t
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:323    .text.DMA2D_IRQHandler:00000000 DMA2D_IRQHandler
+C:\Users\jason\AppData\Local\Temp\ccFtww0B.s:343    .text.DMA2D_IRQHandler:0000000c $d
+
+UNDEFINED SYMBOLS
+HAL_GPIO_Init
+HAL_GPIO_TogglePin
+HAL_TIM_IRQHandler
+htim6
+HAL_HCD_IRQHandler
+hhcd_USB_OTG_FS
+HAL_LTDC_IRQHandler
+hltdc
+HAL_DMA2D_IRQHandler
+hdma2d
