@@ -151,20 +151,6 @@ void LCD_Pattern_TestColors(void);                // Color test bars
 
 This project was generated using STM32CubeMX and builds with arm-none-eabi-gcc.
 
-### Project History
-
-This project was originally a DVS (Dynamic Vision Sensor) interfacing project for a Prophesee GenX320 camera. After multiple attempts to get the sensor working (I2C communication successful, chip ID detected as 0x9489, but DCMI/sensor streaming never worked), the project was converted to this simpler LCD pattern demonstration.
-
-All DVS/camera-related code has been removed to create a clean, minimal project for board debugging and LCD testing.
-
-### Removed Features
-
-- DCMI (Digital Camera Interface) peripheral
-- I2C3 sensor communication
-- GenX320 DVS sensor driver
-- DVS event visualization
-- DMA2 Stream1 for camera data
-
 ## License
 
 This project uses STMicroelectronics HAL drivers and middleware which are provided "AS-IS".
